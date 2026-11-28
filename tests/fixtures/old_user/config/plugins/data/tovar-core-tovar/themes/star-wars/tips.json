@@ -1,0 +1,22 @@
+[
+  "Subagents get Star Wars names. Check the task list.",
+  "Run /tovar-themes-star-wars:off to put these settings back the way they were.",
+  "Every theme setting lives in its plugin folder, not scattered in settings.json.",
+  "/tovar-themes-star-wars:on backs up your settings before it changes anything.",
+  "Turning on another theme turns this one off.",
+  "Holocron fact 01.",
+  "Holocron fact 02.",
+  "Holocron fact 03.",
+  "Holocron fact 04.",
+  "Holocron fact 05.",
+  "Holocron fact 06.",
+  "Holocron fact 07.",
+  "Holocron fact 08.",
+  "Holocron fact 09.",
+  "Holocron fact 10.",
+  "Holocron fact 11.",
+  "Holocron fact 12.",
+  "Holocron fact 13.",
+  "Holocron fact 14.",
+  "Holocron fact 15."
+]

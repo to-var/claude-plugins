@@ -217,10 +217,15 @@ def load_menu():
     return module
 
 
+# menu.py imports curses, which needs the _curses module (not part of Python on Windows).
+needs_curses = unittest.skipUnless(importlib.util.find_spec("_curses"), "_curses is not importable")
+
+
 class MenuTest(ShellCase):
     def test_menu_script_compiles(self):
         subprocess.run([sys.executable, "-m", "py_compile", str(SHELL / "tmux" / "menu.py")], check=True)
 
+    @needs_curses
     def test_every_layout_sketch_has_one_pane_each_and_stays_inside_the_window(self):
         menu = load_menu()
         for name, _ in menu.LAYOUTS:
@@ -233,6 +238,7 @@ class MenuTest(ShellCase):
                     self.assertLessEqual(p["l"] + p["w"], 100, (name, n))
                     self.assertLessEqual(p["t"] + p["h"], 30, (name, n))
 
+    @needs_curses
     def test_layout_sketch_panes_do_not_overlap(self):
         menu = load_menu()
         for name, _ in menu.LAYOUTS:
@@ -244,11 +250,13 @@ class MenuTest(ShellCase):
                                  or a["t"] + a["h"] <= b["t"] or b["t"] + b["h"] <= a["t"])
                         self.assertTrue(apart, (name, n, a, b))
 
+    @needs_curses
     def test_every_layout_is_a_real_tmux_layout(self):
         names = {name for name, _ in load_menu().LAYOUTS}
         self.assertEqual(names, {"even-horizontal", "even-vertical", "main-vertical",
                                  "main-horizontal", "tiled"})
 
+    @needs_curses
     def test_tools_include_the_built_ins_and_your_own(self):
         menu = load_menu()
         own = self.tmp / "tools.json"
@@ -261,6 +269,7 @@ class MenuTest(ShellCase):
         self.assertEqual(tools["Media space"], ("du -sh /srv/media/*", True))
         self.assertNotIn(5, tools)
 
+    @needs_curses
     def test_a_broken_tools_file_is_ignored(self):
         menu = load_menu()
         own = self.tmp / "tools.json"

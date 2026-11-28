@@ -1,0 +1,29 @@
+{
+  "display": "My Skin",
+  "colors": {
+    "bg": 233,
+    "text": 252,
+    "dim": 244,
+    "accent": 220,
+    "accent2": 39,
+    "ink": 16,
+    "select_bg": 238,
+    "select_fg": 220,
+    "head": 110,
+    "status_bg": 233
+  },
+  "menu": {
+    "layout": "list",
+    "border": "rounded",
+    "border_selected": "heavy",
+    "cursor": "▶",
+    "title": "Menu",
+    "title_format": "{}",
+    "spaced": false,
+    "upper": false,
+    "rule": "─"
+  },
+  "tmux": {
+    "pane_lines": "double"
+  }
+}

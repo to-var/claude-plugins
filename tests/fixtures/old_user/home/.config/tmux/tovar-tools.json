@@ -1,0 +1,3 @@
+[
+  {"name": "Media space", "command": "du -sh /srv/media/*", "pause": true}
+]
