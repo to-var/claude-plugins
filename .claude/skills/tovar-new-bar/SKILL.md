@@ -1,15 +1,15 @@
 ---
 name: tovar-new-bar
-description: Use when the user asks for a new bar in tovar-mods or a new mod in this marketplace, for example "make a Zelda bar", "a Star Wars bar like smash-bros" or "a mod that shows a clock above the prompt". Adds a new bar to tovar-mods from tovar-bar-template, or lists another tovar- plugin in the marketplace.
+description: Use when the user asks for a new bar in tovar-mods or a new mod in this marketplace, for example "make a Zelda bar", "a Star Wars bar like smash-bros" or "a mod that shows a clock above the prompt". Adds a new bar to tovar-mods from tools/bar-template, or lists another tovar- plugin in the marketplace.
 ---
 
 # New bar
 
 The `tovar-mods` plugin holds the engine and every character bar. A bar is
-only data: `tovar-mods/bars/<bar>/roster.ts` plus one profile per character in
-`tovar-mods/bars/<bar>/characters/`. The user picks the active bar with the
-Bar setting in `/config`. Any other kind of mod is its own plugin folder at
-the repo root, listed in `.claude-plugin/marketplace.json`.
+only data: `plugins/tovar-mods/bars/<bar>/roster.ts` plus one profile per character in
+`plugins/tovar-mods/bars/<bar>/characters/`. The user picks the active bar with the
+Bar setting in `/config`. Any other kind of mod is its own plugin folder under
+`plugins/`, listed in `.claude-plugin/marketplace.json`.
 
 Ask every question with AskUserQuestion: put your suggestion first, marked
 "(Recommended)", give each option its tradeoff, and leave room for the user's
@@ -29,7 +29,7 @@ skill instead: it builds both and keeps them from repeating each other.
   section 2.
 - **Anything else** (a side panel, a status line entry, a tool-call guard, a
   slash command): load the `plugin-authoring` skill and follow it, but write
-  the mod as a new plugin folder at the repo root here, not into its default
+  the mod as a new plugin folder under `plugins/` here, not into its default
   folder. Its name must start with `tovar-` (`tovar-clock`). Give
   `plugin.json` an `"author": {"name": "Jose Tovar"}` so the checker shows no
   warning. Then list it:
@@ -59,20 +59,20 @@ skill instead: it builds both and keeps them from repeating each other.
 
 ## 3. Character bar: build it
 
-1. **Scaffold** from this folder (it copies `tovar-bar-template` into
-   `tovar-mods/bars/<short-name>/` and adds the bar to the Bar setting):
+1. **Scaffold** (it copies `tools/bar-template` into
+   `plugins/tovar-mods/bars/<short-name>/` and adds the bar to the Bar setting):
 
    ```
    python3 tools/tovar-mods.py new <short-name>
    ```
 
-2. **Roster** in `tovar-mods/bars/<short-name>/roster.ts`: replace the examples and
+2. **Roster** in `plugins/tovar-mods/bars/<short-name>/roster.ts`: replace the examples and
    delete the `TODO(tovar-new-bar)` line. Give each character `thinks`: 2 things they
    would do while waiting, 30 characters or fewer ("brooding on a cliff").
    These must not repeat the active tovar theme's spinner verbs.
 
 3. **Profiles.** Delete the three example files in
-   `tovar-mods/bars/<short-name>/characters/`. Write one
+   `plugins/tovar-mods/bars/<short-name>/characters/`. Write one
    file per character, named after the name in lowercase with every run of
    other characters turned into one hyphen (`King K. Rool` →
    `king-k-rool.md`). Keep the template's layout:

@@ -11,12 +11,12 @@ from unittest import mock
 
 from tovar_helpers import REPO
 
-SHELL = REPO / "tovar-shell"
+SHELL = REPO / "plugins" / "tovar-shell"
 sys.path.insert(0, str(SHELL / "scripts"))
 import tovar_shell  # noqa: E402
 
 SKILL = (SHELL / "skills" / "tmux" / "SKILL.md").read_text(encoding="utf-8")
-EXAMPLE_THEMES = [p.name for p in (REPO / "tovar-core" / "examples" / "themes").iterdir()]
+EXAMPLE_THEMES = [p.name for p in (REPO / "plugins" / "tovar-core" / "examples" / "themes").iterdir()]
 
 
 class ShellCase(unittest.TestCase):

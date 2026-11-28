@@ -4,7 +4,7 @@ import unittest
 from tovar_helpers import REPO
 from engine import items
 
-SKILLS = REPO / "tovar-core" / "skills"
+SKILLS = REPO / "plugins" / "tovar-core" / "skills"
 SKILL_OF = {"theme": "themes", "style": "styles", "memory": "memory"}
 COMMAND = re.compile(r"tovar\.py.*?\b(theme|style|memory)\s+([a-z-]+)")
 

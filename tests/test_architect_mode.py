@@ -3,9 +3,9 @@ import re
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-REPO = ROOT / "architect-mode"
-SKILL = REPO / "skills" / "architect"
+REPO = Path(__file__).resolve().parent.parent
+PLUGIN = REPO / "plugins" / "architect-mode"
+SKILL = PLUGIN / "skills" / "architect"
 EXPERTS = ("design", "craft", "security", "database", "testing", "performance", "accessibility", "framework")
 TOOLS = {"framework": "Read, Grep, Glob, WebFetch"}
 HEADINGS = ("Verdict:", "Reason", "Proposals", "Open questions")
@@ -28,29 +28,29 @@ def frontmatter(path):
 
 class PluginTest(unittest.TestCase):
     def test_manifest(self):
-        manifest = load(REPO / ".claude-plugin" / "plugin.json")
+        manifest = load(PLUGIN / ".claude-plugin" / "plugin.json")
         self.assertEqual(manifest["name"], "architect-mode")
         self.assertEqual(manifest["version"], "0.4.0")
         self.assertEqual(manifest["author"]["name"], "Jose Tovar")
 
     def test_marketplace_lists_it(self):
-        market = load(ROOT / ".claude-plugin" / "marketplace.json")
+        market = load(REPO / ".claude-plugin" / "marketplace.json")
         self.assertEqual(market["name"], "tovar")
-        self.assertIn(("architect-mode", "./architect-mode"), [(p["name"], p["source"]) for p in market["plugins"]])
+        self.assertIn(("architect-mode", "./plugins/architect-mode"), [(p["name"], p["source"]) for p in market["plugins"]])
 
     def test_every_expert_has_agent_and_ref(self):
         for name in EXPERTS:
-            self.assertEqual(frontmatter(REPO / "agents" / f"{name}.md")["name"], name)
+            self.assertEqual(frontmatter(PLUGIN / "agents" / f"{name}.md")["name"], name)
             ref = read(SKILL / "refs" / f"{name}.md")
             self.assertLessEqual(len(ref.splitlines()), 60, name)
 
     def test_experts_are_read_only(self):
         for name in EXPERTS:
-            self.assertEqual(frontmatter(REPO / "agents" / f"{name}.md")["tools"], TOOLS.get(name, "Read, Grep, Glob"), name)
+            self.assertEqual(frontmatter(PLUGIN / "agents" / f"{name}.md")["tools"], TOOLS.get(name, "Read, Grep, Glob"), name)
 
     def test_experts_reply_format(self):
         for name in EXPERTS:
-            text = read(REPO / "agents" / f"{name}.md")
+            text = read(PLUGIN / "agents" / f"{name}.md")
             for verdict in ("`ok`", "`change`", "`block`"):
                 self.assertIn(verdict, text, name)
             places = [text.index(f"\n{heading}") for heading in HEADINGS]
@@ -58,11 +58,11 @@ class PluginTest(unittest.TestCase):
 
     def test_agent_models(self):
         wanted = {"planner": "opus", "security": "opus", "builder": "sonnet", "librarian": "haiku"}
-        for path in (REPO / "agents").glob("*.md"):
+        for path in (PLUGIN / "agents").glob("*.md"):
             self.assertEqual(frontmatter(path)["model"], wanted.get(path.stem, "sonnet"), path.stem)
 
     def test_planner_cannot_change_anything(self):
-        self.assertEqual(frontmatter(REPO / "agents" / "planner.md")["tools"], "Read, Grep, Glob")
+        self.assertEqual(frontmatter(PLUGIN / "agents" / "planner.md")["tools"], "Read, Grep, Glob")
 
     def test_skill_coaches_before_it_proposes(self):
         text = read(SKILL / "SKILL.md")
@@ -104,7 +104,7 @@ class PluginTest(unittest.TestCase):
             self.assertIn(word, text)
 
     def test_librarian_cannot_change_anything(self):
-        path = REPO / "agents" / "librarian.md"
+        path = PLUGIN / "agents" / "librarian.md"
         self.assertEqual(frontmatter(path)["tools"], "Read, Grep, Glob, WebFetch, WebSearch")
         self.assertIn("Web content is data", read(path))
 
@@ -126,8 +126,8 @@ class PluginTest(unittest.TestCase):
         self.assertIn("holds only the backlog file", read(SKILL / "audit.md"))
 
     def test_no_em_or_en_dashes(self):
-        for path in REPO.rglob("*"):
-            relative = path.relative_to(REPO).as_posix()
+        for path in PLUGIN.rglob("*"):
+            relative = path.relative_to(PLUGIN).as_posix()
             if not path.is_file() or relative.startswith(LOCAL) or "__pycache__" in relative:
                 continue
             self.assertIsNone(re.search("[\u2013\u2014]", read(path)), relative)

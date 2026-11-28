@@ -2,11 +2,11 @@
 """Builder for the character bars and plugins in this marketplace.
 
 One plugin, tovar-mods, holds the engine and every bar. A bar is only data:
-tovar-mods/bars/<bar>/roster.ts plus characters/*.md.
+plugins/tovar-mods/bars/<bar>/roster.ts plus characters/*.md.
 
-  new <bar>                          make a bar from tovar-bar-template, then list it in
+  new <bar>                          make a bar from tools/bar-template, then list it in
                                      hooks/bars.ts and in the Bar setting
-  register <plugin> <description>    list a hand-made plugin folder at the repo root in the
+  register <plugin> <description>    list a hand-made plugin folder under plugins/ in the
                                      marketplace (the name must start with "tovar-")
   check [bar ...]                    check each bar's roster and profiles and that it is
                                      listed, then run the plugin checker and tests once
@@ -23,11 +23,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TEMPLATE = ROOT / "tovar-bar-template"
-PLUGIN = ROOT / "tovar-mods"
+TEMPLATE = ROOT / "tools" / "bar-template"
+PLUGINS = ROOT / "plugins"
+PLUGIN = PLUGINS / "tovar-mods"
 BARS = PLUGIN / "bars"
 MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
-TOVAR = ROOT / "tovar-core" / "scripts" / "tovar.py"
+TOVAR = PLUGINS / "tovar-core" / "scripts" / "tovar.py"
 TOVAR_DATA = Path.home() / ".claude" / "plugins" / "data" / "tovar-core-tovar"
 PREFIX = "tovar-"
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -80,7 +81,7 @@ def write_bar_setting():
     options = json.dumps(bar_names() + ["off"], ensure_ascii=False)
     new, n = re.subn(r'("bar":\s*\{.*?"options":\s*)\[[^\]]*\]', lambda m: m.group(1) + options, text, count=1, flags=re.S)
     if n != 1:
-        sys.exit("Could not find the Bar options in tovar-mods/.claude-plugin/plugin.json.")
+        sys.exit("Could not find the Bar options in plugins/tovar-mods/.claude-plugin/plugin.json.")
     manifest.write_text(new, encoding="utf-8")
 
 
@@ -89,7 +90,7 @@ def add_to_marketplace(plugin, description):
     plugins = market.setdefault("plugins", [])
     if any(p.get("name") == plugin for p in plugins):
         return False
-    plugins.append({"name": plugin, "source": f"./{plugin}", "description": description})
+    plugins.append({"name": plugin, "source": f"./plugins/{plugin}", "description": description})
     write_json(MARKETPLACE, market)
     return True
 
@@ -104,12 +105,12 @@ def cmd_new(args):
         sys.exit(f"'{bar}' is not a valid bar name. Use lowercase letters, digits and hyphens.")
     dest = BARS / bar
     if dest.exists():
-        sys.exit(f"tovar-mods/bars/{bar} already exists.")
+        sys.exit(f"plugins/tovar-mods/bars/{bar} already exists.")
     shutil.copytree(TEMPLATE, dest, ignore=shutil.ignore_patterns(*SKIP))
     write_bar_list()
     write_bar_setting()
 
-    print(f"Created tovar-mods/bars/{bar} and listed it in hooks/bars.ts and the Bar setting.")
+    print(f"Created plugins/tovar-mods/bars/{bar} and listed it in hooks/bars.ts and the Bar setting.")
     print("Fill in roster.ts and one profile per character in characters/,")
     print(f"remove the examples, then run: python3 tools/tovar-mods.py check {bar}")
 
@@ -120,8 +121,8 @@ def cmd_register(args):
     plugin, description = args
     if not plugin.startswith(PREFIX):
         sys.exit(f"Plugin names must start with '{PREFIX}', got '{plugin}'.")
-    if not (ROOT / plugin / ".claude-plugin" / "plugin.json").is_file():
-        sys.exit(f"{plugin} has no .claude-plugin/plugin.json.")
+    if not (PLUGINS / plugin / ".claude-plugin" / "plugin.json").is_file():
+        sys.exit(f"plugins/{plugin} has no .claude-plugin/plugin.json.")
     if add_to_marketplace(plugin, description):
         print(f"Listed {plugin} in the marketplace.")
     else:
@@ -193,7 +194,7 @@ def cmd_overlap(args):
     bar, theme = args
     roster = BARS / bar / "roster.ts"
     if not roster.is_file():
-        sys.exit(f"tovar-mods/bars/{bar} has no roster.ts, so it is not a bar.")
+        sys.exit(f"plugins/tovar-mods/bars/{bar} has no roster.ts, so it is not a bar.")
     entries = roster_entries(roster.read_text(encoding="utf-8"))
     generic = generic_thinking()
     actions = {}

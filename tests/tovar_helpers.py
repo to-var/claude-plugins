@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
-SCRIPTS = REPO / "tovar-core" / "scripts"
+SCRIPTS = REPO / "plugins" / "tovar-core" / "scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 

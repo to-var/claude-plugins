@@ -2,7 +2,7 @@
 
 Skills cannot be tested by a script. Run these by hand after a change to a skill.
 Use a scratch config folder so nothing real changes:
-`CLAUDE_CONFIG_DIR=/tmp/tovar-try claude --plugin-dir tovar-core`
+`CLAUDE_CONFIG_DIR=/tmp/tovar-try claude --plugin-dir plugins/tovar-core`
 
 ## /tovar-core:themes
 1. Say "make a Pokemon-lite theme". Expect one question per step, each with a recommended option and a context question for verbs, lines, tips and names.
@@ -34,7 +34,7 @@ Use a scratch config folder so nothing real changes:
 5. Set Narrate off. Expect no narration after the next turn. Set Bar to off. Expect the lines to go away.
 
 ## tovar-shell
-Use a scratch home so nothing real changes: `HOME=/tmp/tovar-shell-try claude --plugin-dir tovar-shell`.
+Use a scratch home so nothing real changes: `HOME=/tmp/tovar-shell-try claude --plugin-dir plugins/tovar-shell`.
 1. Run `/tovar-shell:tmux` with a theme active. Expect the matching skin suggested first, a dry run, a yes prompt, then a "saved your old ~/.tmux.conf" note if one existed.
 2. In tmux press `Ctrl+b`, then `Ctrl+b` again. Expect the menu in the skin's colors. Open Windows and Panes: expect a visual map, arrow keys moving the highlight, `Enter` switching to it.
 3. Ask for a skin for a theme with none. Expect questions about colors, frame and layout, then a saved skin that `tmux list` shows as `yours`.

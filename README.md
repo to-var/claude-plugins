@@ -56,8 +56,8 @@ Some bars come as a pack with a theme on the same subject, checked so the spinne
 Open Claude Code in this repo and ask for a bar ("make a Zelda bar") or a pack ("make a Zelda pack", a theme and a matching bar, checked so the spinner verbs never repeat the bar). The `tovar-new-bar` and `tovar-new-pack` skills plan it with you and build it. By hand:
 
 ```
-python3 tools/tovar-mods.py new zelda   # scaffold from tovar-bar-template
-# fill in tovar-mods/bars/zelda/roster.ts and one profile per character in characters/
+python3 tools/tovar-mods.py new zelda   # scaffold from tools/bar-template
+# fill in plugins/tovar-mods/bars/zelda/roster.ts and one profile per character in characters/
 python3 tools/tovar-mods.py check zelda                       # roster, profiles, checker, tests
 python3 tools/tovar-mods.py overlap zelda zelda               # theme verbs vs the bar
 python3 tools/tovar-mods.py register tovar-clock "What it does"   # list another plugin
@@ -94,16 +94,16 @@ Run `/tovar-shell:tmux` to apply a **skin**. A skin sets the colors, border, cur
 Applying a skin saves your existing `~/.tmux.conf` first, and `off` puts it back. The menu files live in `~/.config/tmux/tovar`. Your own tools file sits next to it and is never overwritten. For a theme without a skin, ask for one ("make a skin for my Star Wars theme"). Needs `python3` and `tmux` 3.2 or newer (for the popup).
 
 ```
-python3 tovar-shell/scripts/tovar_shell.py tmux list                  # skins, the applied one and the theme match
-python3 tovar-shell/scripts/tovar_shell.py tmux apply --dry-run       # follow the active theme, show the change
-python3 tovar-shell/scripts/tovar_shell.py tmux create zelda2 --file draft.json
+python3 plugins/tovar-shell/scripts/tovar_shell.py tmux list                  # skins, the applied one and the theme match
+python3 plugins/tovar-shell/scripts/tovar_shell.py tmux apply --dry-run       # follow the active theme, show the change
+python3 plugins/tovar-shell/scripts/tovar_shell.py tmux create zelda2 --file draft.json
 ```
 
 ## architect-mode
 
 Experts judge the work, you decide, and code changes only after your approval. The plugin blocks unapproved edits itself. Start it with `/architect-mode:architect`.
 
-Details are in [architect-mode/README.md](architect-mode/README.md).
+Details are in [plugins/architect-mode/README.md](plugins/architect-mode/README.md).
 
 ## Desktop app
 

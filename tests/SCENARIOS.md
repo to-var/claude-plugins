@@ -9,15 +9,15 @@ How to run everything:
 
 ```
 python3 -m unittest discover -s tests
-claude plugin test tovar-core
-claude plugin test tovar-mods
-claude plugin test architect-mode
+claude plugin test plugins/tovar-core
+claude plugin test plugins/tovar-mods
+claude plugin test plugins/architect-mode
 claude plugin validate .
 python3 tools/tovar-mods.py check
 ```
 
 Python test names are `file > Class.test_name`. Plugin test names are
-`file > test title`; in `tovar-mods/tests/bar.test.tsx` every per-bar title
+`file > test title`; in `plugins/tovar-mods/tests/bar.test.tsx` every per-bar title
 runs once for each bar (`legendary-birds: ...`, `smash-bros: ...`), and every
 drawing test mounts on both the `terminal` and `desktop` surfaces.
 

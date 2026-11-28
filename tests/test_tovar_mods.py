@@ -27,19 +27,19 @@ class ModsTestCase(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "root"
-        shutil.copytree(REPO / "tovar-bar-template", self.root / "tovar-bar-template")
         shutil.copytree(REPO / "tools", self.root / "tools",
                         ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copytree(REPO / "tovar-core" / "scripts", self.root / "tovar-core" / "scripts",
+        shutil.copytree(REPO / "plugins" / "tovar-core" / "scripts",
+                        self.root / "plugins" / "tovar-core" / "scripts",
                         ignore=shutil.ignore_patterns("__pycache__"))
-        plugin = self.root / "tovar-mods"
+        plugin = self.root / "plugins" / "tovar-mods"
         (plugin / "bars").mkdir(parents=True)
         (plugin / "hooks").mkdir()
-        shutil.copy(REPO / "tovar-mods" / "hooks" / "narration.ts", plugin / "hooks" / "narration.ts")
-        shutil.copy(REPO / "tovar-mods" / "hooks" / "character.ts", plugin / "hooks" / "character.ts")
+        shutil.copy(REPO / "plugins" / "tovar-mods" / "hooks" / "narration.ts", plugin / "hooks" / "narration.ts")
+        shutil.copy(REPO / "plugins" / "tovar-mods" / "hooks" / "character.ts", plugin / "hooks" / "character.ts")
         (plugin / "hooks" / "bars.ts").write_text("", encoding="utf-8")
         (plugin / ".claude-plugin").mkdir()
-        manifest = json.loads((REPO / "tovar-mods" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        manifest = json.loads((REPO / "plugins" / "tovar-mods" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         manifest["userConfig"]["bar"]["options"] = ["off"]
         (plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
         (self.root / ".claude-plugin").mkdir()
@@ -63,13 +63,13 @@ class ModsTestCase(unittest.TestCase):
         )
 
     def bar(self, name):
-        return self.root / "tovar-mods" / "bars" / name
+        return self.root / "plugins" / "tovar-mods" / "bars" / name
 
     def bars_ts(self):
-        return (self.root / "tovar-mods" / "hooks" / "bars.ts").read_text(encoding="utf-8")
+        return (self.root / "plugins" / "tovar-mods" / "hooks" / "bars.ts").read_text(encoding="utf-8")
 
     def options(self):
-        path = self.root / "tovar-mods" / ".claude-plugin" / "plugin.json"
+        path = self.root / "plugins" / "tovar-mods" / ".claude-plugin" / "plugin.json"
         return json.loads(path.read_text(encoding="utf-8"))["userConfig"]["bar"]["options"]
 
     def finish(self, name):
@@ -131,8 +131,8 @@ class NewBarTest(ModsTestCase):
         self.assertEqual(self.options(), sorted(names) + ["off"])
 
     def test_regenerating_leaves_the_plugin_manifest_style_alone(self):
-        manifest = self.root / "tovar-mods" / ".claude-plugin" / "plugin.json"
-        shutil.copy(REPO / "tovar-mods" / ".claude-plugin" / "plugin.json", manifest)
+        manifest = self.root / "plugins" / "tovar-mods" / ".claude-plugin" / "plugin.json"
+        shutil.copy(REPO / "plugins" / "tovar-mods" / ".claude-plugin" / "plugin.json", manifest)
         self.run_mods("new", "zelda")
         self.run_mods("new", "zelda2")
         text = manifest.read_text(encoding="utf-8")
@@ -215,8 +215,8 @@ class CheckBarTest(ModsTestCase):
     def test_check_flags_a_bar_missing_from_the_list_or_the_setting(self):
         self.run_mods("new", "zelda")
         self.finish("zelda")
-        (self.root / "tovar-mods" / "hooks" / "bars.ts").write_text("", encoding="utf-8")
-        manifest = self.root / "tovar-mods" / ".claude-plugin" / "plugin.json"
+        (self.root / "plugins" / "tovar-mods" / "hooks" / "bars.ts").write_text("", encoding="utf-8")
+        manifest = self.root / "plugins" / "tovar-mods" / ".claude-plugin" / "plugin.json"
         data = json.loads(manifest.read_text(encoding="utf-8"))
         data["userConfig"]["bar"]["options"] = ["off"]
         manifest.write_text(json.dumps(data), encoding="utf-8")
@@ -251,7 +251,7 @@ class RosterParsingTest(ModsTestCase):
             "display": "T", "tipsLabel": "Fact", "verbs": verbs,
             "announcements": [f"L{i}" for i in range(20)], "tips": [f"F{i}" for i in range(15)],
             "names": [f"H{i}" for i in range(100)]}), encoding="utf-8")
-        subprocess.run([sys.executable, str(self.root / "tovar-core" / "scripts" / "tovar.py"),
+        subprocess.run([sys.executable, str(self.root / "plugins" / "tovar-core" / "scripts" / "tovar.py"),
                         "--data", str(self.root / "data"), "theme", "create", "test",
                         "--file", str(draft)], capture_output=True, text=True, encoding="utf-8", check=True)
         r = self.run_mods("overlap", "zelda", "test", "--data", str(self.root / "data"))
@@ -261,7 +261,7 @@ class RosterParsingTest(ModsTestCase):
 
 class RegisterPluginTest(ModsTestCase):
     def hand_made(self, name):
-        manifest = self.root / name / ".claude-plugin" / "plugin.json"
+        manifest = self.root / "plugins" / name / ".claude-plugin" / "plugin.json"
         manifest.parent.mkdir(parents=True)
         manifest.write_text(json.dumps({"name": name}), encoding="utf-8")
 
@@ -273,7 +273,7 @@ class RegisterPluginTest(ModsTestCase):
         self.assertIn("already listed", r.stdout)
         plugins = self.market()["plugins"]
         self.assertEqual([p["name"] for p in plugins], ["tovar-clock"])
-        self.assertEqual(plugins[0]["source"], "./tovar-clock")
+        self.assertEqual(plugins[0]["source"], "./plugins/tovar-clock")
 
     def test_register_refuses_a_name_without_the_tovar_prefix(self):
         self.hand_made("clock")
@@ -283,7 +283,7 @@ class RegisterPluginTest(ModsTestCase):
         self.assertEqual(self.market()["plugins"], [])
 
     def test_register_refuses_a_folder_without_a_manifest(self):
-        (self.root / "tovar-empty").mkdir()
+        (self.root / "plugins" / "tovar-empty").mkdir()
         r = self.run_mods("register", "tovar-empty", "Nothing here.")
         self.assertNotEqual(r.returncode, 0)
 
@@ -305,7 +305,7 @@ class OverlapTest(ModsTestCase):
         draft = self.root / "draft.json"
         draft.write_text(json.dumps(theme_draft(verbs)), encoding="utf-8")
         r = subprocess.run(
-            [sys.executable, str(self.root / "tovar-core" / "scripts" / "tovar.py"),
+            [sys.executable, str(self.root / "plugins" / "tovar-core" / "scripts" / "tovar.py"),
              "--data", str(self.root / "data"), "theme", "create", "test", "--file", str(draft)],
             capture_output=True, text=True, encoding="utf-8",
         )

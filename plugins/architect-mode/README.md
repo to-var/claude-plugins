@@ -138,8 +138,8 @@ Run from the repository root:
 
 ```
 python3 -m unittest discover -s tests
-claude plugin test architect-mode
-claude plugin validate architect-mode
+claude plugin test plugins/architect-mode
+claude plugin validate plugins/architect-mode
 ```
 
 ## License
