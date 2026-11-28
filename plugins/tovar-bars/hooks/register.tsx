@@ -10,8 +10,8 @@ import type { Look } from './narration'
 
 const roll = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0
 
-const flight = atom({ plugin: 'tovar-mods', key: 'flight' } as const, START('smash-bros'))
-const ask = atom({ plugin: 'tovar-mods', key: 'ask' } as const, { id: 0, open: false, scene: 0, text: null } as Ask)
+const flight = atom({ plugin: 'tovar-bars', key: 'flight' } as const, START('smash-bros'))
+const ask = atom({ plugin: 'tovar-bars', key: 'ask' } as const, { id: 0, open: false, scene: 0, text: null } as Ask)
 // Counts questions in this load, so each one gets its own id.
 let questions = 0
 
@@ -61,7 +61,7 @@ async function voice(
 ): Promise<string | null> {
   const profile = await profileOf($, who)
   // A failed call (no network, a denied call) counts as no answer, so the
-  // facts line stays and /tovar-mods:narrate says the voice was lost.
+  // facts line stays and /tovar-bars:narrate says the voice was lost.
   try {
     const r = await $.model.complete({
       model: 'haiku',
@@ -117,7 +117,7 @@ async function startWork($: EngineInterface): Promise<number> {
 export const register: Register = (on, options) => {
   const wanted = typeof options.bar === 'string' ? options.bar : 'smash-bros'
   // Bar off (or a bar this version does not ship): every hook steps aside and
-  // /tovar-mods:narrate says how to turn one on.
+  // /tovar-bars:narrate says how to turn one on.
   const picked = chosen(wanted, BARS)
   const isOn = picked !== null
   if (picked !== null) {

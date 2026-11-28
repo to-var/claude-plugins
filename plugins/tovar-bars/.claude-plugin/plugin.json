@@ -1,5 +1,5 @@
 {
-  "name": "tovar-mods",
+  "name": "tovar-bars",
   "version": "1.0.0",
   "description": "Character bars above the prompt: a character for what Claude is doing, then a narration of each turn in their own voice and color.",
   "author": { "name": "Jose Tovar" },

@@ -9,12 +9,14 @@ Needs `python3`.
 ```
 claude plugin marketplace add <path to this repo>
 claude plugin install tovar-core@tovar
-claude plugin install tovar-mods@tovar
+claude plugin install tovar-bars@tovar
 claude plugin install tovar-shell@tovar
 claude plugin install architect-mode@tovar
 ```
 
 Then restart Claude Code. Versions and what changed are in [CHANGELOG.md](CHANGELOG.md).
+
+`tovar-bars` used to be called `tovar-mods`. If you had it, run `claude plugin marketplace update tovar`, then `claude plugin install tovar-bars@tovar` once.
 
 ## tovar-core
 
@@ -33,7 +35,7 @@ It ships examples: the Pokemon, Movies, Videogames, Memes, Pop culture and Super
 
 When a theme is applied, each sub-agent Claude starts gets a name from that theme's names list, without repeats until every name was used. Needs `python3`, and a restart after applying a theme.
 
-## tovar-mods
+## tovar-bars
 
 Two lines above the prompt: a character for what Claude is doing (idle, working, a tool call failed), and after each turn a short narration in the character's own voice and color. Characters rotate in shuffled rounds, so nobody repeats until everyone has shown. Silent characters make their sounds, then think the summary on the next line.
 
@@ -49,18 +51,18 @@ Two lines above the prompt: a character for what Claude is doing (idle, working,
 
 Some bars come as a pack with a theme on the same subject, checked so the spinner verbs never repeat a bar character's thinking actions. For the full Super Smash Bros. pack, apply the `smash-bros` theme with `/tovar-core:themes` and pick the `smash-bros` bar.
 
-`/tovar-mods:narrate` recaps the whole session. Each character's voice, emoji and color live in their own profile file: edit it to change how they talk, then run `/reload-plugins` to apply it.
+`/tovar-bars:narrate` recaps the whole session. Each character's voice, emoji and color live in their own profile file: edit it to change how they talk, then run `/reload-plugins` to apply it.
 
 ### Making a bar or a pack
 
 Open Claude Code in this repo and ask for a bar ("make a Zelda bar") or a pack ("make a Zelda pack", a theme and a matching bar, checked so the spinner verbs never repeat the bar). The `tovar-new-bar` and `tovar-new-pack` skills plan it with you and build it. By hand:
 
 ```
-python3 tools/tovar-mods.py new zelda   # scaffold from tools/bar-template
-# fill in plugins/tovar-mods/bars/zelda/roster.ts and one profile per character in characters/
-python3 tools/tovar-mods.py check zelda                       # roster, profiles, checker, tests
-python3 tools/tovar-mods.py overlap zelda zelda               # theme verbs vs the bar
-python3 tools/tovar-mods.py register tovar-clock "What it does"   # list another plugin
+python3 tools/tovar-bars.py new zelda   # scaffold from tools/bar-template
+# fill in plugins/tovar-bars/bars/zelda/roster.ts and one profile per character in characters/
+python3 tools/tovar-bars.py check zelda                       # roster, profiles, checker, tests
+python3 tools/tovar-bars.py overlap zelda zelda               # theme verbs vs the bar
+python3 tools/tovar-bars.py register tovar-clock "What it does"   # list another plugin
 ```
 
 A new bar is only data, so it shares the one engine. Pick it with the Bar setting, then run `/reload-plugins`.

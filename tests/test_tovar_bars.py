@@ -32,14 +32,14 @@ class ModsTestCase(unittest.TestCase):
         shutil.copytree(REPO / "plugins" / "tovar-core" / "scripts",
                         self.root / "plugins" / "tovar-core" / "scripts",
                         ignore=shutil.ignore_patterns("__pycache__"))
-        plugin = self.root / "plugins" / "tovar-mods"
+        plugin = self.root / "plugins" / "tovar-bars"
         (plugin / "bars").mkdir(parents=True)
         (plugin / "hooks").mkdir()
-        shutil.copy(REPO / "plugins" / "tovar-mods" / "hooks" / "narration.ts", plugin / "hooks" / "narration.ts")
-        shutil.copy(REPO / "plugins" / "tovar-mods" / "hooks" / "character.ts", plugin / "hooks" / "character.ts")
+        shutil.copy(REPO / "plugins" / "tovar-bars" / "hooks" / "narration.ts", plugin / "hooks" / "narration.ts")
+        shutil.copy(REPO / "plugins" / "tovar-bars" / "hooks" / "character.ts", plugin / "hooks" / "character.ts")
         (plugin / "hooks" / "bars.ts").write_text("", encoding="utf-8")
         (plugin / ".claude-plugin").mkdir()
-        manifest = json.loads((REPO / "plugins" / "tovar-mods" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        manifest = json.loads((REPO / "plugins" / "tovar-bars" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         manifest["userConfig"]["bar"]["options"] = ["off"]
         (plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
         (self.root / ".claude-plugin").mkdir()
@@ -56,20 +56,20 @@ class ModsTestCase(unittest.TestCase):
         return json.loads(path.read_text(encoding="utf-8"))
 
     def run_mods(self, *args):
-        env = {**os.environ, "TOVAR_MODS_SKIP_CHECKS": "1"}
+        env = {**os.environ, "TOVAR_BARS_SKIP_CHECKS": "1"}
         return subprocess.run(
-            [sys.executable, str(self.root / "tools" / "tovar-mods.py"), *args],
+            [sys.executable, str(self.root / "tools" / "tovar-bars.py"), *args],
             capture_output=True, text=True, encoding="utf-8", env=env,
         )
 
     def bar(self, name):
-        return self.root / "plugins" / "tovar-mods" / "bars" / name
+        return self.root / "plugins" / "tovar-bars" / "bars" / name
 
     def bars_ts(self):
-        return (self.root / "plugins" / "tovar-mods" / "hooks" / "bars.ts").read_text(encoding="utf-8")
+        return (self.root / "plugins" / "tovar-bars" / "hooks" / "bars.ts").read_text(encoding="utf-8")
 
     def options(self):
-        path = self.root / "plugins" / "tovar-mods" / ".claude-plugin" / "plugin.json"
+        path = self.root / "plugins" / "tovar-bars" / ".claude-plugin" / "plugin.json"
         return json.loads(path.read_text(encoding="utf-8"))["userConfig"]["bar"]["options"]
 
     def finish(self, name):
@@ -107,7 +107,7 @@ class NewBarTest(ModsTestCase):
     def test_the_generated_list_has_the_shape_the_plugin_expects(self):
         self.run_mods("new", "zelda")
         self.assertEqual(self.bars_ts(), (
-            "// Every bar, by the name the Bar setting uses. Written by tools/tovar-mods.py.\n"
+            "// Every bar, by the name the Bar setting uses. Written by tools/tovar-bars.py.\n"
             "import type { Roster } from './character'\n"
             "import { ROSTER as bar0 } from '../bars/zelda/roster'\n"
             "\n"
@@ -131,8 +131,8 @@ class NewBarTest(ModsTestCase):
         self.assertEqual(self.options(), sorted(names) + ["off"])
 
     def test_regenerating_leaves_the_plugin_manifest_style_alone(self):
-        manifest = self.root / "plugins" / "tovar-mods" / ".claude-plugin" / "plugin.json"
-        shutil.copy(REPO / "plugins" / "tovar-mods" / ".claude-plugin" / "plugin.json", manifest)
+        manifest = self.root / "plugins" / "tovar-bars" / ".claude-plugin" / "plugin.json"
+        shutil.copy(REPO / "plugins" / "tovar-bars" / ".claude-plugin" / "plugin.json", manifest)
         self.run_mods("new", "zelda")
         self.run_mods("new", "zelda2")
         text = manifest.read_text(encoding="utf-8")
@@ -215,8 +215,8 @@ class CheckBarTest(ModsTestCase):
     def test_check_flags_a_bar_missing_from_the_list_or_the_setting(self):
         self.run_mods("new", "zelda")
         self.finish("zelda")
-        (self.root / "plugins" / "tovar-mods" / "hooks" / "bars.ts").write_text("", encoding="utf-8")
-        manifest = self.root / "plugins" / "tovar-mods" / ".claude-plugin" / "plugin.json"
+        (self.root / "plugins" / "tovar-bars" / "hooks" / "bars.ts").write_text("", encoding="utf-8")
+        manifest = self.root / "plugins" / "tovar-bars" / ".claude-plugin" / "plugin.json"
         data = json.loads(manifest.read_text(encoding="utf-8"))
         data["userConfig"]["bar"]["options"] = ["off"]
         manifest.write_text(json.dumps(data), encoding="utf-8")
@@ -365,11 +365,11 @@ class ScriptUsageTest(ModsTestCase):
             self.assertIn("new <bar>", r.stderr)
 
     def test_each_command_explains_wrong_arguments(self):
-        for args, usage in ((("new",), "usage: tovar-mods.py new"),
-                            (("new", "a", "b"), "usage: tovar-mods.py new"),
-                            (("register", "tovar-x"), "usage: tovar-mods.py register"),
-                            (("overlap", "zelda"), "usage: tovar-mods.py overlap"),
-                            (("overlap", "zelda", "t", "--data"), "usage: tovar-mods.py overlap")):
+        for args, usage in ((("new",), "usage: tovar-bars.py new"),
+                            (("new", "a", "b"), "usage: tovar-bars.py new"),
+                            (("register", "tovar-x"), "usage: tovar-bars.py register"),
+                            (("overlap", "zelda"), "usage: tovar-bars.py overlap"),
+                            (("overlap", "zelda", "t", "--data"), "usage: tovar-bars.py overlap")):
             r = self.run_mods(*args)
             self.assertNotEqual(r.returncode, 0, args)
             self.assertIn(usage, r.stderr)
@@ -403,9 +403,9 @@ class CheckMoreTest(ModsTestCase):
         self.assertIn("characters/impa.md still has the TODO line", r.stdout)
 
     def test_check_without_claude_on_the_path_says_the_plugin_checks_did_not_run(self):
-        env = {k: v for k, v in os.environ.items() if k != "TOVAR_MODS_SKIP_CHECKS"}
+        env = {k: v for k, v in os.environ.items() if k != "TOVAR_BARS_SKIP_CHECKS"}
         env["PATH"] = ""
-        r = subprocess.run([sys.executable, str(self.root / "tools" / "tovar-mods.py"), "check", "zelda"],
+        r = subprocess.run([sys.executable, str(self.root / "tools" / "tovar-bars.py"), "check", "zelda"],
                            capture_output=True, text=True, encoding="utf-8", env=env)
         self.assertEqual(r.returncode, 1)
         self.assertIn("zelda: OK", r.stdout)

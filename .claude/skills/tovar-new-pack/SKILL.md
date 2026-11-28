@@ -32,11 +32,11 @@ question the request already answers.
 1. **Theme.** Load the `tovar-core:themes` skill and follow its Create steps with
    the plan above. Save it under the short name. Do not apply it yet.
 2. **Bar.** Follow the `tovar-new-bar` skill, section 3, until
-   `python3 tools/tovar-mods.py check <short-name>` prints OK.
+   `python3 tools/tovar-bars.py check <short-name>` prints OK.
 3. **Overlap.** Run:
 
    ```
-   python3 tools/tovar-mods.py overlap <short-name> <short-name>
+   python3 tools/tovar-bars.py overlap <short-name> <short-name>
    ```
 
    For each line it prints, reword the spinner verb (change the theme with

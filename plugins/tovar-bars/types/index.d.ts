@@ -34,6 +34,6 @@ export type Ask = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'tovar-mods': { flight: Flight; ask: Ask }
+    'tovar-bars': { flight: Flight; ask: Ask }
   }
 }
