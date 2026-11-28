@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -318,6 +319,15 @@ class OverlapTest(ModsTestCase):
         super().setUp()
         self.run_mods("new", "zelda")
         self.finish("zelda")
+
+    def test_overlap_finds_themes_under_claude_config_dir(self):
+        self.make_theme(["Opening a chest"])
+        config = self.root / "config"
+        shutil.copytree(self.root / "data", config / "plugins" / "data" / "tovar-core-tovar")
+        home = str(self.root / "home")
+        with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(config), "HOME": home, "USERPROFILE": home}):
+            r = self.run_mods("overlap", "zelda", "test")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_overlap_passes_a_theme_that_repeats_nothing(self):
         self.make_theme(["Opening a chest", "Rolling past a Deku Scrub"])

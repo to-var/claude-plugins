@@ -7,7 +7,7 @@ Claude Code themes, output styles, `CLAUDE.md` snippets, character bars, shell t
 Needs `python3`.
 
 ```
-claude plugin marketplace add <path to this repo>
+claude plugin marketplace add to-var/claude-plugins
 claude plugin install tovar-core@tovar
 claude plugin install tovar-bars@tovar
 claude plugin install tovar-shell@tovar
@@ -15,6 +15,8 @@ claude plugin install architect-mode@tovar
 ```
 
 Then restart Claude Code. Versions and what changed are in [CHANGELOG.md](CHANGELOG.md).
+
+To work on the plugins from a local copy, use `claude plugin marketplace add <path to this repo>` as the first command instead.
 
 `tovar-bars` used to be called `tovar-mods`. If you had it, run `claude plugin marketplace update tovar`, then `claude plugin install tovar-bars@tovar` once.
 
