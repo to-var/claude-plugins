@@ -28,7 +28,8 @@ class ShellCase(unittest.TestCase):
         for folder in (self.home, self.data, self.config):
             folder.mkdir()
         patch = mock.patch.dict(os.environ, {
-            "HOME": str(self.home), "CLAUDE_PLUGIN_DATA": str(self.data),
+            "HOME": str(self.home), "USERPROFILE": str(self.home),  # Windows reads USERPROFILE
+            "CLAUDE_PLUGIN_DATA": str(self.data),
             "CLAUDE_CONFIG_DIR": str(self.config)})
         patch.start()
         self.addCleanup(patch.stop)
