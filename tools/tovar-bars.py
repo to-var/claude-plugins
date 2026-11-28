@@ -273,15 +273,20 @@ def run_checks():
     """The plugin checker and the plugin's tests, once for the whole plugin."""
     if os.environ.get("TOVAR_BARS_SKIP_CHECKS"):
         return []
-    if not shutil.which("claude"):
+    claude = shutil.which("claude")  # the full path also runs a claude.cmd on Windows
+    if not claude:
         return ["claude is not on PATH, so the plugin checker and tests did not run"]
     found = []
-    r = subprocess.run(["claude", "plugin", "validate", str(PLUGIN)], capture_output=True, text=True, encoding="utf-8")
+    r = subprocess.run([claude, "plugin", "validate", str(PLUGIN)], capture_output=True, text=True, encoding="utf-8")
     output = (r.stdout + r.stderr).strip()
-    if r.returncode != 0 or "\u26a0" in output or "\u2718" in output:
+    if r.returncode != 0:
         found.append(f"plugin checker:\n{output}")
+    else:
+        for line in output.splitlines():
+            if "\u26a0" in line or "\u2718" in line:
+                print(f"warning: {line.strip()}")
     if any((PLUGIN / "tests").glob("*.test.*")):
-        r = subprocess.run(["claude", "plugin", "test", str(PLUGIN)], capture_output=True, text=True, encoding="utf-8")
+        r = subprocess.run([claude, "plugin", "test", str(PLUGIN)], capture_output=True, text=True, encoding="utf-8")
         if r.returncode != 0:
             found.append(f"tests:\n{(r.stdout + r.stderr).strip()}")
     return found

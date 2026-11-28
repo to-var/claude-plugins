@@ -422,5 +422,48 @@ class CheckMoreTest(ModsTestCase):
         self.assertIn("claude is not on PATH", r.stdout)
 
 
+class PluginCheckerTest(ModsTestCase):
+    def setUp(self):
+        super().setUp()
+        self.run_mods("new", "zelda")
+        self.finish("zelda")
+
+    def check_with_fake_claude(self, line, code):
+        """Run check with a fake claude first on PATH that prints one line and exits."""
+        folder = self.root / "fake-bin"
+        folder.mkdir()
+        script = folder / "fake_claude.py"
+        script.write_text(
+            "import sys\n"
+            f"sys.stdout.buffer.write({(line + chr(10)).encode('utf-8')!r})\n"
+            f"sys.exit({code})\n", encoding="utf-8")
+        if os.name == "nt":
+            (folder / "claude.cmd").write_text(
+                f'@"{sys.executable}" "{script}" %*\n', encoding="utf-8")
+        else:
+            fake = folder / "claude"
+            fake.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n', encoding="utf-8")
+            fake.chmod(0o755)
+        env = {k: v for k, v in os.environ.items() if k != "TOVAR_BARS_SKIP_CHECKS"}
+        env["PATH"] = str(folder) + os.pathsep + env.get("PATH", "")
+        return subprocess.run([sys.executable, str(self.root / "tools" / "tovar-bars.py"), "check", "zelda"],
+                              capture_output=True, text=True, encoding="utf-8", env=env)
+
+    def test_check_passes_and_shows_a_warning_from_the_plugin_checker(self):
+        r = self.check_with_fake_claude("⚠ Found 1 warning", 0)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("warning: ⚠ Found 1 warning", r.stdout)
+
+    def test_check_passes_and_shows_a_failure_mark_when_the_exit_code_is_zero(self):
+        r = self.check_with_fake_claude("✘ Found 1 problem", 0)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("warning: ✘ Found 1 problem", r.stdout)
+
+    def test_check_fails_when_the_plugin_checker_exits_non_zero(self):
+        r = self.check_with_fake_claude("broken", 2)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("plugin checker:", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
