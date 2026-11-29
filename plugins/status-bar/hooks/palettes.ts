@@ -13,6 +13,26 @@ const PALETTES: Record<string, Palette> = {
   'zelda': { fill: '#ffd700', hot: '#00af00', dim: '#87875f' },
 }
 
+export type Section = 'context' | 'usage' | 'weekly' | 'codegraph' | 'tokens'
+export type Swatch = { bg: string; text: string }
+
+// A set with its own color for each section. smash-bros takes the tiles of the
+// Super Smash Bros. Ultimate main menu.
+const SECTIONS: Record<string, Record<Section, Swatch>> = {
+  'smash-bros': {
+    context: { bg: '#0165da', text: '#ffffff' },
+    usage: { bg: '#019a33', text: '#ffffff' },
+    weekly: { bg: '#e69903', text: '#000000' },
+    codegraph: { bg: '#e5307a', text: '#ffffff' },
+    tokens: { bg: '#a30a03', text: '#ffffff' },
+  },
+}
+
+export function swatchOf(set: string | undefined, section: Section): Swatch {
+  if (set && Object.hasOwn(SECTIONS, set)) return SECTIONS[set]![section]
+  return { bg: paletteOf(set).fill, text: '#000000' }
+}
+
 export function paletteOf(set: string | undefined): Palette {
   return (set && Object.hasOwn(PALETTES, set) ? PALETTES[set] : PALETTES['default'])!
 }

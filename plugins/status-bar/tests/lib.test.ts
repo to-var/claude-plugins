@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
-import { barsOf, compact, countFiles, countTokens, graphLine, graphOf, setName, tokenLine, track, until, usageLine } from '../hooks/lib'
-import { paletteOf } from '../hooks/palettes'
+import { barsOf, barsWidth, compact, countFiles, countTokens, graphLine, graphOf, setName, tokenLine, track, until } from '../hooks/lib'
+import { paletteOf, swatchOf } from '../hooks/palettes'
 
 const NOW = Date.parse('2026-11-28T12:00:00Z')
 const at = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString()
@@ -18,17 +18,6 @@ test('time to reset', () => {
   expect(until(at(-5), NOW)).toBe('now')
 })
 
-test('usage row', () => {
-  const limits = [
-    { kind: 'five_hour', percentUsed: 18, resetsAt: at(130) },
-    { kind: 'seven_day', percentUsed: 31, resetsAt: at(76 * 60) },
-  ]
-  expect(usageLine({ percent: 42, limits }, NOW)).toBe(
-    'Context 42% | Usage 18% (resets in 2h 10m) | Weekly 31% (resets in 3d 4h)',
-  )
-  expect(usageLine({ limits: [] }, NOW)).toBe('Context -')
-})
-
 test('codegraph status', () => {
   const json = JSON.stringify({ initialized: true, fileCount: 135, pendingChanges: { added: 0, modified: 1, removed: 1 } })
   expect(graphOf(json, 149)).toEqual({ state: 'ok', indexed: 135, notIndexed: 14, changed: 2 })
@@ -40,11 +29,11 @@ test('codegraph status', () => {
 
 test('codegraph row', () => {
   expect(graphLine({ state: 'ok', indexed: 135, notIndexed: 14, changed: 2 })).toBe(
-    'codegraph: 135 indexed | 14 not indexed | 2 changed',
+    '135 indexed | 14 not indexed | 2 changed',
   )
-  expect(graphLine({ state: 'ok', indexed: 135, changed: 0 })).toBe('codegraph: 135 indexed | up to date')
-  expect(graphLine({ state: 'uninitialized' })).toBe('codegraph: not set up')
-  expect(graphLine({ state: 'missing' })).toBe('codegraph: not installed')
+  expect(graphLine({ state: 'ok', indexed: 135, changed: 0 })).toBe('135 indexed | up to date')
+  expect(graphLine({ state: 'uninitialized' })).toBe('not set up')
+  expect(graphLine({ state: 'missing' })).toBe('not installed')
 })
 
 test('counting files and tokens', () => {
@@ -60,22 +49,22 @@ test('token row sorts, marks running and cuts to the width', () => {
     { id: 'main', label: 'main', tokens: 84200, running: false },
     { id: 'b', label: 'Banjo', tokens: 51500, running: true },
   ]
-  expect(tokenLine(spenders, 100)).toBe('tokens: main 84.2k | Banjo 51.5k (running) | Explore 12.0k')
-  expect(tokenLine(spenders, 30)).toBe('tokens: main 84.2k | +2 more')
-  expect(tokenLine([{ id: 'b', label: 'Banjo', tokens: 0, running: true }], 80)).toBe('tokens: Banjo (running)')
-  expect(tokenLine([], 80)).toBe('tokens: -')
+  expect(tokenLine(spenders, 92)).toBe('main 84.2k | Banjo 51.5k (running) | Explore 12.0k')
+  expect(tokenLine(spenders, 22)).toBe('main 84.2k | +2 more')
+  expect(tokenLine([{ id: 'b', label: 'Banjo', tokens: 0, running: true }], 72)).toBe('Banjo (running)')
+  expect(tokenLine([], 72)).toBe('-')
 })
 
 const text = (parts: { text: string }[]) => parts.map(p => p.text).join('')
 
 test('the track shows use and the time marker', () => {
-  expect(text(track(18, 0.567))).toBe('━━▶╌╌╌│╌╌╌╌╌')
-  expect(text(track(71, 0.548))).toBe('━━━━━━│━▶╌╌╌')
-  expect(text(track(0))).toBe('▶' + '╌'.repeat(11))
-  expect(text(track(140))).toBe('━'.repeat(11) + '▶')
-  expect(text(track(undefined))).toBe('╌'.repeat(12))
+  expect(text(track(18, 0.567))).toBe('━▶╌│╌╌')
+  expect(text(track(71, 0.548))).toBe('━━━│▶╌')
+  expect(text(track(0))).toBe('▶╌╌╌╌╌')
+  expect(text(track(140))).toBe('━━━━━▶')
+  expect(text(track(undefined))).toBe('╌╌╌╌╌╌')
   // The head wins over the marker.
-  expect(text(track(50, 0.5))).toBe('━'.repeat(6) + '▶' + '╌'.repeat(5))
+  expect(text(track(50, 0.5))).toBe('━━━▶╌╌')
 })
 
 test('one bar per figure, with pace for the limits', () => {
@@ -83,11 +72,21 @@ test('one bar per figure, with pace for the limits', () => {
   const bars = barsOf({ percent: 42, limits }, NOW)
   expect(bars.map(b => [b.label, b.value, b.note, b.hot])).toEqual([
     ['Context', '42%', '', false],
-    ['Usage  ', '18%', 'resets in 2h 10m', false],
-    ['Weekly ', '71%', 'resets in 3d 4h  ahead of pace', true],
+    ['Usage', '18%', '2h 10m', false],
+    ['Weekly', '71%', '3d 4h', true],
   ])
+  expect(barsWidth(bars)).toBe(84)
+  expect(bars.map(b => b.section)).toEqual(['context', 'usage', 'weekly'])
   expect(barsOf({ percent: 85, limits: [] }, NOW)[0]?.hot).toBe(true)
   expect(barsOf({ limits: [] }, NOW).map(b => b.value)).toEqual(['-'])
+})
+
+test('a limit with no or a past reset time', () => {
+  const [, none] = barsOf({ limits: [{ kind: 'five_hour', percentUsed: 1 }] }, NOW)
+  expect(none?.note).toBe('')
+  const [, past] = barsOf({ limits: [{ kind: 'five_hour', percentUsed: 1, resetsAt: at(-5) }] }, NOW)
+  expect(past?.note).toBe('now')
+  expect(barsWidth(barsOf({ limits: [] }, NOW))).toBe('▐ Context ▕╌╌╌╌╌╌▏ - ▌'.length)
 })
 
 test('the active set name', () => {
@@ -100,6 +99,13 @@ test('the active set name', () => {
   // With a master, the old state is out of date.
   expect(setName('{"format":1}', state, undefined)).toBe(undefined)
   expect(setName('broken', undefined, 'broken')).toBe(undefined)
+})
+
+test('section colors, with the fill for other sets', () => {
+  expect(swatchOf('smash-bros', 'weekly')).toEqual({ bg: '#e69903', text: '#000000' })
+  expect(swatchOf('zelda', 'tokens')).toEqual({ bg: '#ffd700', text: '#000000' })
+  expect(swatchOf('toString', 'usage')).toEqual({ bg: paletteOf(undefined).fill, text: '#000000' })
+  expect(swatchOf(undefined, 'context')).toEqual({ bg: paletteOf(undefined).fill, text: '#000000' })
 })
 
 test('colors of a set, with a default', () => {

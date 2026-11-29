@@ -233,15 +233,16 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 
 | User does | Must happen | Tests |
 |---|---|---|
-| Finishes a turn | Three bars, codegraph and token rows are drawn | bar.test.tsx > five rows after a turn |
+| Finishes a turn | Three bars, codegraph and token rows are drawn | bar.test.tsx > three rows after a turn |
 | Has an active set | The bars take its colors | bar.test.tsx > the bar takes the colors of the active set; test_status_bar > PaletteTest.test_the_bar_colors_match_the_tmux_skins |
-| Has little room | The bars share one row | bar.test.tsx > too few rows join the bars into one |
-| Runs a subagent | Its tokens are listed apart and add up | bar.test.tsx > subagent tokens are listed apart from main |
+| Has a narrow terminal | Values show without bars | bar.test.tsx > a narrow terminal shows values without bars; a narrow row turns only a hot group |
+| Reads the bar | Groups take their section color, values are bold | bar.test.tsx > groups take their section color and bold values |
+| Runs a subagent | Its tokens are listed apart and add up | bar.test.tsx > subagent tokens are listed apart from main; the token row folds agents inside the width |
 | Interrupts a turn | Nothing is added | bar.test.tsx > a turn without usage adds nothing |
 | Runs /clear | The token list is empty | bar.test.tsx > clear empties the token list |
 | Uses Windows | codegraph is started through cmd | bar.test.tsx > codegraph falls back to cmd |
 | Has no codegraph or git | A plain message, no error | bar.test.tsx > no codegraph says not installed; failed git leaves not indexed out |
-| Has no limits or little room | Missing parts and rows are left out | bar.test.tsx > no rate limits leaves usage and weekly out; one row draws only the context row |
+| Has no limits or little room | Missing parts and rows are left out | bar.test.tsx > no rate limits leaves usage and weekly out; one row draws only the bar row |
 | Types or scrolls | Drawing starts no process | bar.test.tsx > drawing runs no process |
 
 ## Repo rules

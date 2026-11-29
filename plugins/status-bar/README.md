@@ -3,11 +3,9 @@
 A status line for Claude Code with usage limits, codegraph state and token use.
 
 ```
-Context ━━━━━▶╌╌╌╌╌╌  42%
-Usage   ━━▶╌╌╌│╌╌╌╌╌  18%  resets in 2h 10m
-Weekly  ━━━━━━│━▶╌╌╌  71%  resets in 3d 4h  ahead of pace
-codegraph: 135 indexed | 14 not indexed | 2 changed
-tokens: main 84.2k | Banjo 51.5k | Explore 12.0k (running)
+▐ Context ▕━━▶╌╌╌▏ 42% ▌ ▐ Usage ▕━▶╌│╌╌▏ 18% 2h 10m ▌ ▐ Weekly ▕━━━│▶╌▏ 71% 3d 4h ▌
+▐ codegraph ▕ 135 indexed | 14 not indexed | 2 changed ▏▌
+▐ tokens ▕ main 84.2k | Banjo 51.5k | Explore 12.0k (running) ▏▌
 ```
 
 ## Install
@@ -21,11 +19,13 @@ Then restart Claude Code. Terminal only.
 
 ## The bars
 
-`▶` is the share used. `│` is how much time of the limit window has passed. When your use is past the time, the bar changes color and says `ahead of pace`. The context bar has no time mark, and changes color at 80%.
+`▶` is the share used. `│` is how much time of the limit window has passed. When your use is past the time, the bar changes color. The figure after a limit is the time to its reset. The context bar has no time mark, and changes color at 80%.
 
 The colors follow your active set, with the same palettes as tmux-skins (the default palette when the set has none). They are read when a session starts and after each of your turns.
 
-With fewer than five free rows, or under 64 columns, the three figures share one text row.
+The three bars share one row. When the row is wider than the terminal, the figures show without bars, and a limit ahead of pace colors its whole group.
+
+Each row part is a group: the label and its bar or text, between two edges. `smash-bros` gives each group its own color, from the Super Smash Bros. Ultimate main menu. Other sets use their main color for every group.
 
 ## The rows
 
@@ -38,7 +38,7 @@ With fewer than five free rows, or under 64 columns, the three figures share one
 | changed | Files waiting for the next index update. `up to date` when none |
 | tokens | Per agent: input, output and cache writes. Cache reads are left out |
 
-codegraph is optional. Without it the row says `codegraph: not installed` or `codegraph: not set up`. It is read when a session starts and after each of your turns.
+codegraph is optional. Without it the row says `not installed` or `not set up`. It is read when a session starts and after each of your turns.
 
 ## Limits
 
@@ -46,7 +46,7 @@ codegraph is optional. Without it the row says `codegraph: not installed` or `co
 - Model calls made by other mods are not counted.
 - An agent's tokens appear when its turn ends.
 - A resumed agent is not marked `(running)`.
-- When rows or width run out, the context row comes first and extra agents become `+N more`.
+- When rows or width run out, the bar row comes first and extra agents become `+N more`.
 - `/clear` empties the token list.
 
 ## Replacing claude-hud

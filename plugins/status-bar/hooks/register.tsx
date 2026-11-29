@@ -2,8 +2,12 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Graph, Spender, Usage } from '../types'
-import { barsOf, countFiles, countTokens, graphLine, graphOf, setName, tokenLine, usageLine } from './lib'
-import { paletteOf } from './palettes'
+import { barsOf, barsWidth, countFiles, countTokens, graphLine, graphOf, setName, tokenLine } from './lib'
+import { paletteOf, swatchOf } from './palettes'
+import type { Swatch } from './palettes'
+
+// The background of the box inside a group.
+const BOX = '#121212'
 
 const usage = atom({ plugin: 'status-bar', key: 'usage' } as const, null as Usage | null)
 const graph = atom({ plugin: 'status-bar', key: 'graph' } as const, null as Graph | null)
@@ -131,39 +135,61 @@ export const register: Register = on => {
 
     const time = await $.clock.now()
     const figures = now ?? { limits: [] }
-    const others = [...(codegraph ? [graphLine(codegraph)] : []), tokenLine(spent, columns)]
+    // The tokens group takes 14 columns around its body.
+    const others = [
+      ...(codegraph ? [{ section: 'codegraph' as const, body: graphLine(codegraph) }] : []),
+      { section: 'tokens' as const, body: tokenLine(spent, columns - 14) },
+    ]
     const bars = barsOf(figures, time)
-    // One row a bar when they all fit, else the figures share one row.
-    const isWide = bars.length + others.length <= maxRows && columns >= 64
-    const colors = paletteOf((await read($, theme)) || undefined)
+    // The bars share one row. When it does not fit, the bars are left out.
+    const isWide = barsWidth(bars) <= columns
+    const set = (await read($, theme)) || undefined
+    const colors = paletteOf(set)
     const { Box, Text } = $.ui.resolve(e)
-    const line = (text: string) => (
-      <Text dimColor wrap="truncate-end">
-        {text}
+    // A group is flat pieces of its row: an edge, the label on the section
+    // color, what it holds, and the closing edge.
+    const group = (label: string, swatch: Swatch, inner: any[]) => [
+      <Text color={swatch.bg}>▐</Text>,
+      <Text backgroundColor={swatch.bg} color={swatch.text}>
+        {` ${label} `}
+      </Text>,
+      ...inner,
+      <Text color={swatch.bg}>▌</Text>,
+    ]
+    const boxed = (content: any) => (
+      <Text backgroundColor={BOX} color="#ffffff">
+        ▕{content}▏
       </Text>
     )
 
     return (
       <Box flexDirection="column">
-        {isWide
-          ? bars.map(bar => (
-              <Text wrap="truncate-end">
-                {bar.label}{' '}
-                {bar.parts.map(part => (
-                  <Text
-                    color={part.tone === 'dim' ? colors.dim : part.tone === 'mark' ? undefined : bar.hot ? colors.hot : colors.fill}
-                    bold={part.tone === 'mark'}
-                  >
-                    {part.text}
-                  </Text>
-                ))}
-                {'  '}
-                {bar.value}
-                {bar.note ? `  ${bar.note}` : ''}
+        <Text wrap="truncate-end">
+          {bars.flatMap((bar, i) => {
+            const own = swatchOf(set, bar.section)
+            // With no bar to color, a hot group takes the color itself.
+            const swatch = !isWide && bar.hot ? { bg: colors.hot, text: '#000000' } : own
+            const used = bar.hot ? colors.hot : own.bg
+            const figure = (
+              <Text backgroundColor={swatch.bg} color={swatch.text}>
+                {isWide ? ' ' : ''}
+                <Text bold>{bar.value}</Text>
+                {bar.note ? ` ${bar.note}` : ''}{' '}
               </Text>
-            ))
-          : line(usageLine(figures, time))}
-        {others.slice(0, maxRows - (isWide ? bars.length : 1)).map(line)}
+            )
+            const track = boxed(
+              bar.parts.map(part => (
+                <Text color={part.tone === 'dim' ? colors.dim : part.tone === 'mark' ? '#ffffff' : used} bold={part.tone === 'mark'}>
+                  {part.text}
+                </Text>
+              )),
+            )
+            return [i ? ' ' : '', ...group(bar.label, swatch, isWide ? [track, figure] : [figure])]
+          })}
+        </Text>
+        {others.slice(0, maxRows - 1).map(({ section, body }) => (
+          <Text wrap="truncate-end">{group(section, swatchOf(set, section), [boxed(` ${body} `)])}</Text>
+        ))}
       </Box>
     )
   })

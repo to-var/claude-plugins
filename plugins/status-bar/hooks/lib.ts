@@ -16,19 +16,6 @@ export function until(resetsAt: string, now: number): string {
   return `${minutes}m`
 }
 
-const NAMES: Record<string, string> = { five_hour: 'Usage', seven_day: 'Weekly' }
-
-export function usageLine(usage: Usage, now: number): string {
-  const parts = [`Context ${usage.percent === undefined ? '-' : `${Math.round(usage.percent)}%`}`]
-  for (const kind of Object.keys(NAMES)) {
-    const limit = usage.limits.find(l => l.kind === kind)
-    if (!limit) continue
-    const reset = limit.resetsAt ? ` (resets in ${until(limit.resetsAt, now)})` : ''
-    parts.push(`${NAMES[kind]} ${Math.round(limit.percentUsed)}%${reset}`)
-  }
-  return parts.join(' | ')
-}
-
 export function graphOf(statusJson: string, fileCount: number | undefined): Graph {
   try {
     const status = JSON.parse(statusJson)
@@ -46,11 +33,11 @@ export function graphOf(statusJson: string, fileCount: number | undefined): Grap
 }
 
 export function graphLine(graph: Graph): string {
-  if (graph.state === 'missing') return 'codegraph: not installed'
-  if (graph.state !== 'ok') return 'codegraph: not set up'
+  if (graph.state === 'missing') return 'not installed'
+  if (graph.state !== 'ok') return 'not set up'
   const missing = graph.notIndexed === undefined ? '' : ` | ${graph.notIndexed} not indexed`
   const changed = graph.changed ? `${graph.changed} changed` : 'up to date'
-  return `codegraph: ${graph.indexed} indexed${missing} | ${changed}`
+  return `${graph.indexed} indexed${missing} | ${changed}`
 }
 
 export function countFiles(nulList: string): number {
@@ -67,22 +54,22 @@ function entry(s: Spender): string {
 }
 
 export function tokenLine(spenders: Spender[], columns: number): string {
-  if (!spenders.length) return 'tokens: -'
+  if (!spenders.length) return '-'
   const entries = [...spenders].sort((a, b) => b.tokens - a.tokens).map(entry)
   // The most entries that fit with their "+N more". One is always shown; the row is cut at its edge.
   for (let shown = entries.length; ; shown--) {
     const rest = entries.length - shown
-    const line = `tokens: ${[...entries.slice(0, shown), ...(rest ? [`+${rest} more`] : [])].join(' | ')}`
+    const line = [...entries.slice(0, shown), ...(rest ? [`+${rest} more`] : [])].join(' | ')
     if (line.length <= columns || shown <= 1) return line
   }
 }
 
-const CELLS = 12
+const CELLS = 6
 const WINDOWS: Record<string, number> = { five_hour: 5 * 3_600_000, seven_day: 7 * 86_400_000 }
-const LABELS: Record<string, string> = { five_hour: 'Usage  ', seven_day: 'Weekly ' }
+const LABELS: Record<string, string> = { five_hour: 'Usage', seven_day: 'Weekly' }
 
 export type Part = { text: string; tone: 'fill' | 'mark' | 'dim' }
-export type Bar = { label: string; value: string; note: string; hot: boolean; parts: Part[] }
+export type Bar = { section: 'context' | 'usage' | 'weekly'; label: string; value: string; note: string; hot: boolean; parts: Part[] }
 
 // The head shows the share used. The mark shows how much of the window's time passed.
 export function track(percent: number | undefined, pace?: number): Part[] {
@@ -105,7 +92,7 @@ const shown = (percent: number | undefined) => (percent === undefined ? '-' : `$
 export function barsOf(usage: Usage, now: number): Bar[] {
   const context = usage.percent
   const bars: Bar[] = [
-    { label: 'Context', value: shown(context), note: '', hot: (context ?? 0) >= 80, parts: track(context) },
+    { section: 'context', label: 'Context', value: shown(context), note: '', hot: (context ?? 0) >= 80, parts: track(context) },
   ]
   for (const [kind, label] of Object.entries(LABELS)) {
     const limit = usage.limits.find(l => l.kind === kind)
@@ -113,16 +100,23 @@ export function barsOf(usage: Usage, now: number): Bar[] {
     const left = limit.resetsAt ? Date.parse(limit.resetsAt) - now : NaN
     const pace = Number.isNaN(left) ? undefined : Math.min(1, Math.max(0, 1 - left / WINDOWS[kind]!))
     const hot = pace !== undefined && limit.percentUsed > pace * 100
-    const notes = [limit.resetsAt ? `resets in ${until(limit.resetsAt, now)}` : '', hot ? 'ahead of pace' : '']
     bars.push({
+      section: kind === 'five_hour' ? 'usage' : 'weekly',
       label,
       value: shown(limit.percentUsed),
-      note: notes.filter(Boolean).join('  '),
+      note: limit.resetsAt ? until(limit.resetsAt, now) : '',
       hot,
       parts: track(limit.percentUsed, pace),
     })
   }
   return bars
+}
+
+// The length of the row that draws every group, one space apart. A group is its
+// two edges, the label, the boxed bar and the value, each with its spaces.
+export function barsWidth(bars: Bar[]): number {
+  const widths = bars.map(b => 1 + (b.label.length + 2) + (CELLS + 2) + (b.value.length + 2) + (b.note ? b.note.length + 1 : 0) + 1)
+  return widths.reduce((sum, width) => sum + width, bars.length - 1)
 }
 
 function parsed(text: string | undefined): any {
