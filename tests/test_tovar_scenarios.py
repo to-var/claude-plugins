@@ -6,42 +6,42 @@ import sys
 import unittest
 from unittest import mock
 
-from tovar_helpers import SCRIPTS, TovarCase, ns, sample_theme
-from engine import TovarError, files, memory, sets, state, style, theme
+from tovar_helpers import SCRIPTS, TovarCase, ns, run_part, run_set, sample_theme
+from engine import TovarError, files, memory, parts, sets, style
 
 STYLE = "---\nname: Plain\ndescription: short and plain\n---\n\nWrite in plain words.\n"
 
 
-class ThemeSettingsFileTest(TovarCase):
+class SetSettingsFileTest(TovarCase):
     def setUp(self):
         super().setUp()
-        theme.run(ns("create", "one", file=str(self.draft(sample_theme("One")))))
+        run_set("create", "one", file=str(self.draft(sample_theme("One"))))
         self.path = self.config / "settings.json"
 
-    def test_apply_on_an_empty_settings_file_writes_the_theme(self):
+    def test_apply_on_an_empty_settings_file_writes_the_set(self):
         for empty in ("", "  \n"):
             self.path.write_text(empty, encoding="utf-8")
-            theme.run(ns("apply", "one"))
-            self.assertEqual(theme.active_name(), "one")
+            run_part("all", "apply", "one")
+            self.assertEqual(len(parts.users("one")), 4)
             self.assertEqual(set(self.settings()), {"spinnerVerbs", "companyAnnouncements", "spinnerTipsOverride"})
-            theme.run(ns("off"))
+            run_part("all", "off")
 
     def test_apply_backs_up_an_empty_settings_file_so_undo_brings_it_back(self):
         for empty in ("", "  \n"):
             self.path.write_text(empty, encoding="utf-8")
-            theme.run(ns("apply", "one"))
+            run_part("all", "apply", "one")
             files.restore(files.list_backups()[0]["name"])
             self.assertEqual(self.path.read_text(encoding="utf-8"), empty)
-            self.assertIsNone(theme.active_name())
+            self.assertEqual(parts.users("one"), [])
 
     def test_off_and_status_on_an_empty_settings_file_change_nothing(self):
         for empty in ("", "  \n"):
             self.path.write_text(empty, encoding="utf-8")
-            self.assertIn("Nothing changed", theme.run(ns("off")).message)
+            self.assertIn("Nothing changed", run_part("all", "off").message)
             self.assertIn("Nothing changed", style.run(ns("off")).message)
             r = self.run_cli("status")
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn("theme: none", r.stdout)
+            self.assertIn("spinner: none", r.stdout)
             self.assertIn("style: none", r.stdout)
             self.assertEqual(self.path.read_text(encoding="utf-8"), empty)
         self.assertFalse((self.config / "customize" / "backups").exists())
@@ -49,16 +49,16 @@ class ThemeSettingsFileTest(TovarCase):
     def test_apply_and_off_keep_unrelated_keys_exactly(self):
         mine = {"model": "opus", "permissions": {"allow": ["Bash(ls)"]}, "env": {"A": "é"}}
         self.path.write_text(json.dumps(mine), encoding="utf-8")
-        theme.run(ns("apply", "one"))
+        run_part("all", "apply", "one")
         self.assertEqual({k: self.settings()[k] for k in mine}, mine)
-        theme.run(ns("off"))
+        run_part("all", "off")
         self.assertEqual(self.settings(), mine)
 
     def test_off_and_status_leave_a_broken_settings_file_untouched(self):
-        theme.run(ns("apply", "one"))
+        run_part("all", "apply", "one")
         self.path.write_text("{oops", encoding="utf-8")
         with self.assertRaises(TovarError):
-            theme.run(ns("off"))
+            run_part("all", "off")
         self.assertEqual(self.path.read_text(encoding="utf-8"), "{oops")
         r = self.run_cli("status")
         self.assertEqual(r.returncode, 1)
@@ -69,46 +69,45 @@ class ThemeSettingsFileTest(TovarCase):
     def test_a_settings_file_that_is_not_an_object_is_refused_untouched(self):
         self.path.write_text("[1, 2]\n", encoding="utf-8")
         with self.assertRaises(TovarError) as caught:
-            theme.run(ns("apply", "one"))
+            run_part("all", "apply", "one")
         self.assertIn("not a JSON object", str(caught.exception))
         self.assertEqual(self.path.read_text(encoding="utf-8"), "[1, 2]\n")
-        self.assertFalse((self.data / "active").exists())
+        self.assertFalse((self.home / "active").exists())
 
 
-class ThemeLifecycleTest(TovarCase):
+class SetLifecycleTest(TovarCase):
     def setUp(self):
         super().setUp()
-        theme.run(ns("create", "one", file=str(self.draft(sample_theme("One")))))
+        run_set("create", "one", file=str(self.draft(sample_theme("One"))))
 
     def test_update_with_a_new_display_regenerates_the_plugin_tips(self):
-        theme.run(ns("update", "one", file=str(self.draft(sample_theme("Renamed"), name="r.json"))))
+        run_set("update", "one", file=str(self.draft(sample_theme("Renamed"), name="r.json")))
         tips = sets.read_item(self.config / "customize" / "sets" / "one")["tips"]
         self.assertEqual(tips[:5], sets.plugin_tips("Renamed"))
         self.assertEqual(len(tips), 20)
         self.assertFalse(any("One names" in t for t in tips))
 
-    def test_an_updated_active_theme_reaches_settings_only_after_apply(self):
-        theme.run(ns("apply", "one"))
+    def test_an_updated_set_in_use_reaches_settings_only_after_apply(self):
+        run_part("all", "apply", "one")
         newer = sample_theme("One", verbs=[f"New verb {i}" for i in range(40)])
-        theme.run(ns("update", "one", file=str(self.draft(newer, name="n.json"))))
+        run_set("update", "one", file=str(self.draft(newer, name="n.json")))
         self.assertEqual(self.settings()["spinnerVerbs"]["verbs"][0], "Verb 0")
-        theme.run(ns("apply", "one"))
+        run_part("all", "apply", "one")
         self.assertEqual(self.settings()["spinnerVerbs"]["verbs"][0], "New verb 0")
 
     def test_apply_writes_every_name_and_tip_to_the_active_folder(self):
-        theme.run(ns("apply", "one"))
-        folder = self.data / "active" / "theme" / "one"
-        self.assertEqual(self.read_json(folder / "names.json"), [f"Name {i}" for i in range(100)])
-        self.assertEqual(self.read_json(folder / "tips.json")[:5], sets.plugin_tips("One"))
-        self.assertEqual(theme.run(ns("active")).data["names"], [f"Name {i}" for i in range(100)])
+        run_part("all", "apply", "one")
+        self.assertEqual(self.read_json(self.names_file), [f"Name {i}" for i in range(100)])
+        self.assertEqual(self.read_json(self.tips_file)[:5], sets.plugin_tips("One"))
+        self.assertEqual(run_part("agent-names", "active").data["names"], [f"Name {i}" for i in range(100)])
 
     def test_apply_dry_run_shows_the_settings_diff(self):
-        result = theme.run(ns("apply", "one", dry_run=True))
+        result = run_part("all", "apply", "one", dry_run=True)
         self.assertTrue(any("spinnerVerbs" in line for line in result.lines))
         self.assertFalse((self.config / "settings.json").exists())
 
     def test_export_dry_run_writes_nothing(self):
-        result = theme.run(ns("export", "one", to=str(self.tmp / "out"), dry_run=True))
+        result = run_set("export", "one", to=str(self.tmp / "out"), dry_run=True)
         self.assertIn("Dry run", result.message)
         self.assertFalse((self.tmp / "out").exists())
 
@@ -116,15 +115,15 @@ class ThemeLifecycleTest(TovarCase):
         path = self.examples / "sets" / "shipped" / "set.json"
         path.parent.mkdir(parents=True)
         path.write_text(sets.set_text(sample_theme("Shipped")), encoding="utf-8")
-        result = theme.run(ns("check"))
+        result = run_set("check")
         self.assertEqual(result.lines, ["one: OK", "shipped: OK"])
 
-    def test_shipped_example_themes_pass_check_and_apply(self):
+    def test_shipped_example_sets_pass_check_and_apply(self):
         with mock.patch.dict(os.environ, {"TOVAR_EXAMPLES": str(SCRIPTS.parent / "examples")}):
-            result = theme.run(ns("check"))
+            result = run_set("check")
             self.assertTrue(result.ok, result.lines)
-            theme.run(ns("apply", "pokemon"))
-            self.assertEqual(theme.active_name(), "pokemon")
+            run_part("all", "apply", "pokemon")
+            self.assertEqual(len(parts.users("pokemon")), 4)
 
 
 class NameRulesTest(TovarCase):
@@ -133,7 +132,7 @@ class NameRulesTest(TovarCase):
         draft_md.write_text(STYLE, encoding="utf-8")
         for bad in ("Bad Name", "../x", "a_b", "-a", "a-", "UPPER", ""):
             with self.assertRaises(TovarError, msg=bad):
-                theme.run(ns("create", bad, file=str(self.draft())))
+                run_set("create", bad, file=str(self.draft()))
             with self.assertRaises(TovarError, msg=bad):
                 style.run(ns("create", bad, file=str(draft_md)))
             with self.assertRaises(TovarError, msg=bad):
@@ -162,9 +161,9 @@ class StyleScenarioTest(TovarCase):
         (self.config / "settings.json").write_text("", encoding="utf-8")
         style.run(ns("apply", "plain"))
         self.assertEqual(self.settings(), {"outputStyle": "Plain"})
-        self.assertTrue((self.out / "tovar-plain.md").is_file())
+        self.assertTrue((self.out / "customize-plain.md").is_file())
 
-    def test_active_needs_the_tovar_prefix_and_a_matching_frontmatter_name(self):
+    def test_active_needs_a_managed_prefix_and_a_matching_frontmatter_name(self):
         (self.config / "settings.json").write_text('{"outputStyle": "Plain"}', encoding="utf-8")
         self.out.mkdir()
         (self.out / "plain.md").write_text(STYLE, encoding="utf-8")         # the user's own file
@@ -188,7 +187,7 @@ class StyleScenarioTest(TovarCase):
         with self.assertRaises(TovarError):
             style.run(ns("off"))
         self.assertEqual((self.config / "settings.json").read_text(encoding="utf-8"), "{oops")
-        self.assertTrue((self.out / "tovar-plain.md").exists())
+        self.assertTrue((self.out / "customize-plain.md").exists())
 
     def test_off_dry_run_changes_nothing(self):
         style.run(ns("apply", "plain"))
@@ -259,28 +258,29 @@ class MemoryScenarioTest(TovarCase):
 class UndoTest(TovarCase):
     def setUp(self):
         super().setUp()
-        theme.run(ns("create", "one", file=str(self.draft(sample_theme("One")))))
+        run_set("create", "one", file=str(self.draft(sample_theme("One"))))
 
-    def test_status_shows_theme_style_and_memory(self):
+    def test_status_shows_parts_style_and_memory(self):
         style_path = self.tmp / "plain.md"
         style_path.write_text(STYLE, encoding="utf-8")
         style.run(ns("create", "plain", file=str(style_path)))
         snippet = self.tmp / "a.md"
         snippet.write_text("Rule A\n", encoding="utf-8")
         memory.run(ns("create", "a", file=str(snippet)))
-        theme.run(ns("apply", "one"))
+        run_part("all", "apply", "one")
         style.run(ns("apply", "plain"))
         memory.run(ns("enable", "a"))
         r = self.run_cli("status")
         self.assertEqual(r.returncode, 0, r.stderr)
-        for line in ("theme: one", "style: plain", "memory: a", f"data folder: {self.data}",
-                     f"config folder: {self.config}"):
+        for line in ("spinner: one", "style: plain", "memory: a", f"data folder: {self.data}",
+                     f"config folder: {self.config}", f"customize folder: {self.home}"):
             self.assertIn(line, r.stdout)
 
     def test_status_with_nothing_applied(self):
         r = self.run_cli("status")
         self.assertEqual(r.returncode, 0, r.stderr)
-        for line in ("theme: none", "style: none", "memory: none"):
+        for line in ("spinner: none", "tips: none", "startup: none", "agent names: none", "style: none",
+                     "memory: none"):
             self.assertIn(line, r.stdout)
 
     def test_restore_with_no_backups_says_so(self):
@@ -291,15 +291,15 @@ class UndoTest(TovarCase):
     def test_backups_are_listed_newest_first(self):
         (self.config / "settings.json").write_text('{"model": "opus"}\n', encoding="utf-8")
         stamp = lambda result: result.lines[-1].split("Backup: ")[1].split(" ")[0]
-        applied = stamp(theme.run(ns("apply", "one")))
-        turned_off = stamp(theme.run(ns("off")))
+        applied = stamp(run_part("all", "apply", "one"))
+        turned_off = stamp(run_part("all", "off"))
         self.assertNotEqual(applied, turned_off)
         listed = json.loads(self.run_cli("restore", "--json").stdout)["data"]
         self.assertEqual([b["name"] for b in listed], [turned_off, applied])
 
     def test_restore_dry_run_writes_nothing(self):
         (self.config / "settings.json").write_text('{"model": "opus"}\n', encoding="utf-8")
-        theme.run(ns("apply", "one"))
+        run_part("all", "apply", "one")
         before = (self.config / "settings.json").read_bytes()
         name = files.list_backups()[0]["name"]
         r = self.run_cli("restore", name, "--dry-run")
@@ -309,11 +309,11 @@ class UndoTest(TovarCase):
         self.assertEqual(len(files.list_backups()), 1)
 
     def test_restore_after_apply_on_no_settings_deletes_the_created_file(self):
-        theme.run(ns("apply", "one"))
+        run_part("all", "apply", "one")
         self.assertTrue((self.config / "settings.json").exists())
         files.restore(files.list_backups()[0]["name"])
         self.assertFalse((self.config / "settings.json").exists())
-        self.assertIsNone(theme.active_name())
+        self.assertEqual(parts.users("one"), [])
 
     def test_restore_of_an_unknown_backup_fails_cleanly(self):
         r = self.run_cli("restore", "20200101-000000")
@@ -329,14 +329,14 @@ class CommandLineErrorTest(TovarCase):
                               capture_output=True, text=True, encoding="utf-8", env=env)
 
     def test_a_missing_data_folder_is_a_clear_error(self):
-        for args in (("theme", "list"), ("status",), ("restore",), ("memory", "enable", "a")):
+        for args in (("set", "list"), ("status",), ("restore",), ("memory", "enable", "a")):
             r = self.run_without_data(*args)
             self.assertEqual(r.returncode, 1, args)
             self.assertIn("--data", r.stderr)
             self.assertNotIn("Traceback", r.stderr)
 
     def test_an_area_with_no_action_names_the_actions(self):
-        for area in ("theme", "style", "memory"):
+        for area in ("set", "spinner", "tips", "startup", "agent-names", "all", "style", "memory"):
             r = self.run_cli(area)
             self.assertEqual(r.returncode, 1)
             self.assertIn("Say what to do with", r.stderr)

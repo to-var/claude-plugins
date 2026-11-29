@@ -49,14 +49,24 @@ def load():
     return data
 
 
+def for_writing():
+    """load() for a command that may write: a file of a newer version stops it."""
+    data = load()
+    if data is None:
+        raise TovarError(f"{path()} was written by a newer version, so nothing was changed. "
+                         "First update all customize plugins.")
+    return data
+
+
+def text(data):
+    return files.dump_json(data)
+
+
 def write_section(name, values, timeout=lock.TIMEOUT):
     """Set the given keys of one section. The file is read and written under the lock."""
     if not isinstance(defaults().get(name), dict):
         raise TovarError(f"No section named '{name}' in {path().name}.")
     with lock.locked(timeout):
-        data = load()
-        if data is None:
-            raise TovarError(f"{path()} was written by a newer version, so nothing was changed. "
-                             "First update all customize plugins.")
+        data = for_writing()
         data[name].update(values)
-        files.atomic_write(path(), files.dump_json(data))
+        files.atomic_write(path(), text(data))

@@ -2,7 +2,7 @@ import json
 import unittest
 
 from tovar_helpers import TovarCase, ns
-from engine import TovarError, files, state, style
+from engine import TovarError, files, style
 
 GOOD = "---\nname: Plain\ndescription: short and plain\nkeep-coding-instructions: true\n---\n\nWrite in plain words.\n"
 
@@ -50,10 +50,9 @@ class StyleTest(TovarCase):
     def test_apply_writes_the_style_file_and_the_setting(self):
         (self.config / "settings.json").write_text('{"model": "opus"}\n', encoding="utf-8")
         result = style.run(ns("apply", "plain"))
-        self.assertEqual((self.config / "output-styles" / "tovar-plain.md").read_text(encoding="utf-8"), GOOD)
+        self.assertEqual((self.config / "output-styles" / "customize-plain.md").read_text(encoding="utf-8"), GOOD)
         self.assertEqual(self.settings(), {"model": "opus", "outputStyle": "Plain"})
-        st = state.load()
-        self.assertEqual((st["style"], st["style_setting"]), ("plain", "Plain"))
+        self.assertEqual(self.master()["style"]["name"], "plain")
         self.assertIn("Restart", result.message)
 
     def test_apply_dry_run_and_invalid_settings_change_nothing(self):
@@ -69,13 +68,13 @@ class StyleTest(TovarCase):
         self.assertEqual(style.run(ns("apply", "plain")).lines, [])
         style.run(ns("create", "other", file=self.draft_md(GOOD.replace("Plain", "Other"), "o.md")))
         style.run(ns("apply", "other"))
-        self.assertFalse((self.config / "output-styles" / "tovar-plain.md").exists())
+        self.assertFalse((self.config / "output-styles" / "customize-plain.md").exists())
         self.assertEqual(self.settings()["outputStyle"], "Other")
 
     def test_off_removes_the_file_and_the_setting_only_if_tovar_owns_it(self):
         style.run(ns("apply", "plain"))
         style.run(ns("off"))
-        self.assertFalse((self.config / "output-styles" / "tovar-plain.md").exists())
+        self.assertFalse((self.config / "output-styles" / "customize-plain.md").exists())
         self.assertNotIn("outputStyle", self.settings())
         self.assertIsNone(style.active_name())
 
@@ -102,10 +101,49 @@ class StyleTest(TovarCase):
         style.run(ns("apply", "other"))
         files.restore(files.list_backups()[0]["name"])
         self.assertEqual(style.active_name(), "plain")
-        self.assertTrue((self.config / "output-styles" / "tovar-plain.md").exists())
+        self.assertTrue((self.config / "output-styles" / "customize-plain.md").exists())
         style.run(ns("off"))
-        self.assertFalse((self.config / "output-styles" / "tovar-plain.md").exists())
+        self.assertFalse((self.config / "output-styles" / "customize-plain.md").exists())
         self.assertNotIn("outputStyle", self.settings())
+
+    def old_style_active(self, name="plain"):
+        """The file and setting as an earlier version left them."""
+        out = self.config / "output-styles"
+        out.mkdir(exist_ok=True)
+        (out / f"tovar-{name}.md").write_text(GOOD, encoding="utf-8")
+        (self.config / "settings.json").write_text('{"outputStyle": "Plain"}', encoding="utf-8")
+        return out / f"tovar-{name}.md"
+
+    def test_a_style_file_of_an_earlier_version_is_active_and_off_removes_it(self):
+        old = self.old_style_active()
+        self.assertEqual(style.active_name(), "plain")
+        style.run(ns("off"))
+        self.assertFalse(old.exists())
+        self.assertNotIn("outputStyle", self.settings())
+
+    def test_apply_replaces_the_file_of_an_earlier_version_and_undo_brings_it_back(self):
+        old = self.old_style_active()
+        style.run(ns("apply", "plain"))
+        self.assertFalse(old.exists())
+        self.assertTrue((old.parent / "customize-plain.md").is_file())
+        files.restore(files.list_backups()[0]["name"])
+        self.assertTrue(old.is_file())
+        self.assertFalse((old.parent / "customize-plain.md").exists())
+        self.assertEqual(style.active_name(), "plain")
+
+    def test_switching_from_an_earlier_style_removes_its_file(self):
+        old = self.old_style_active()
+        style.run(ns("create", "other", file=self.draft_md(GOOD.replace("Plain", "Other"), "o.md")))
+        style.run(ns("apply", "other"))
+        self.assertFalse(old.exists())
+
+    def test_undo_keeps_later_settings_edits(self):
+        (self.config / "settings.json").write_text('{"model": "opus"}\n', encoding="utf-8")
+        style.run(ns("apply", "plain"))
+        settings = {**self.settings(), "model": "sonnet"}
+        (self.config / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+        files.restore(files.list_backups()[0]["name"])
+        self.assertEqual(self.settings(), {"model": "sonnet"})
 
     def test_update_and_delete_rules(self):
         style.run(ns("update", "plain", file=self.draft_md(GOOD.replace("plain words", "small words"), "n.md")))

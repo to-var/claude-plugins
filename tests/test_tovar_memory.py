@@ -1,13 +1,14 @@
 import unittest
 
 from tovar_helpers import TovarCase, ns
-from engine import TovarError, files, memory, state
+from engine import TovarError, files, memory
 
 START, END = memory.START, memory.END
+OLD_START, OLD_END = "<!-- tovar:start -->", "<!-- tovar:end -->"
 
 
 class MergeTest(unittest.TestCase):
-    BLOCK = f"{START}\n<!-- tovar:a -->\nRule A\n{END}"
+    BLOCK = f"{START}\n<!-- customize:a -->\nRule A\n{END}"
 
     def test_missing_file_and_empty_file_get_just_the_block(self):
         self.assertEqual(memory.merge(None, self.BLOCK), self.BLOCK + "\n")
@@ -56,8 +57,26 @@ class MergeTest(unittest.TestCase):
 
     def test_render_orders_snippets_and_cleans_line_endings(self):
         block = memory.render([("a", "Rule A\r\n"), ("b", "Rule B\n")])
-        self.assertEqual(block, f"{START}\n<!-- tovar:a -->\nRule A\n\n<!-- tovar:b -->\nRule B\n{END}")
+        self.assertEqual(block, f"{START}\n<!-- customize:a -->\nRule A\n\n<!-- customize:b -->\nRule B\n{END}")
         self.assertIsNone(memory.render([]))
+
+    def test_the_new_markers(self):
+        self.assertEqual((START, END), ("<!-- customize:start -->", "<!-- customize:end -->"))
+
+    def test_a_block_of_an_earlier_version_is_replaced_where_it_is(self):
+        old = f"top\n\n{OLD_START}\n<!-- tovar:a -->\nold\n{OLD_END}\n\nbottom\n"
+        self.assertEqual(memory.merge(old, self.BLOCK), f"top\n\n{self.BLOCK}\n\nbottom\n")
+        self.assertEqual(memory.merge(old, None), "top\n\nbottom\n")
+        self.assertEqual(memory.block_names(old), ["a"])
+
+    def test_both_blocks_or_mixed_markers_are_a_broken_block(self):
+        both = f"{OLD_START}\nold\n{OLD_END}\n\n{self.BLOCK}\n"
+        for text in (both, f"{OLD_START}\nb\n{END}\n", f"{START}\nb\n{OLD_END}\n",
+                     f"{OLD_START}\n{self.BLOCK}\n"):
+            with self.subTest(text=text):
+                for block in (self.BLOCK, None):
+                    with self.assertRaisesRegex(TovarError, "broken block"):
+                        memory.merge(text, block)
 
 
 class MemoryTest(TovarCase):
@@ -75,7 +94,8 @@ class MemoryTest(TovarCase):
         text = self.md.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# Mine\n\nKeep me.\n"))
         self.assertIn("Rule A", text)
-        self.assertEqual(state.load()["memory"], ["a"])
+        self.assertEqual(memory.enabled(), ["a"])
+        self.assertEqual((self.home / "memory.md").read_text(encoding="utf-8"), "<!-- customize:a -->\nRule A\n")
 
     def test_enable_creates_a_missing_claude_md(self):
         memory.run(ns("enable", "a"))
@@ -93,7 +113,8 @@ class MemoryTest(TovarCase):
         self.assertNotIn("Rule A", self.md.read_text(encoding="utf-8"))
         memory.run(ns("disable", "b"))
         self.assertEqual(self.md.read_text(encoding="utf-8"), "")
-        self.assertEqual(state.load()["memory"], [])
+        self.assertEqual(memory.enabled(), [])
+        self.assertEqual((self.home / "memory.md").read_text(encoding="utf-8"), "")
 
     def test_order_must_list_exactly_the_enabled_snippets(self):
         memory.run(ns("enable", "a"))
@@ -114,14 +135,14 @@ class MemoryTest(TovarCase):
         self.assertIn("Dry run", result.message)
         self.assertTrue(any("Rule A" in l for l in result.lines))
         self.assertEqual(self.md.read_text(encoding="utf-8"), "mine\n")
-        self.assertEqual(state.load()["memory"], [])
+        self.assertFalse((self.home / "memory.md").exists())
 
     def test_half_markers_in_claude_md_stop_everything(self):
         self.md.write_text(f"mine\n{START}\nbroken\n", encoding="utf-8")
         with self.assertRaises(TovarError):
             memory.run(ns("enable", "a"))
         self.assertEqual(self.md.read_text(encoding="utf-8"), f"mine\n{START}\nbroken\n")
-        self.assertEqual(state.load()["memory"], [])
+        self.assertFalse((self.home / "memory.md").exists())
 
     def test_update_of_an_enabled_snippet_needs_apply_to_reach_claude_md(self):
         memory.run(ns("enable", "a"))
@@ -146,8 +167,8 @@ class MemoryTest(TovarCase):
         memory.run(ns("enable", "a"))
         self.assertEqual(memory.enabled(), ["a"])
         files.restore(files.list_backups()[0]["name"])
-        self.assertEqual(state.load()["memory"], ["a"])       # stale on purpose
-        self.assertEqual(memory.enabled(), [])                # the real file has no block
+        self.assertEqual(memory.enabled(), [])
+        self.assertFalse((self.home / "memory.md").exists())
 
     def test_restore_to_an_earlier_set_shows_the_real_enabled_list(self):
         self.md.write_text("mine\n", encoding="utf-8")
@@ -158,6 +179,38 @@ class MemoryTest(TovarCase):
         marks = {r["name"]: r["active"] for r in memory.run(ns("list")).data}
         self.assertEqual((marks["a"], marks["b"]), (True, False))
 
+    def old_block(self):
+        text = f"top\n\n{OLD_START}\n<!-- tovar:a -->\nRule A\n{OLD_END}\n\nbottom\n"
+        self.md.write_text(text, encoding="utf-8")
+        return text
+
+    def test_an_earlier_block_is_read_and_the_next_write_uses_the_new_markers(self):
+        self.old_block()
+        self.assertEqual(memory.enabled(), ["a"])
+        memory.run(ns("enable", "b"))
+        text = self.md.read_text(encoding="utf-8")
+        self.assertNotIn("tovar:", text)
+        self.assertTrue(text.startswith(f"top\n\n{START}\n<!-- customize:a -->"))
+        self.assertTrue(text.endswith(f"{END}\n\nbottom\n"))
+        self.assertEqual(memory.enabled(), ["a", "b"])
+
+    def test_undo_puts_the_earlier_block_back_in_place_and_keeps_later_edits(self):
+        old = self.old_block()
+        memory.run(ns("apply"))
+        self.md.write_text(self.md.read_text(encoding="utf-8") + "later\n", encoding="utf-8")
+        files.restore(files.list_backups()[0]["name"])
+        self.assertEqual(self.md.read_text(encoding="utf-8"), old + "later\n")
+        self.assertFalse((self.home / "memory.md").exists())
+
+    def test_two_blocks_stop_every_write(self):
+        memory.run(ns("enable", "a"))
+        both = self.md.read_text(encoding="utf-8") + f"\n{OLD_START}\n{OLD_END}\n"
+        self.md.write_text(both, encoding="utf-8")
+        for args in (ns("enable", "b"), ns("disable", "a"), ns("apply")):
+            with self.assertRaisesRegex(TovarError, "broken block"):
+                memory.run(args)
+        self.assertEqual(self.md.read_text(encoding="utf-8"), both)
+
     def test_snippets_named_like_a_marker_are_refused(self):
         path = self.tmp / "x.md"
         path.write_text("Rule\n", encoding="utf-8")
@@ -166,7 +219,7 @@ class MemoryTest(TovarCase):
                 memory.run(ns("create", name, file=str(path)))
 
     def test_snippets_with_tovar_markers_or_no_text_are_refused(self):
-        for text in ("", "  \n", "before <!-- tovar:start --> after"):
+        for text in ("", "  \n", "before <!-- tovar:start --> after", "a <!-- customize:b --> c"):
             path = self.tmp / "bad.md"
             path.write_text(text, encoding="utf-8")
             with self.assertRaises(TovarError):

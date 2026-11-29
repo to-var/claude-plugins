@@ -259,7 +259,7 @@ class RosterParsingTest(ModsTestCase):
             "announcements": [f"L{i}" for i in range(20)], "tips": [f"F{i}" for i in range(15)],
             "names": [f"H{i}" for i in range(100)]}), encoding="utf-8")
         subprocess.run([sys.executable, str(self.root / "plugins" / "tovar-core" / "scripts" / "tovar.py"),
-                        "--data", str(self.root / "data"), "theme", "create", "test",
+                        "--data", str(self.root / "data"), "set", "create", "test",
                         "--file", str(draft)], capture_output=True, text=True, encoding="utf-8", check=True)
         r = self.run_mods("overlap", "zelda", "test", "--data", str(self.root / "data"))
         self.assertEqual(r.returncode, 1, r.stdout)
@@ -313,7 +313,7 @@ class OverlapTest(ModsTestCase):
         draft.write_text(json.dumps(theme_draft(verbs)), encoding="utf-8")
         r = subprocess.run(
             [sys.executable, str(self.root / "plugins" / "tovar-core" / "scripts" / "tovar.py"),
-             "--data", str(self.root / "data"), "theme", "create", "test", "--file", str(draft)],
+             "--data", str(self.root / "data"), "set", "create", "test", "--file", str(draft)],
             capture_output=True, text=True, encoding="utf-8",
         )
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -348,7 +348,7 @@ class OverlapTest(ModsTestCase):
         self.make_theme(["Opening a chest", "Rolling past a Deku Scrub"])
         r = self.overlap()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("zelda vs theme test: OK", r.stdout)
+        self.assertIn("zelda vs set test: OK", r.stdout)
 
     def test_overlap_flags_a_verb_that_names_a_bar_character(self):
         self.make_theme(["Link is opening a chest", "Linking the files"])
@@ -379,7 +379,7 @@ class OverlapTest(ModsTestCase):
     def test_overlap_flags_an_unknown_theme(self):
         r = self.run_mods("overlap", "zelda", "missing", "--data", str(self.root / "data"))
         self.assertNotEqual(r.returncode, 0)
-        self.assertIn("Could not read theme 'missing'", r.stderr)
+        self.assertIn("Could not read set 'missing'", r.stderr)
 
 
 class ScriptUsageTest(ModsTestCase):

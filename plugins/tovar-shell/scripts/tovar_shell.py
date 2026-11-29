@@ -161,8 +161,26 @@ def legacy_theme():
     return found.group(1) if found else None
 
 
+def master_set():
+    """The spinner set named in <config>/customize/settings.json, or None. Never an error:
+    an unreadable or newer file just does not name one."""
+    try:
+        data = read_json(config_dir() / "customize" / "settings.json", "settings.json")
+    except (ShellError, UnicodeDecodeError):
+        return None
+    if not isinstance(data, dict) or data.get("format") != 1:
+        return None
+    spinner = data.get("spinner")
+    name = spinner.get("set") if isinstance(spinner, dict) else None
+    return name if isinstance(name, str) and name else None
+
+
 def active_theme():
-    """The tovar theme that is active now, or None."""
+    """The set that is active now, or None. The customize master comes first, then the state
+    of earlier versions, then the oldest plugins."""
+    chosen = master_set()
+    if chosen:
+        return chosen
     override = os.environ.get("TOVAR_STATE")
     paths = [Path(override)] if override else sorted((config_dir() / "plugins" / "data").glob("tovar-core*/state.json"))
     for path in paths:
@@ -173,16 +191,16 @@ def active_theme():
 
 
 def pick_skin(requested):
-    """(skin name, why). A skin is picked by name, else by the active theme, else default."""
+    """(skin name, why). A skin is picked by name, else by the active set, else default."""
     files = skin_files()
     if requested:
         return requested, "chosen by you"
     theme = active_theme()
     if theme and theme in files:
-        return theme, f"matches the active theme '{theme}'"
+        return theme, f"matches the active set '{theme}'"
     if theme:
-        return "default", f"the active theme '{theme}' has no skin yet"
-    return "default", "no tovar theme is active"
+        return "default", f"the active set '{theme}' has no skin yet"
+    return "default", "no set is active"
 
 
 # ---------- rendering ----------
@@ -255,7 +273,7 @@ def do_list(args):
     if args.json:
         print(json.dumps({"active_theme": theme, "skins": rows}, ensure_ascii=False, indent=2))
     else:
-        print("* applied now, ~ matches the active tovar theme")
+        print("* applied now, ~ matches the active set")
     return 0
 
 
@@ -271,7 +289,7 @@ def do_status(args):
         return 0
     print(f"applied skin: {info['applied_skin'] or 'none'}")
     print(f"tmux config managed by tovar-shell: {'yes' if info['managed'] else 'no'}")
-    print(f"active tovar theme: {theme or 'none'}")
+    print(f"active set: {theme or 'none'}")
     print(f"suggested skin: {skin} ({why})")
     return 0
 
@@ -362,7 +380,7 @@ ACTIONS = {"list": do_list, "status": do_status, "apply": do_apply, "off": do_of
 
 
 def build_parser():
-    p = argparse.ArgumentParser(prog="tovar_shell.py", description="tovar-shell: shell tools styled by tovar themes.")
+    p = argparse.ArgumentParser(prog="tovar_shell.py", description="tovar-shell: shell tools styled by your active set.")
     p.add_argument("area", choices=["tmux"])
     p.add_argument("action", choices=TMUX_ACTIONS)
     p.add_argument("name", nargs="?", help="a skin name")

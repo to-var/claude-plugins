@@ -23,6 +23,16 @@ def data_dir():
     return Path(raw)
 
 
+def active_dir():
+    """The files customize writes for what is on now."""
+    return home() / "active"
+
+
+def memory_path():
+    """The memory master: what the block in CLAUDE.md should hold."""
+    return home() / "memory.md"
+
+
 def examples_dir():
     return Path(os.environ.get("TOVAR_EXAMPLES") or PLUGIN / "examples")
 

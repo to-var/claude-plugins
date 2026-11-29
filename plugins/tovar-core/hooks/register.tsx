@@ -1,27 +1,29 @@
 import type { Register } from 'claude-code'
 
-import type { ThemeData } from '../types'
+import type { NamesData } from '../types'
+import { parseNames } from './names-data'
 import { pickName } from './party'
-import { parseTheme } from './theme-data'
 
-// Gives each sub-agent a name from the active theme's names list.
+// Gives each sub-agent a name from the active agent names list.
 
-let theme: ThemeData | null = null
+let active: NamesData | null = null
 let loading: Promise<void> | null = null
 const used: string[] = []
 
-async function ensureTheme($: any): Promise<void> {
+async function ensureNames($: any): Promise<void> {
   loading ??= (async () => {
     try {
       const run = await $.process.run([
-        'python3', `${$.plugin.root}/scripts/tovar.py`, 'theme', 'active', '--json',
+        'python3', `${$.plugin.root}/scripts/tovar.py`, 'agent-names', 'active', '--json',
       ])
-      theme = run.exitCode === 0 ? parseTheme(run.stdout) : null
+      active = run.exitCode === 0 ? parseNames(run.stdout) : null
     } catch {
-      theme = null
+      active = null
     }
     $.ui.log(
-      theme === null ? 'tovar: no active tovar theme, sub-agents keep their names' : `tovar: theme ${theme.name}`,
+      active === null
+        ? 'tovar: no active agent names, sub-agents keep their names'
+        : `tovar: agent names from ${active.set === null ? 'custom content' : `set ${active.set}`}`,
       { to: 'debug' },
     )
   })()
@@ -30,14 +32,14 @@ async function ensureTheme($: any): Promise<void> {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await ensureTheme($)
+    await ensureNames($)
     used.length = 0
     return next(e)
   })
 
   on('tool.call', { tool: 'Agent' }, async ($, e, next) => {
-    await ensureTheme($)
-    const name = pickName(theme?.names ?? [], used)
+    await ensureNames($)
+    const name = pickName(active?.names ?? [], used)
     if (name === null) return next(e)
     used.push(name)
     return next({ ...e, description: name })

@@ -1,4 +1,4 @@
-"""An existing user's files keep working. These tests pin today's behaviour before any rename.
+"""An existing user's files keep working, with the files earlier versions wrote.
 
 tests/fixtures/old_user holds the config folder and home of a user who applied a theme, a style,
 two memory snippets and a tmux skin. {CONFIG} and {HOME} are placeholders for absolute paths.
@@ -99,42 +99,48 @@ class FixtureTest(OldUserCase):
         example = files.read_text(REPO / "plugins" / "tovar-core" / "examples" / "memory" / "plain-writing.md")
         text = files.read_text(self.config / "CLAUDE.md")
         block = memory.render([("commits", own), ("plain-writing", example)])
-        self.assertEqual(memory.merge(text, block), text)
+        self.assertEqual(memory.merge(text, block), text.replace("<!-- tovar:", "<!-- customize:"))
 
     def test_the_tmux_config_has_the_managed_header(self):
         self.assertTrue(tovar_shell.is_managed(files.read_text(self.home / ".tmux.conf")))
 
 
-class ThemeUpgradeTest(OldUserCase):
-    def test_list_shows_the_examples_and_the_saved_theme_as_active(self):
-        rows = self.core_json("theme", "list")
+class SetUpgradeTest(OldUserCase):
+    def test_list_shows_the_examples_and_the_saved_set_as_active(self):
+        rows = self.core_json("set", "list")
         self.assertEqual({r["name"]: (r["source"], r["active"]) for r in rows},
                          {**{n: ("example", False) for n in EXAMPLES}, "star-wars": ("yours", True)})
 
-    def test_the_active_snapshot_reads_the_old_files(self):
-        data = self.core_json("theme", "active")
-        self.assertEqual((data["name"], data["label"]), ("star-wars", "Holocron"))
-        self.assertEqual((len(data["verbs"]), len(data["announcements"]), len(data["names"])), (40, 20, 100))
+    def test_the_sub_agent_names_still_work(self):
+        data = self.core_json("agent-names", "active")
+        self.assertEqual((data["set"], len(data["names"])), ("star-wars", 100))
 
-    def test_the_saved_theme_checks_ok(self):
-        self.assertIn("star-wars: OK", self.core_run("theme", "check", "star-wars"))
+    def test_status_shows_the_applied_set_for_every_part(self):
+        data = self.core_json("status")
+        for part in ("spinner", "tips", "startup", "agentNames"):
+            self.assertEqual(data[part], {"set": "star-wars", "custom": False, "changed": False}, part)
+        self.assertEqual(data["changed"], [])
 
-    def test_apply_replaces_the_old_plugin_tips_only_after_an_update(self):
-        self.core_run("theme", "apply", "star-wars")
-        active = self.core / "active" / "theme" / "star-wars" / "tips.json"
-        self.assertIn("Turning on another theme turns this one off.",
-                      json.loads(active.read_text(encoding="utf-8")))
-        draft = self.core / "themes" / "star-wars"
-        self.core_run("theme", "update", "star-wars", "--file", str(draft))
-        self.core_run("theme", "apply", "star-wars")
+    def test_the_saved_set_checks_ok(self):
+        self.assertIn("star-wars: OK", self.core_run("set", "check", "star-wars"))
+
+    def test_apply_writes_the_new_plugin_tips_into_the_customize_folder(self):
+        self.core_run("all", "apply", "star-wars")
+        active = self.config / "customize" / "active" / "tips.json"
         self.assertEqual(json.loads(active.read_text(encoding="utf-8")),
                          sets.plugin_tips("Star Wars") + [f"Holocron fact {i:02}." for i in range(1, 16)])
+        self.assertEqual(self.settings()["spinnerTipsOverride"]["tipsFile"], str(active))
 
-    def test_off_removes_the_theme_keys_and_keeps_the_rest(self):
-        self.core_run("theme", "off")
+    def test_off_removes_the_three_keys_and_keeps_the_rest(self):
+        self.core_run("all", "off")
         self.assertEqual(self.settings(), {"includeCoAuthoredBy": False, "outputStyle": "ELI5"})
-        self.assertFalse((self.core / "active" / "theme" / "star-wars" / "tips.json").exists())
+        self.assertTrue((self.core / "active" / "theme" / "star-wars" / "names.json").is_file())
         self.assertTrue((self.core / "themes" / "star-wars" / "tips.json").is_file())
+
+    def test_off_after_a_new_apply_does_not_bring_the_old_values_back(self):
+        self.core_run("all", "apply", "pokemon")
+        self.core_run("all", "off")
+        self.assertEqual(self.settings(), {"includeCoAuthoredBy": False, "outputStyle": "ELI5"})
 
 
 class StyleUpgradeTest(OldUserCase):
@@ -149,6 +155,11 @@ class StyleUpgradeTest(OldUserCase):
         self.assertIn("spinnerVerbs", self.settings())
         self.assertFalse((self.config / "output-styles" / "tovar-eli5.md").exists())
 
+    def test_apply_writes_the_style_file_under_its_new_name(self):
+        self.core_run("style", "apply", "eli5")
+        self.assertEqual(sorted(p.name for p in (self.config / "output-styles").iterdir()), ["customize-eli5.md"])
+        self.assertEqual(self.settings()["outputStyle"], "ELI5")
+
 
 class MemoryUpgradeTest(OldUserCase):
     def test_both_snippets_are_enabled(self):
@@ -156,10 +167,12 @@ class MemoryUpgradeTest(OldUserCase):
         self.assertEqual(rows, {"commits": ("yours", True), "plain-writing": ("example", True)})
         self.assertEqual(self.core_json("status")["memory"], ["commits", "plain-writing"])
 
-    def test_apply_leaves_claude_md_as_it_is(self):
-        before = (self.config / "CLAUDE.md").read_bytes()
+    def test_apply_changes_only_the_markers(self):
+        before = (self.config / "CLAUDE.md").read_text(encoding="utf-8")
         self.core_run("memory", "apply")
-        self.assertEqual((self.config / "CLAUDE.md").read_bytes(), before)
+        self.assertEqual((self.config / "CLAUDE.md").read_text(encoding="utf-8"),
+                         before.replace("<!-- tovar:", "<!-- customize:"))
+        self.assertEqual(self.core_json("status")["changed"], [])
 
     def test_disabling_everything_keeps_the_user_text(self):
         self.core_run("memory", "disable", "commits")

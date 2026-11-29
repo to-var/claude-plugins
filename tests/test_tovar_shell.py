@@ -44,6 +44,11 @@ class ShellCase(unittest.TestCase):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "state.json").write_text(json.dumps({"theme": name}), encoding="utf-8")
 
+    def set_master(self, text):
+        folder = self.config / "customize"
+        folder.mkdir(exist_ok=True)
+        (folder / "settings.json").write_text(text, encoding="utf-8")
+
     def skin(self, **changes):
         data = json.loads((SHELL / "tmux" / "skins" / "default.json").read_text(encoding="utf-8"))
         for key, value in changes.items():
@@ -172,6 +177,33 @@ class BackupAndOffTest(ShellCase):
 def read_backup(data):
     found = sorted((data / "backups").glob("*/tmux.conf"))
     return found[0].read_text(encoding="utf-8")
+
+
+class ActiveSetTest(ShellCase):
+    """The active set: the master's spinner set, else the state of an earlier version, else the oldest plugins."""
+
+    def master(self, name):
+        self.set_master(json.dumps({"format": 1, "spinner": {"set": name, "custom": None}}))
+
+    def test_the_master_spinner_set_wins_over_the_old_state(self):
+        self.set_theme("movies")
+        self.master("zelda")
+        self.assertEqual(tovar_shell.active_theme(), "zelda")
+
+    def test_the_old_state_is_used_when_the_master_names_no_set(self):
+        self.set_theme("movies")
+        for text in (None, '{"format": 1, "spinner": {"set": null}}', '{"format": 1}',
+                     '{"format": 2, "spinner": {"set": "zelda"}}', '{"format": 1, "spinner": "x"}', "{oops", "[]"):
+            with self.subTest(text=text):
+                if text is not None:
+                    self.set_master(text)
+                self.assertEqual(tovar_shell.active_theme(), "movies")
+
+    def test_the_oldest_plugins_come_last(self):
+        (self.config / "settings.json").write_text(json.dumps({"spinnerTipsOverride": {
+            "tipsFile": "/home/x/.claude/tovar-themes/pokemon/tips.json"}}), encoding="utf-8")
+        self.master(None)
+        self.assertEqual(tovar_shell.active_theme(), "pokemon")
 
 
 class ListStatusCreateTest(ShellCase):

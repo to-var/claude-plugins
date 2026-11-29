@@ -1,7 +1,4 @@
-export type ThemeData = {
-  name: string
-  label: string
-  verbs: string[]
-  announcements: string[]
+export type NamesData = {
+  set: string | null
   names: string[]
 }

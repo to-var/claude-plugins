@@ -102,9 +102,10 @@ class HelpersTest(TovarCase):
         self.assertIn("restore 20260101-000000", real.lines[-1])
 
     def test_unknown_action_names_the_valid_ones(self):
-        text = items.unknown_action("theme", "explode")
+        text = items.unknown_action("set", "explode")
         self.assertIn("explode", text)
-        self.assertIn("apply", text)
+        self.assertIn("export", text)
+        self.assertIn("apply", items.unknown_action("all", "explode"))
 
 
 if __name__ == "__main__":

@@ -1,8 +1,9 @@
+"""Actions on saved sets: create, update, delete, read, show, check, export and list."""
 import json
 import unittest
 
-from tovar_helpers import TovarCase, ns, sample_theme, write_old_theme
-from engine import TovarError, files, sets, state, theme
+from tovar_helpers import TovarCase, ns, run_part, sample_theme, write_old_theme
+from engine import TovarError, sets
 
 
 def add_example(case, name, display="Example Theme"):
@@ -54,7 +55,7 @@ class RulesTest(TovarCase):
 
 class CreateTest(TovarCase):
     def create(self, name="star-wars", **options):
-        return theme.run(ns("create", name, file=str(self.draft()), **options))
+        return sets.run(ns("create", name, file=str(self.draft()), **options))
 
     def test_create_saves_one_set_file_and_reading_adds_plugin_tips(self):
         result = self.create()
@@ -66,7 +67,7 @@ class CreateTest(TovarCase):
         data = self.read_json(folder / "set.json")
         self.assertEqual(data["tips"], {"label": "Holocron", "items": [f"Fact {i}" for i in range(15)]})
         self.assertEqual(data["spinner"], [f"Verb {i}" for i in range(40)])
-        self.assertIn("Saved theme 'star-wars'", result.message)
+        self.assertIn("Saved set 'star-wars'", result.message)
 
     def test_create_refuses_a_taken_name_and_bad_names(self):
         self.create()
@@ -78,19 +79,19 @@ class CreateTest(TovarCase):
     def test_create_with_problems_saves_nothing_and_lists_them(self):
         path = self.draft(sample_theme(names=["Neo"]), name="short.json")
         with self.assertRaises(TovarError) as caught:
-            theme.run(ns("create", "thin", file=str(path)))
+            sets.run(ns("create", "thin", file=str(path)))
         self.assertIn("names: needs at least 100, has 1", str(caught.exception))
         self.assertFalse(saved(self, "thin").exists())
 
     def test_create_needs_a_source_and_refuses_two(self):
         with self.assertRaises(TovarError):
-            theme.run(ns("create", "x"))
+            sets.run(ns("create", "x"))
         with self.assertRaises(TovarError):
-            theme.run(ns("create", "x", file=str(self.draft()), from_="star-wars"))
+            sets.run(ns("create", "x", file=str(self.draft()), from_="star-wars"))
 
     def test_create_from_an_example_copies_it(self):
         add_example(self, "movies", "Movies")
-        theme.run(ns("create", "my-movies", from_="movies"))
+        sets.run(ns("create", "my-movies", from_="movies"))
         self.assertEqual(sets.read_item(saved(self, "my-movies"))["display"], "Movies")
 
     def test_create_dry_run_writes_nothing(self):
@@ -102,12 +103,12 @@ class CreateTest(TovarCase):
         self.create()
         old = self.tmp / "old"
         write_old_theme(old, sets.normalize(sample_theme()))
-        theme.run(ns("create", "from-set", file=str(saved(self, "star-wars"))))
-        theme.run(ns("create", "from-folder", file=str(old)))
-        theme.run(ns("create", "from-settings", file=str(old / "settings.json")))
+        sets.run(ns("create", "from-set", file=str(saved(self, "star-wars"))))
+        sets.run(ns("create", "from-folder", file=str(old)))
+        sets.run(ns("create", "from-settings", file=str(old / "settings.json")))
         as_json = self.tmp / "theme.json"
         as_json.write_text(json.dumps(sample_theme("Loose")), encoding="utf-8")
-        theme.run(ns("create", "from-json", file=str(as_json)))
+        sets.run(ns("create", "from-json", file=str(as_json)))
         for name in ("from-set", "from-folder", "from-settings"):
             self.assertEqual(sets.read_item(saved(self, name))["names"][0], "Name 0")
         self.assertEqual(sets.read_item(saved(self, "from-json"))["display"], "Loose")
@@ -117,112 +118,118 @@ class CreateTest(TovarCase):
         write_old_theme(lone, sets.normalize(sample_theme()))
         (lone / "extras.json").unlink()
         with self.assertRaises(TovarError) as caught:
-            theme.run(ns("create", "no-names", file=str(lone)))
+            sets.run(ns("create", "no-names", file=str(lone)))
         self.assertIn("names: needs at least 100, has 0", str(caught.exception))
         self.assertFalse(saved(self, "no-names").exists())
 
     def test_accents_survive_create_read_and_export(self):
         names = [f"Pokémon {i}" for i in range(100)]
         path = self.draft(sample_theme("Pokémon", names=names), name="poke.json")
-        theme.run(ns("create", "poke", file=str(path)))
+        sets.run(ns("create", "poke", file=str(path)))
         self.assertEqual(sets.read_item(saved(self, "poke"))["names"][0], "Pokémon 0")
-        theme.run(ns("export", "poke", to=str(self.tmp / "out")))
+        sets.run(ns("export", "poke", to=str(self.tmp / "out")))
         self.assertIn("Pokémon", (self.tmp / "out" / "set.json").read_text(encoding="utf-8"))
 
 
 class ChangeTest(TovarCase):
     def setUp(self):
         super().setUp()
-        theme.run(ns("create", "mine", file=str(self.draft())))
+        sets.run(ns("create", "mine", file=str(self.draft())))
         add_example(self, "movies", "Movies")
 
     def test_update_replaces_your_theme_and_backs_up(self):
         newer = self.draft(sample_theme("Renamed"), name="new.json")
-        result = theme.run(ns("update", "mine", file=str(newer)))
+        result = sets.run(ns("update", "mine", file=str(newer)))
         self.assertEqual(sets.read_item(saved(self, "mine"))["display"], "Renamed")
         self.assertIn("Backup:", result.lines[-1])
 
     def test_update_refuses_examples(self):
         with self.assertRaises(TovarError):
-            theme.run(ns("update", "movies", file=str(self.draft())))
+            sets.run(ns("update", "movies", file=str(self.draft())))
 
-    def test_update_of_the_active_theme_says_to_apply_again(self):
-        st = state.load()
-        st["theme"] = "mine"
-        state.save(st)
-        # active_name() reads the real settings (Task 5), so mark it active the same way here.
-        settings = {"spinnerTipsOverride": {"tipsFile": str(self.data / "active" / "theme" / "mine" / "tips.json")}}
-        (self.config / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
-        result = theme.run(ns("update", "mine", file=str(self.draft(sample_theme("Again"), name="a.json"))))
-        self.assertIn("apply", result.message)
+    def test_update_of_a_set_in_use_says_to_use_it_again(self):
+        run_part("spinner", "use", "mine")
+        result = sets.run(ns("update", "mine", file=str(self.draft(sample_theme("Again"), name="a.json"))))
+        self.assertIn("use it again", result.message)
 
     def test_delete_removes_yours_and_refuses_examples(self):
-        theme.run(ns("delete", "mine"))
+        sets.run(ns("delete", "mine"))
         self.assertFalse(saved(self, "mine").exists())
         with self.assertRaises(TovarError):
-            theme.run(ns("delete", "movies"))
+            sets.run(ns("delete", "movies"))
 
-    def test_delete_of_the_active_theme_is_refused(self):
-        st = state.load()
-        st["theme"] = "mine"
-        state.save(st)
-        settings = {"spinnerTipsOverride": {"tipsFile": str(self.data / "active" / "theme" / "mine" / "tips.json")}}
-        (self.config / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+    def test_delete_of_a_set_in_use_is_refused(self):
+        run_part("startup", "use", "mine")
         with self.assertRaises(TovarError) as caught:
-            theme.run(ns("delete", "mine"))
+            sets.run(ns("delete", "mine"))
+        self.assertIn("in use (startup)", str(caught.exception))
         self.assertIn("turn it off", str(caught.exception))
         self.assertTrue(saved(self, "mine").exists())
+        run_part("startup", "off")
+        sets.run(ns("delete", "mine"))
+        self.assertFalse(saved(self, "mine").exists())
+
+    def test_delete_of_a_set_behind_custom_content_is_refused(self):
+        run_part("startup", "use", "mine")
+        run_part("startup", "custom", file=str(self.draft(["Hello"], name="c.json")))
+        with self.assertRaisesRegex(TovarError, "in use"):
+            sets.run(ns("delete", "mine"))
 
 
 class ReadShowCheckExportTest(TovarCase):
     def setUp(self):
         super().setUp()
-        theme.run(ns("create", "mine", file=str(self.draft())))
+        sets.run(ns("create", "mine", file=str(self.draft())))
 
     def test_read_prints_any_source_as_json_and_writes_nothing(self):
-        result = theme.run(ns("read", str(saved(self, "mine"))))
+        result = sets.run(ns("read", str(saved(self, "mine"))))
         self.assertEqual(result.data["display"], "Star Wars")
         self.assertEqual(json.loads(result.lines[0])["tipsLabel"], "Holocron")
 
     def test_read_of_a_bad_source_explains(self):
         with self.assertRaises(TovarError):
-            theme.run(ns("read", str(self.tmp / "missing")))
+            sets.run(ns("read", str(self.tmp / "missing")))
         junk = self.tmp / "junk.json"
         junk.write_text('{"a": 1}', encoding="utf-8")
         with self.assertRaises(TovarError):
-            theme.run(ns("read", str(junk)))
+            sets.run(ns("read", str(junk)))
 
     def test_show_summarises(self):
-        result = theme.run(ns("show", "mine"))
+        result = sets.run(ns("show", "mine"))
         self.assertIn("Star Wars", result.message)
         self.assertTrue(any(l.startswith("verbs: 40") for l in result.lines))
 
     def test_check_passes_and_fails(self):
-        self.assertTrue(theme.run(ns("check")).ok)
+        self.assertTrue(sets.run(ns("check")).ok)
         path = saved(self, "mine") / "set.json"
         path.write_text(json.dumps({**self.read_json(path), "display": "X", "agentNames": ["a"]}),
                         encoding="utf-8")
-        result = theme.run(ns("check", "mine"))
+        result = sets.run(ns("check", "mine"))
         self.assertFalse(result.ok)
         self.assertIn("names: needs at least 100, has 1", "\n".join(result.lines))
 
     def test_export_writes_a_portable_folder_and_refuses_a_full_one(self):
-        theme.run(ns("export", "mine", to=str(self.tmp / "out")))
+        sets.run(ns("export", "mine", to=str(self.tmp / "out")))
         self.assertEqual(sets.read_item(self.tmp / "out")["display"], "Star Wars")
         with self.assertRaises(TovarError):
-            theme.run(ns("export", "mine", to=str(self.tmp / "out")))
+            sets.run(ns("export", "mine", to=str(self.tmp / "out")))
         with self.assertRaises(TovarError):
-            theme.run(ns("export", "mine"))
+            sets.run(ns("export", "mine"))
 
     def test_list_marks_yours_and_examples(self):
         add_example(self, "movies", "Movies")
-        result = theme.run(ns("list"))
+        result = sets.run(ns("list"))
         self.assertEqual({r["name"]: r["source"] for r in result.data}, {"mine": "yours", "movies": "example"})
+        run_part("tips", "use", "movies")
+        rows = sets.run(ns("list")).data
+        self.assertEqual([r["name"] for r in rows if r["active"]], ["movies"])
 
     def test_unknown_action_is_a_clear_error(self):
         with self.assertRaises(TovarError) as caught:
-            theme.run(ns("explode", "x"))
-        self.assertIn("Unknown theme action", str(caught.exception))
+            sets.run(ns("explode", "x"))
+        self.assertIn("Unknown set action", str(caught.exception))
+        with self.assertRaisesRegex(TovarError, "Unknown set action"):
+            sets.run(ns("apply", "mine"))
 
 
 if __name__ == "__main__":

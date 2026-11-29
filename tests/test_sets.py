@@ -2,9 +2,9 @@
 import json
 import unittest
 
-from tovar_helpers import REPO, TovarCase, ns, sample_theme, write_old_theme
+from tovar_helpers import REPO, TovarCase, ns, run_part, sample_theme, write_old_theme
 
-from engine import TovarError, files, formats, sets, theme
+from engine import TovarError, files, formats, parts, sets
 
 EXAMPLES = REPO / "plugins" / "tovar-core" / "examples"
 NAMES = ["memes", "movies", "pokemon", "pop-culture", "smash-bros", "videogames"]
@@ -38,7 +38,9 @@ class SetsCase(TovarCase):
         self.put(self.examples / "sets" / name, set_file(display))
 
     def run_action(self, *args, **options):
-        return theme.run(ns(*args, **options))
+        if args[0] == "apply":
+            return run_part("all", *args, **options)
+        return sets.run(ns(*args, **options))
 
     def rows(self):
         return {r["name"]: r["source"] for r in self.run_action("list").data}
@@ -66,7 +68,7 @@ class FormatTest(SetsCase):
         self.assertEqual(shown, sets.normalize(sample_theme("Renamed")))
         self.assertEqual(shown["tips"], sets.plugin_tips("Renamed") + FACTS)
         self.run_action("apply", "mine")
-        self.assertEqual(self.read_json(self.data / "active" / "theme" / "mine" / "tips.json"), shown["tips"])
+        self.assertEqual(self.read_json(self.tips_file), shown["tips"])
 
     def test_each_part_is_checked_with_todays_limits(self):
         good = sets.normalize(sample_theme())
@@ -121,7 +123,7 @@ class OldFolderTest(SetsCase):
         self.assertEqual(self.display("mine"), "Mine")
         self.assertTrue(self.run_action("check").ok)
         self.run_action("apply", "mine")
-        self.assertEqual(theme.active_name(), "mine")
+        self.assertEqual(parts.users("mine"), ["spinner", "tips", "startup", "agentNames"])
         self.assertEqual(self.settings()["spinnerTipsOverride"]["label"], "Holocron")
         self.assertTrue(self.run_action("list").data[0]["active"])
 

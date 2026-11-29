@@ -5,8 +5,10 @@ from tovar_helpers import REPO
 from engine import items
 
 SKILLS = REPO / "plugins" / "tovar-core" / "skills"
-SKILL_OF = {"theme": "themes", "style": "styles", "memory": "memory"}
-COMMAND = re.compile(r"tovar\.py.*?\b(theme|style|memory)\s+([a-z-]+)")
+SKILL_OF = {"set": "themes", "spinner": "themes", "tips": "themes", "startup": "themes",
+            "agent-names": "themes", "all": "themes", "style": "styles", "memory": "memory"}
+# The area follows the --data folder, so words in the surrounding text never count.
+COMMAND = re.compile(r'tovar\.py".*?\}"\s+(set|spinner|tips|startup|agent-names|all|style|memory)\s+([a-z-]+)')
 
 
 def read(name):
@@ -28,10 +30,11 @@ class SkillsTest(unittest.TestCase):
                 self.assertIn(action, items.ACTIONS[area], f"{name}: {area} {action}")
 
     def test_each_area_skill_mentions_every_action_of_its_area(self):
-        for area in ("theme", "style", "memory"):
+        self.assertEqual(sorted(SKILL_OF), sorted(items.ACTIONS))
+        for area in items.ACTIONS:
             text = read(SKILL_OF[area])
             for action in items.ACTIONS[area]:
-                self.assertRegex(text, rf"tovar\.py.*\b{area} {action}\b", f"{area} skill lacks '{action}'")
+                self.assertRegex(text, rf'tovar\.py".*\}}" {area} {action}\b', f"{area} skill lacks '{action}'")
 
     def test_undo_covers_status_and_restore(self):
         text = read("undo")
@@ -47,6 +50,10 @@ class SkillsTest(unittest.TestCase):
     def test_skills_never_tell_claude_to_edit_the_files_by_hand(self):
         for name in ("themes", "styles", "memory", "undo"):
             self.assertIn("never edit", read(name).lower())
+
+    def test_no_skill_runs_the_removed_theme_area(self):
+        for name in ("themes", "styles", "memory", "undo"):
+            self.assertNotRegex(read(name), r'tovar\.py".*\}" theme\b', name)
 
     def test_no_em_or_en_dashes(self):
         for path in list(SKILLS.rglob("*.md")):

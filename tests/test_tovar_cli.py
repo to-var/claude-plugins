@@ -10,43 +10,70 @@ from tovar_helpers import TovarCase, sample_theme
 class CliTest(TovarCase):
     def test_create_apply_status_off_through_the_command_line(self):
         draft = self.draft()
-        r = self.run_cli("theme", "create", "star-wars", "--file", str(draft))
+        r = self.run_cli("set", "create", "star-wars", "--file", str(draft))
         self.assertEqual(r.returncode, 0, r.stderr)
-        r = self.run_cli("theme", "apply", "star-wars", "--dry-run")
+        r = self.run_cli("all", "apply", "star-wars", "--dry-run")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("Dry run", r.stdout)
         self.assertFalse((self.config / "settings.json").exists())
-        r = self.run_cli("theme", "apply", "star-wars")
+        r = self.run_cli("all", "apply", "star-wars")
         self.assertEqual(r.returncode, 0, r.stderr)
         r = self.run_cli("status")
-        self.assertIn("theme: star-wars", r.stdout)
-        r = self.run_cli("theme", "off")
+        for label in ("spinner", "tips", "startup", "agent names"):
+            self.assertIn(f"{label}: star-wars", r.stdout)
+        r = self.run_cli("spinner", "off")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("theme: none", self.run_cli("status").stdout)
+        self.assertIn("spinner: none", self.run_cli("status").stdout)
+        r = self.run_cli("all", "off")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("tips: none", self.run_cli("status").stdout)
+
+    def test_there_is_no_theme_area_and_an_allow_list_limits_the_areas(self):
+        r = self.run_cli("theme", "list")
+        self.assertEqual((r.returncode, "invalid choice" in r.stderr), (2, True))
+        from engine import cli
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli.main(["set", "list"], areas=("set",)), 0)
+        self.assertIn("(none)", out.getvalue())
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            with self.assertRaises(SystemExit) as caught:
+                cli.main(["style", "list"], areas=("set",))
+        self.assertEqual(caught.exception.code, 2)
+        self.assertIn("invalid choice", err.getvalue())
+
+    def test_no_message_says_theme(self):
+        self.run_cli("set", "create", "star-wars", "--file", str(self.draft()))
+        runs = [("--help",), ("status",), ("set", "list"), ("set", "show", "star-wars"), ("set", "check"),
+                ("set", "show", "nope"), ("set", "explode"), ("all", "apply", "star-wars"),
+                ("set", "delete", "star-wars"), ("all", "off"), ("agent-names", "active")]
+        for args in runs:
+            r = self.run_cli(*args)
+            text = (r.stdout + r.stderr).replace(str(self.tmp), "")
+            self.assertNotIn("theme", text.lower(), args)
 
     def test_json_output_is_machine_readable(self):
-        self.run_cli("theme", "create", "star-wars", "--file", str(self.draft()))
-        r = self.run_cli("theme", "list", "--json")
+        self.run_cli("set", "create", "star-wars", "--file", str(self.draft()))
+        r = self.run_cli("set", "list", "--json")
         payload = json.loads(r.stdout)
         self.assertEqual(payload["data"][0]["name"], "star-wars")
 
     def test_errors_go_to_stderr_with_exit_code_one(self):
-        r = self.run_cli("theme", "show", "nope")
+        r = self.run_cli("set", "show", "nope")
         self.assertEqual(r.returncode, 1)
         self.assertIn("tovar:", r.stderr)
         self.assertNotIn("Traceback", r.stderr)
 
     def test_unknown_action_and_missing_name_are_clear_errors(self):
-        r = self.run_cli("theme", "explode")
-        self.assertEqual((r.returncode, "Unknown theme action" in r.stderr), (1, True))
-        r = self.run_cli("theme", "show")
+        r = self.run_cli("set", "explode")
+        self.assertEqual((r.returncode, "Unknown set action" in r.stderr), (1, True))
+        r = self.run_cli("set", "show")
         self.assertEqual((r.returncode, "exactly one name" in r.stderr), (1, True))
 
     def test_failed_check_exits_one_and_still_prints(self):
-        self.run_cli("theme", "create", "star-wars", "--file", str(self.draft()))
+        self.run_cli("set", "create", "star-wars", "--file", str(self.draft()))
         path = self.config / "customize" / "sets" / "star-wars" / "set.json"
         path.write_text(json.dumps({**self.read_json(path), "agentNames": []}), encoding="utf-8")
-        r = self.run_cli("theme", "check")
+        r = self.run_cli("set", "check")
         self.assertEqual(r.returncode, 1)
         self.assertIn("names: needs at least 100", r.stdout)
 
@@ -60,39 +87,39 @@ class CliTest(TovarCase):
         self.assertFalse((self.data / "styles").exists())
 
     def test_restore_lists_and_restores(self):
-        self.run_cli("theme", "create", "star-wars", "--file", str(self.draft()))
+        self.run_cli("set", "create", "star-wars", "--file", str(self.draft()))
         (self.config / "settings.json").write_text('{"model": "opus"}\n', encoding="utf-8")
-        self.run_cli("theme", "apply", "star-wars")
+        self.run_cli("all", "apply", "star-wars")
         listing = self.run_cli("restore")
         self.assertEqual(listing.returncode, 0, listing.stderr)
         name = json.loads(self.run_cli("restore", "--json").stdout)["data"][0]["name"]
         r = self.run_cli("restore", name)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.settings(), {"model": "opus"})
-        self.assertIn("theme: none", self.run_cli("status").stdout)
+        self.assertIn("spinner: none", self.run_cli("status").stdout)
 
     def test_a_file_error_is_reported_not_a_traceback(self):
         from engine import cli, files
         draft = self.draft()
         with mock.patch.object(files, "atomic_write", side_effect=PermissionError("locked")):
             with contextlib.redirect_stderr(io.StringIO()) as err:
-                code = cli.main(["theme", "create", "x", "--file", str(draft)])
+                code = cli.main(["set", "create", "x", "--file", str(draft)])
         self.assertEqual(code, 1)
         self.assertIn("tovar:", err.getvalue())
         self.assertIn("locked", err.getvalue())
 
     def test_restore_warns_that_whole_files_are_replaced(self):
-        self.run_cli("theme", "create", "star-wars", "--file", str(self.draft()))
+        self.run_cli("set", "create", "star-wars", "--file", str(self.draft()))
         (self.config / "settings.json").write_text('{"model": "opus"}\n', encoding="utf-8")
-        self.run_cli("theme", "apply", "star-wars")
+        self.run_cli("all", "apply", "star-wars")
         name = json.loads(self.run_cli("restore", "--json").stdout)["data"][0]["name"]
         r = self.run_cli("restore", name, "--dry-run")
         self.assertIn("whole file", r.stdout)
 
     def test_accents_print_without_crashing(self):
         names = [f"Pokémon {i}" for i in range(100)]
-        self.run_cli("theme", "create", "poke", "--file", str(self.draft(sample_theme("Pokémon", names=names))))
-        r = self.run_cli("theme", "show", "poke")
+        self.run_cli("set", "create", "poke", "--file", str(self.draft(sample_theme("Pokémon", names=names))))
+        r = self.run_cli("set", "show", "poke")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("Pokémon", r.stdout)
 

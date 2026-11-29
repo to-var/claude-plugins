@@ -1,19 +1,15 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-const themeOutput = (names: string[]) =>
-  JSON.stringify({
-    ok: true,
-    data: { name: 'one', label: 'L', verbs: ['Evolving'], announcements: ['Go!'], names },
-  })
+const namesOutput = (names: string[]) => JSON.stringify({ ok: true, data: { set: 'one', names } })
 
 const answer = (on: any, names: string[]) =>
   on('process.run', () => ({
-    value: { exitCode: 0, stdout: themeOutput(names), stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
+    value: { exitCode: 0, stdout: namesOutput(names), stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
   }))
 
-const noTheme = (on: any) =>
+const noNames = (on: any) =>
   on('process.run', () => ({
-    value: { exitCode: 1, stdout: '', stderr: 'No tovar theme is active.', isStdoutTruncated: false, isStderrTruncated: false },
+    value: { exitCode: 1, stdout: '', stderr: 'No agent names are active.', isStdoutTruncated: false, isStderrTruncated: false },
   }))
 
 const quietLog = (on: any) => on('ui.log', () => ({ value: undefined }))
@@ -36,7 +32,7 @@ const watchAgents = (on: any) => {
 }
 
 describe('sub-agent names', () => {
-  test('each sub-agent gets a different name from the theme', async ($, on) => {
+  test('each sub-agent gets a different name from the set', async ($, on) => {
     answer(on, ['Pikachu', 'Eevee'])
     quietLog(on)
     const seen = watchAgents(on)
@@ -65,21 +61,21 @@ describe('sub-agent names', () => {
     expect(seen).toEqual(['fix bug'])
   })
 
-  test('with no active theme, the description is left alone', async ($, on) => {
-    noTheme(on)
+  test('with no active names, the description is left alone', async ($, on) => {
+    noNames(on)
     quietLog(on)
     const seen = watchAgents(on)
     await spawnAgent($, 'fix bug')
     expect(seen).toEqual(['fix bug'])
   })
 
-  test('a session start asks the engine for the active theme and registers no command', async ($, on) => {
+  test('a session start asks the engine for the active names and registers no command', async ($, on) => {
     const asked: string[][] = []
     const commands: string[] = []
     on('process.run', (_$: any, e: any) => {
       asked.push([...e.argv])
       return {
-        value: { exitCode: 0, stdout: themeOutput(['Pikachu']), stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
+        value: { exitCode: 0, stdout: namesOutput(['Pikachu']), stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
       }
     })
     on('command.register', (_$: any, e: any) => {
@@ -93,6 +89,6 @@ describe('sub-agent names', () => {
     expect(asked.length).toBe(1)
     expect(asked[0]?.[0]).toBe('python3')
     expect(asked[0]?.[1]).toMatch(/\/scripts\/tovar\.py$/)
-    expect(asked[0]?.slice(2)).toEqual(['theme', 'active', '--json'])
+    expect(asked[0]?.slice(2)).toEqual(['agent-names', 'active', '--json'])
   })
 })

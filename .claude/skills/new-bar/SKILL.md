@@ -17,7 +17,7 @@ own answer. Skip a question the request already answers.
 
 ## 1. Which kind of change
 
-If the user also wants a tovar theme on the same subject, use the `new-pack`
+If the user also wants a set (spinner verbs and more) on the same subject, use the `new-pack`
 skill instead: it builds both and keeps them from repeating each other.
 
 - **Character bar** (like smash-bros), added to `sidekick-summary`: two lines above the prompt. A character
@@ -69,7 +69,7 @@ skill instead: it builds both and keeps them from repeating each other.
 2. **Roster** in `plugins/sidekick-summary/bars/<short-name>/roster.ts`: replace the examples and
    delete the `TODO(new-bar)` line. Give each character `thinks`: 2 things they
    would do while waiting, 30 characters or fewer ("brooding on a cliff").
-   These must not repeat the active tovar theme's spinner verbs.
+   These must not repeat the active set's spinner verbs.
 
 3. **Profiles.** Delete the three example files in
    `plugins/sidekick-summary/bars/<short-name>/characters/`. Write one
@@ -113,7 +113,7 @@ skill instead: it builds both and keeps them from repeating each other.
      ```
 
      then `/reload-plugins`. Stop here: the next step is only for bars.
-3. Bar branch only: offer a matching tovar theme on the same subject. If the user says yes,
+3. Bar branch only: offer a matching set on the same subject. If the user says yes,
    build it with the `tovar-core:themes` skill, then run
-   `python3 tools/bars.py overlap <short-name> <theme>` and fix what it prints
+   `python3 tools/bars.py overlap <short-name> <set>` and fix what it prints
    until it says OK.

@@ -1,25 +1,36 @@
-"""Memory area: CLAUDE.md snippets that tovar keeps in one marked block."""
+"""Memory area: CLAUDE.md snippets kept in one marked block.
+
+<home>/memory.md is the memory master: the inside of the block, one label before each snippet.
+CLAUDE.md gets it between the customize markers. A block with the tovar markers of earlier versions
+is still read, and the next write replaces it where it is.
+"""
 import re
 
-from . import TovarError, files, items, paths, state
-from .files import Change
+from . import TovarError, drift, files, items, paths
+from .files import Block, Change
 from .result import Result
 
 MEMORY = items.Area("memory", folder=False)
-START = "<!-- tovar:start -->"
-END = "<!-- tovar:end -->"
-LABEL = re.compile(r"<!-- tovar:([a-z0-9-]+) -->")
+START = "<!-- customize:start -->"
+END = "<!-- customize:end -->"
+OLD_START = "<!-- tovar:start -->"
+OLD_END = "<!-- tovar:end -->"
+PAIRS = ((START, END), (OLD_START, OLD_END))
+MARKERS = ("<!-- customize:", "<!-- tovar:")
+LABEL = re.compile(r"<!-- (?:customize|tovar):([a-z0-9-]+) -->")
 RESERVED = ("start", "end")
-BROKEN = ("Your CLAUDE.md has a broken tovar block (a missing, repeated or misordered marker), "
-          "so nothing was changed. Fix or remove the <!-- tovar:... --> lines by hand, then try again.")
+BROKEN = ("Your CLAUDE.md has a broken block (a missing, repeated or misordered marker, or two blocks), "
+          "so nothing was changed. Fix or remove the <!-- customize:... --> and <!-- tovar:... --> lines "
+          "by hand, then try again.")
 
 
 def problems(text):
     found = []
     if not text.strip():
         found.append("the snippet is empty")
-    if "<!-- tovar:" in text:
-        found.append("the snippet must not contain <!-- tovar: markers")
+    for marker in MARKERS:
+        if marker in text:
+            found.append(f"the snippet must not contain {marker} markers")
     return found
 
 
@@ -29,22 +40,34 @@ def render(snippets):
         return None
     lines = [START]
     for name, text in snippets:
-        lines += [f"<!-- tovar:{name} -->", text.replace("\r\n", "\n").strip("\n"), ""]
+        lines += [f"<!-- customize:{name} -->", text.replace("\r\n", "\n").strip("\n"), ""]
     lines[-1] = END
     return "\n".join(lines)
+
+
+def find(text):
+    """Where the one block is, as (from, to), or None. Broken markers stop the command."""
+    found = []
+    for start, end in PAIRS:
+        starts, ends = text.count(start), text.count(end)
+        if starts != ends or starts > 1 or (starts == 1 and text.find(end) < text.find(start)):
+            raise TovarError(BROKEN)
+        if starts:
+            found.append((text.find(start), text.find(end) + len(end)))
+    if len(found) > 1:
+        raise TovarError(BROKEN)
+    return found[0] if found else None
 
 
 def merge(existing, block):
     """New CLAUDE.md text with the block set (or removed when block is None). Outside text is kept."""
     text = existing or ""
-    starts, ends = text.count(START), text.count(END)
-    if starts != ends or starts > 1 or (starts == 1 and text.find(END) < text.find(START)):
-        raise TovarError(BROKEN)
+    span = find(text)
     nl = "\r\n" if "\r\n" in text else "\n"
     if block is not None:
         block = block.replace("\n", nl)
-    if starts == 1:
-        s, e = text.find(START), text.find(END) + len(END)
+    if span:
+        s, e = span
         if block is not None:
             return text[:s] + block + text[e:]
         before, after = text[:s].rstrip("\r\n"), text[e:].lstrip("\r\n")
@@ -59,35 +82,75 @@ def merge(existing, block):
 
 def block_names(text):
     """Snippet names inside the block, in order, read from the labels that render() writes."""
-    if not text:
-        return []
-    start, end = text.find(START), text.find(END)
-    if start == -1 or end == -1 or end < start:
-        return []
-    return LABEL.findall(text[start + len(START):end])
+    for start, end in PAIRS:
+        first, last = (text or "").find(start), (text or "").find(end)
+        if first != -1 and last > first:
+            return LABEL.findall(text[first + len(start):last])
+    return []
 
 
 def enabled():
-    """The enabled snippets, read from the real CLAUDE.md so a restore or hand edit cannot fool it."""
+    """The enabled snippets: those of the memory master, else those of a block in CLAUDE.md."""
+    body = files.read_text(paths.memory_path())
+    if body is not None:
+        return LABEL.findall(body)
     return block_names(files.read_text(paths.claude_md_path()))
 
 
-def sync(names, dry_run, message):
-    snippets = []
-    for name in names:
-        text = files.read_text(MEMORY.resolve(name).path)
-        bad = problems(text)
-        if bad:
-            raise TovarError(f"'{name}' has problems, so nothing was changed:\n"
-                             + "\n".join(f"  - {b}" for b in bad))
-        snippets.append((name, text))
-    current = files.read_text(paths.claude_md_path())
-    stamp, lines = files.apply_changes([Change(paths.claude_md_path(), merge(current, render(snippets)))], dry_run)
-    if not dry_run:
-        st = state.load()
-        st["memory"] = list(names)
-        state.save(st)
-    return items.write_result(message, stamp, lines, dry_run)
+def master_block(body):
+    """The block the memory master stands for, or None when it is empty."""
+    inside = body.replace("\r\n", "\n").strip("\n")
+    return f"{START}\n{inside}\n{END}" if inside.strip() else None
+
+
+def real_block(text):
+    """The block in CLAUDE.md with plain line endings, or None."""
+    span = find(text or "")
+    return text[span[0]:span[1]].replace("\r\n", "\n") if span else None
+
+
+def drifted():
+    """True when the block in CLAUDE.md is not what the memory master holds."""
+    body = files.read_text(paths.memory_path())
+    if body is None:
+        return False
+    try:
+        return real_block(files.read_text(paths.claude_md_path())) != master_block(body)
+    except TovarError:
+        return True
+
+
+def sync(pick, dry_run, message):
+    """Write the snippets pick(enabled now) returns into the memory master and CLAUDE.md.
+
+    pick may return a Result instead, when there is nothing to do.
+    """
+    with files.writing(dry_run):
+        names = pick(enabled())
+        if isinstance(names, Result):
+            return names
+        snippets = []
+        for name in names:
+            text = files.read_text(MEMORY.resolve(name).path)
+            bad = problems(text)
+            if bad:
+                raise TovarError(f"'{name}' has problems, so nothing was changed:\n"
+                                 + "\n".join(f"  - {b}" for b in bad))
+            snippets.append((name, text))
+        current = files.read_text(paths.claude_md_path())
+        block = render(snippets)
+        merged = merge(current, block)
+        report = []
+        if drifted():
+            report = drift.report("memory", real_block(current), block, dry_run)
+        changes = []
+        if snippets or files.read_text(paths.memory_path()) is not None:
+            body = "" if block is None else block[len(START) + 1:-len(END) - 1] + "\n"
+            changes.append(Change(paths.memory_path(), body))
+        changes.append(Change(paths.claude_md_path(), merged,
+                              slices=(Block(START, END, also=((OLD_START, OLD_END),)),)))
+        stamp, lines = files.apply_changes_held(changes, dry_run)
+    return items.write_result(message, stamp, report + lines, dry_run)
 
 
 def read_draft(args):
@@ -161,24 +224,32 @@ def check(names):
 
 def enable(name, dry_run):
     MEMORY.resolve(name)
-    now = enabled()
-    if name in now:
-        return Result(f"'{name}' is already enabled. Nothing changed.")
-    return sync(now + [name], dry_run, f"Enabled '{name}' in CLAUDE.md.")
+
+    def pick(now):
+        if name in now:
+            return Result(f"'{name}' is already enabled. Nothing changed.")
+        return now + [name]
+
+    return sync(pick, dry_run, f"Enabled '{name}' in CLAUDE.md.")
 
 
 def disable(name, dry_run):
-    now = enabled()
-    if name not in now:
-        return Result(f"'{name}' is not enabled. Nothing changed.")
-    return sync([n for n in now if n != name], dry_run, f"Disabled '{name}' in CLAUDE.md.")
+    def pick(now):
+        if name not in now:
+            return Result(f"'{name}' is not enabled. Nothing changed.")
+        return [n for n in now if n != name]
+
+    return sync(pick, dry_run, f"Disabled '{name}' in CLAUDE.md.")
 
 
 def order(names, dry_run):
-    if sorted(names) != sorted(enabled()):
-        raise TovarError("List exactly the enabled snippets, each once. Enabled now: "
-                         + (", ".join(enabled()) or "none"))
-    return sync(names, dry_run, "Reordered the snippets in CLAUDE.md.")
+    def pick(now):
+        if sorted(names) != sorted(now):
+            raise TovarError("List exactly the enabled snippets, each once. Enabled now: "
+                             + (", ".join(now) or "none"))
+        return names
+
+    return sync(pick, dry_run, "Reordered the snippets in CLAUDE.md.")
 
 
 def run(args):
@@ -202,5 +273,5 @@ def run(args):
     if action == "order":
         return order(names, args.dry_run)
     if action == "apply":
-        return sync(enabled(), args.dry_run, "Wrote the enabled snippets into CLAUDE.md.")
+        return sync(lambda now: now, args.dry_run, "Wrote the enabled snippets into CLAUDE.md.")
     raise TovarError(items.unknown_action("memory", action))

@@ -231,6 +231,30 @@ class BlockSliceTest(BackupCase):
                 self.assertEqual(self.text(self.notes), text)
 
 
+class EitherBlockTest(BackupCase):
+    """A block that may be under earlier markers: one slice, put back where it is."""
+    EITHER = Block(START, END, also=(("<!-- y:start -->", "<!-- y:end -->"),))
+    OLD = "<!-- y:start -->\nA\n<!-- y:end -->"
+
+    def test_a_renamed_block_comes_back_in_place(self):
+        self.put(self.notes, f"top\n\n{self.OLD}\n\nbottom\n")
+        stamp = self.change(self.notes, f"top\n\n{block('new')}\n\nbottom\n", self.EITHER)
+        entry = self.manifest(stamp)["entries"][0]
+        self.assertEqual((entry["block"], entry["start"]), (self.OLD, START))
+        newer, _ = files.restore(stamp)
+        self.assertEqual(self.text(self.notes), f"top\n\n{self.OLD}\n\nbottom\n")
+        files.restore(newer)
+        self.assertEqual(self.text(self.notes), f"top\n\n{block('new')}\n\nbottom\n")
+
+    def test_two_blocks_stop_the_change_and_the_restore(self):
+        self.put(self.notes, "mine\n")
+        stamp = self.change(self.notes, f"mine\n\n{block('one')}\n", self.EITHER)
+        self.put(self.notes, f"{block('one')}\n{self.OLD}\n")
+        self.assert_refused(stamp, "broken block")
+        with self.assertRaisesRegex(TovarError, "broken block"):
+            self.change(self.notes, "x", self.EITHER)
+
+
 class RestoreTest(BackupCase):
     def test_two_slices_of_one_file(self):
         both = (Block(START, END), Block("<!-- y:start -->", "<!-- y:end -->"))

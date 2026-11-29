@@ -3,7 +3,7 @@ import unittest
 from unittest import mock
 
 from tovar_helpers import TovarCase
-from engine import TovarError, files, paths, state
+from engine import TovarError, files, paths
 from engine.files import Change
 
 
@@ -21,6 +21,8 @@ class PathsTest(TovarCase):
         self.assertEqual(paths.settings_path(), self.config / "settings.json")
         self.assertEqual(paths.claude_md_path(), self.config / "CLAUDE.md")
         self.assertEqual(paths.styles_dir(), self.config / "output-styles")
+        self.assertEqual(paths.active_dir(), self.config / "customize" / "active")
+        self.assertEqual(paths.memory_path(), self.config / "customize" / "memory.md")
 
 
 class ApplyChangesTest(TovarCase):
@@ -117,20 +119,6 @@ class ApplyChangesTest(TovarCase):
         files.apply_changes([Change(target, files.dump_json({"n": "Pokémon"}))])
         self.assertEqual(files.read_json_file(target), {"n": "Pokémon"})
         self.assertIn("Pokémon", target.read_text(encoding="utf-8"))
-
-
-class StateTest(TovarCase):
-    def test_default_state(self):
-        self.assertEqual(state.load(), {"theme": None, "style": None, "style_setting": None, "memory": []})
-
-    def test_round_trip(self):
-        st = state.load()
-        st["theme"] = "star-wars"
-        st["memory"].append("a")
-        state.save(st)
-        self.assertEqual(state.load()["theme"], "star-wars")
-        self.assertEqual(state.load()["memory"], ["a"])
-        self.assertEqual(state.load()["style"], None)
 
 
 if __name__ == "__main__":

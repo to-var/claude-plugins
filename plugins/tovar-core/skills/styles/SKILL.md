@@ -5,7 +5,7 @@ description: Use when the user wants to create, change, apply, turn off, delete 
 
 # tovar output styles
 
-An output style changes how Claude writes its answers. One tovar style is active at a time.
+An output style changes how Claude writes its answers. One style is active at a time. Applying it copies it to `~/.claude/output-styles/customize-<name>.md` (a `tovar-<name>.md` file from an earlier version is still read, and is removed when replaced).
 
 Run every command as (this is `TOVAR` below):
 
@@ -15,7 +15,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}"
 
 Rules for every action:
 
-- Never edit style files, `settings.json`, `~/.claude/output-styles` or the tovar data folder by hand. Only call the commands below.
+- Never edit style files, `settings.json`, `~/.claude/output-styles`, the customize folder or the tovar data folder by hand. Only call the commands below.
+- If a dry run says "changed outside customize", tell the user that their edit gets replaced, that the backup keeps it, and wait for a yes.
 - Claude writes the style itself. Never call `claude -p` or another model.
 - Ask with AskUserQuestion, one step at a time. Put your suggestion first, marked "(Recommended)". The user can type their own answer with "Other".
 - Before `apply` or `off`, run the command with `--dry-run`, show the change in plain words, and wait for a yes.
@@ -82,7 +83,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" 
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" style off
 ```
 
-Run the dry run first, show the change, and run the real command only after a yes. Every real run makes a backup. The user can undo with `/tovar-core:undo`.
+Run the dry run first, show the change, and run the real command only after a yes. Every real run makes a backup. The user can undo with `/tovar-core:undo`. When the user picked another output style by hand, `off` leaves `settings.json` alone and only forgets the saved choice.
 
 ## Check
 

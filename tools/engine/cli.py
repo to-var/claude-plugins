@@ -4,7 +4,7 @@ import json
 import os
 import sys
 
-from . import TovarError, files, items, memory, paths, state, style, theme
+from . import TovarError, drift, files, items, memory, parts, paths, sets, style
 from .result import Result
 
 RESTORE_WARNING = ("Restore replaces the whole file(s) below, so edits made to them after the backup "
@@ -13,18 +13,19 @@ RESTORE_WARNING = ("Restore replaces the whole file(s) below, so edits made to t
 MIXED_WARNING = ("Restore replaces each of these as a whole file, so edits made to them after the backup "
                  "are undone too: ")
 
-AREAS = {"theme": theme.run, "style": style.run, "memory": memory.run}
+RUNNERS = {"set": sets.run, **dict.fromkeys((*parts.AREAS, "all"), parts.run),
+           "style": style.run, "memory": memory.run}
+AREAS = (*RUNNERS, "status", "restore")
 
 
-def build_parser():
+def build_parser(areas=AREAS):
     p = argparse.ArgumentParser(
         prog="tovar.py",
-        description="tovar: the only writer of your tovar files. Areas: theme, style, memory, "
-                    "status, restore.")
-    p.add_argument("area", choices=["theme", "style", "memory", "status", "restore"])
+        description=f"tovar: the only writer of your customize files. Areas: {', '.join(areas)}.")
+    p.add_argument("area", choices=list(areas))
     p.add_argument("action", nargs="?")
     p.add_argument("names", nargs="*")
-    p.add_argument("--file", help="draft file, theme folder, settings file or theme.json")
+    p.add_argument("--file", help="draft file, set folder, settings file or custom content")
     p.add_argument("--from", dest="from_", help="copy an existing item")
     p.add_argument("--to", help="target folder for export")
     p.add_argument("--dry-run", action="store_true", help="show the change, write nothing")
@@ -34,16 +35,24 @@ def build_parser():
 
 
 def status():
-    st = state.load()
-    active_theme = theme.active_name()
-    lines = [
-        f"theme: {active_theme or 'none'}",
-        f"style: {style.active_name() or 'none'}",
-        f"memory: {', '.join(memory.enabled()) or 'none'}",
+    found, lines = parts.status()
+    style_name, style_changed = style.status()
+    snippets, memory_changed = memory.enabled(), memory.drifted()
+    changed = [part for part, info in found.items() if info and info["changed"]]
+    changed += [area for area, moved in (("style", style_changed), ("memory", memory_changed)) if moved]
+
+    def note(area):
+        return f" ({drift.NOTE})" if area in changed else ""
+
+    lines += [
+        f"style: {style_name or 'none'}{note('style')}",
+        f"memory: {', '.join(snippets) or 'none'}{note('memory')}",
+        f"customize folder: {paths.home()}",
         f"data folder: {paths.data_dir()}",
         f"config folder: {paths.config_dir()}",
     ]
-    return Result("tovar status.", lines, {**st, "theme": active_theme, "style": style.active_name(), "memory": memory.enabled()})
+    return Result("tovar status.", lines,
+                  {**found, "style": style_name, "memory": snippets, "changed": changed})
 
 
 def restore_command(args):
@@ -67,7 +76,7 @@ def dispatch(args):
         return restore_command(args)
     if not args.action:
         raise TovarError(f"Say what to do with {args.area}. Use one of: {', '.join(items.ACTIONS[args.area])}.")
-    return AREAS[args.area](args)
+    return RUNNERS[args.area](args)
 
 
 def emit(result, as_json):
@@ -81,8 +90,9 @@ def emit(result, as_json):
         print(line)
 
 
-def main(argv=None):
-    args = build_parser().parse_args(argv)
+def main(argv=None, areas=AREAS):
+    """Run one command. areas is the allow-list of the plugin that calls: others are refused."""
+    args = build_parser(areas).parse_args(argv)
     if args.data:
         os.environ["CLAUDE_PLUGIN_DATA"] = args.data
     try:

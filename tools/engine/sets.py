@@ -1,7 +1,7 @@
-"""Saved sets: their content rules, where they are, and every action that does not change settings.json.
+"""Saved sets: their content rules, where they are, and every action on them. Applying one is in parts.
 
-A set is <home>/sets/<name>/set.json. The commands still call it a theme. Theme folders that earlier
-versions saved in <data>/themes/<name>/ are still read, and an update turns one into a set.
+A set is <home>/sets/<name>/set.json. Folders that earlier versions saved in <data>/themes/<name>/
+are still read, and an update turns one into a set.
 In memory a set is one flat dict with KEYS, its tips starting with the five plugin tips.
 """
 import json
@@ -9,7 +9,7 @@ import re
 import shutil
 from pathlib import Path
 
-from . import TovarError, claude_settings, files, formats, items, paths
+from . import TovarError, claude_settings, files, formats, items, master, paths
 from .files import Change, dump_json
 from .result import Result
 
@@ -23,10 +23,13 @@ COUNTS = {"verbs": 40, "announcements": 20, "tips": 20}
 MIN_NAMES = 100
 MAX_LEN = {"verbs": 30, "announcements": 90, "tips": 90, "names": 20}
 
-# The five tips that explain the plugin. Old copies from the tovar-themes plugins match too.
+# The five tips that explain the plugin. The ones earlier versions wrote match too.
 PLUGIN_TIP = re.compile(
     r"^(Subagents get .* names\. Check the task list\."
     r"|Run /tovar-core:undo to put your settings back the way they were\."
+    r"|customize keeps every set in its own folder, not scattered in settings\.json\."
+    r"|Applying a set backs up your settings before it changes anything\."
+    r"|You can mix sets: spinner, tips, startup and agent names each take one\."
     r"|tovar keeps every theme in its own data folder, not scattered in settings\.json\."
     r"|Applying a tovar theme backs up your settings before it changes anything\."
     r"|Only one tovar theme is active at a time\."
@@ -41,9 +44,9 @@ def plugin_tips(display):
     return [
         f"Subagents get {display} names. Check the task list.",
         "Run /tovar-core:undo to put your settings back the way they were.",
-        "tovar keeps every theme in its own data folder, not scattered in settings.json.",
-        "Applying a tovar theme backs up your settings before it changes anything.",
-        "Only one tovar theme is active at a time.",
+        "customize keeps every set in its own folder, not scattered in settings.json.",
+        "Applying a set backs up your settings before it changes anything.",
+        "You can mix sets: spinner, tips, startup and agent names each take one.",
     ]
 
 
@@ -68,15 +71,21 @@ def _key_problems(theme, key):
         found.append(f"{key}: needs {COUNTS[key]}, has {len(entries)}")
     if key == "names" and len(entries) < MIN_NAMES:
         found.append(f"names: needs at least {MIN_NAMES}, has {len(entries)}")
+    return found + entry_problems(key, entries, MAX_LEN[key])
+
+
+def entry_problems(label, entries, longest):
+    """What is wrong with the items of a list, whatever their number."""
+    found = []
     text = [e for e in entries if isinstance(e, str) and e.strip()]
     if len(text) != len(entries):
-        found.append(f"{key}: every item must be non-empty text")
-    too_long = [e for e in text if len(e) > MAX_LEN[key]]
+        found.append(f"{label}: every item must be non-empty text")
+    too_long = [e for e in text if len(e) > longest]
     if too_long:
-        found.append(f"{key}: longer than {MAX_LEN[key]} characters: {', '.join(too_long[:3])}")
+        found.append(f"{label}: longer than {longest} characters: {', '.join(too_long[:3])}")
     repeated = sorted({e for e in text if text.count(e) > 1})
     if repeated:
-        found.append(f"{key}: repeated: {', '.join(repeated)}")
+        found.append(f"{label}: repeated: {', '.join(repeated)}")
     return found
 
 
@@ -168,7 +177,7 @@ def read_item(folder):
 
 
 def read_source(source):
-    """A set or old theme folder, a set file, a settings file, a theme.json or a draft, as a theme dict."""
+    """A set folder (old ones too), a set file, a settings file or a draft, as a set dict."""
     src = Path(source)
     if src.is_dir():
         src = src / SET_FILE if (src / SET_FILE).is_file() else src / "settings.json"
@@ -182,7 +191,7 @@ def read_source(source):
     if isinstance(data, dict) and "format" in data and "spinner" in data:
         return read_set(src)
     if not isinstance(data, dict) or "verbs" not in data:
-        raise TovarError(f"{src}: not a settings file, a set file, a theme folder or a theme.json.")
+        raise TovarError(f"{src}: not a settings file, a set file, a set folder or a set draft.")
     return {k: data.get(k, "" if k in TEXT_KEYS else []) for k in KEYS}
 
 
@@ -218,7 +227,7 @@ class SetArea(items.Area):
                 raise TovarError(f"You already have an item named '{name}' in {self.key}.")
 
 
-SETS = SetArea("themes", folder=True, marker=SET_FILE)  # the key is the word the commands use
+SETS = SetArea("sets", folder=True, marker=SET_FILE, command="set")
 
 
 def load_draft(args):
@@ -235,7 +244,7 @@ def checked(theme):
     theme = normalize(theme)
     bad = problems(theme)
     if bad:
-        raise TovarError("The theme has problems, so nothing was saved:\n"
+        raise TovarError("The set has problems, so nothing was saved:\n"
                          + "\n".join(f"  - {b}" for b in bad))
     return theme
 
@@ -245,10 +254,15 @@ def create(name, args):
     saved = checked(load_draft(args))
     change = Change(SETS.path_for("yours", name) / SET_FILE, set_text(saved), backup=False)
     stamp, lines = files.apply_changes([change], args.dry_run)
-    return items.write_result(f"Saved theme '{name}'.", stamp, lines, args.dry_run)
+    return items.write_result(f"Saved set '{name}'.", stamp, lines, args.dry_run)
 
 
-def update(name, args, active_name):
+def _area(part):
+    """The command line word of a part."""
+    return "agent-names" if part == "agentNames" else part
+
+
+def update(name, args, users):
     entry = SETS.require_yours(name)
     if args.from_:
         raise TovarError("update takes --file only.")
@@ -265,15 +279,19 @@ def update(name, args, active_name):
     stamp, lines = files.apply_changes(changes, args.dry_run)
     if old and not args.dry_run and not any(old.iterdir()):
         old.rmdir()
-    message = f"Updated theme '{name}'."
-    if active_name() == name:
-        message += " It is active: run apply again to use the changes."
+    message = f"Updated set '{name}'."
+    if users(name):
+        part = _area(users(name)[0])
+        message += f" It is in use: use it again to see the changes, for example: tovar.py {part} use {name}"
     return items.write_result(message, stamp, lines, args.dry_run)
 
 
-def delete(name, dry_run, active_name):
-    if active_name() == name:
-        raise TovarError(f"'{name}' is the active theme, so turn it off first: tovar.py theme off")
+def delete(name, dry_run, users):
+    master.for_writing()  # a newer master may point at this set in a way this version cannot read
+    parts = users(name)
+    if parts:
+        raise TovarError(f"'{name}' is in use ({', '.join(parts)}), so turn it off first or give the part "
+                         f"another set: tovar.py {_area(parts[0])} off")
     SETS.require_yours(name)
     folders = SETS.your_folders(name)  # all of them, so a hidden old folder does not come back
     changes = [Change(p, None) for folder in folders for p in sorted(folder.rglob("*")) if p.is_file()]
@@ -281,7 +299,7 @@ def delete(name, dry_run, active_name):
     if not dry_run:
         for folder in folders:
             shutil.rmtree(folder, ignore_errors=True)
-    return items.write_result(f"Deleted theme '{name}'.", stamp, lines, dry_run)
+    return items.write_result(f"Deleted set '{name}'.", stamp, lines, dry_run)
 
 
 def show(name):
@@ -303,7 +321,7 @@ def check(names):
             lines += [f"  - {p}" for p in found]
         else:
             lines.append(f"{name}: OK")
-    return Result("Checked themes.", lines, ok=ok)
+    return Result("Checked sets.", lines, ok=ok)
 
 
 def read(source):
@@ -323,11 +341,14 @@ def export(name, args):
     return items.write_result(f"Exported '{name}' to {target}.", stamp, lines, args.dry_run)
 
 
-def run(args, active_name):
-    """The theme actions on saved items. active_name() names the applied one."""
+def run(args):
+    """The actions on saved sets."""
+    from . import parts  # parts reads sets, so it is imported when needed
+
     action, names = args.action, args.names
     if action == "list":
-        return items.list_result(SETS, lambda n: n == active_name())
+        used = parts.in_use()
+        return items.list_result(SETS, lambda n: n in used)
     if action == "show":
         return show(items.one_name(action, names))
     if action == "check":
@@ -337,9 +358,9 @@ def run(args, active_name):
     if action == "create":
         return create(items.one_name(action, names), args)
     if action == "update":
-        return update(items.one_name(action, names), args, active_name)
+        return update(items.one_name(action, names), args, parts.users)
     if action == "delete":
-        return delete(items.one_name(action, names), args.dry_run, active_name)
+        return delete(items.one_name(action, names), args.dry_run, parts.users)
     if action == "export":
         return export(items.one_name(action, names), args)
-    raise TovarError(items.unknown_action("theme", action))
+    raise TovarError(items.unknown_action("set", action))

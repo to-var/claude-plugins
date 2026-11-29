@@ -10,7 +10,7 @@ plugins/sidekick-summary/bars/<bar>/roster.ts plus characters/*.md.
                                      marketplace (the name must not start with "tovar-")
   check [bar ...]                    check each bar's roster and profiles and that it is
                                      listed, then run the plugin checker and tests once
-  overlap <bar> <theme> [--data DIR] check that a tovar theme's spinner verbs never
+  overlap <bar> <set> [--data DIR]   check that a set's spinner verbs never
                                      repeat the bar: no verb equal to a thinking
                                      action, no verb naming a bar character
 """
@@ -171,15 +171,15 @@ def plain(text):
     return re.sub(r"\s+", " ", re.sub(r"(…|\.\.\.)\s*$", "", text)).strip().lower()
 
 
-def theme_verbs(theme, data):
+def set_verbs(name, data):
     r = subprocess.run(
-        [sys.executable, str(TOVAR), "--data", str(data), "theme", "show", theme, "--json"],
+        [sys.executable, str(TOVAR), "--data", str(data), "set", "show", name, "--json"],
         capture_output=True, text=True, encoding="utf-8",
     )
     try:
         return json.loads(r.stdout)["data"]["verbs"]
     except (ValueError, KeyError, TypeError):
-        sys.exit(f"Could not read theme '{theme}':\n{(r.stdout + r.stderr).strip()}")
+        sys.exit(f"Could not read set '{name}':\n{(r.stdout + r.stderr).strip()}")
 
 
 def cmd_overlap(args):
@@ -187,12 +187,12 @@ def cmd_overlap(args):
     if "--data" in args:
         i = args.index("--data")
         if i + 1 >= len(args):
-            sys.exit("usage: bars.py overlap <bar> <theme> [--data DIR]")
+            sys.exit("usage: bars.py overlap <bar> <set> [--data DIR]")
         data = Path(args[i + 1])
         args = args[:i] + args[i + 2:]
     if len(args) != 2:
-        sys.exit("usage: bars.py overlap <bar> <theme> [--data DIR]")
-    bar, theme = args
+        sys.exit("usage: bars.py overlap <bar> <set> [--data DIR]")
+    bar, chosen = args
     roster = BARS / bar / "roster.ts"
     if not roster.is_file():
         sys.exit(f"plugins/sidekick-summary/bars/{bar} has no roster.ts, so it is not a bar.")
@@ -204,7 +204,7 @@ def cmd_overlap(args):
             actions.setdefault(plain(action), []).append(name)
 
     found = []
-    for verb in theme_verbs(theme, data):
+    for verb in set_verbs(chosen, data):
         who = actions.get(plain(verb))
         if who:
             found.append(f'"{verb}" is also a thinking action of {", ".join(sorted(set(who)))}')
@@ -212,11 +212,11 @@ def cmd_overlap(args):
         if named:
             found.append(f'"{verb}" names {", ".join(named)}, who is in the bar')
     if found:
-        print(f"{bar} vs theme {theme}:")
+        print(f"{bar} vs set {chosen}:")
         for p in found:
             print(f"  - {p}")
         sys.exit(1)
-    print(f"{bar} vs theme {theme}: OK")
+    print(f"{bar} vs set {chosen}: OK")
 
 
 def roster_problems(d):

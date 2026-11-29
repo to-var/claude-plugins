@@ -5,7 +5,7 @@ description: Use when the user wants to create, change, enable, disable, reorder
 
 # tovar memory
 
-A memory snippet is a short piece of text for the user's global `CLAUDE.md` (for example "commit rules" or "writing style"). tovar keeps the enabled snippets in one marked block in `~/.claude/CLAUDE.md`. Text outside the block is never touched.
+A memory snippet is a short piece of text for the user's global `CLAUDE.md` (for example "commit rules" or "writing style"). tovar keeps the enabled snippets in `~/.claude/customize/memory.md` and writes them into one marked block (`<!-- customize:start -->` to `<!-- customize:end -->`) in `~/.claude/CLAUDE.md`. Text outside the block is never touched. A `tovar:` block from an earlier version is still read, and the next write replaces it where it is.
 
 Run every command as (this is `TOVAR` below):
 
@@ -15,7 +15,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}"
 
 Rules for every action:
 
-- Never edit `CLAUDE.md`, snippet files or the tovar data folder by hand. Only call the commands below.
+- Never edit `CLAUDE.md`, `memory.md`, snippet files or the tovar data folder by hand. Only call the commands below.
+- If a dry run says "changed outside customize", the block was edited by hand. Tell the user that the edit gets replaced, that the backup keeps it, and wait for a yes.
 - Claude writes the snippet itself. Never call `claude -p` or another model.
 - Ask with AskUserQuestion, one step at a time. Put your suggestion first, marked "(Recommended)". The user can type their own answer with "Other".
 - Before `enable`, `disable`, `order` or `apply`, run the command with `--dry-run`, show the change to `CLAUDE.md` in plain words, and wait for a yes.
@@ -40,7 +41,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" 
 4. **Rules.** Ask for the rules in the user's own words. Turn them into short, direct lines. Keep it as short as it can be: every line costs context in every session.
 5. **Preview.** Show the snippet. Ask if anything should change and repeat until they say it is good.
 
-The text must not contain `<!-- tovar:` markers and must not be empty. Write it as a Markdown file in the scratchpad directory (for example `draft.md`), then run:
+The text must not contain `<!-- customize:` or `<!-- tovar:` markers and must not be empty. Write it as a Markdown file in the scratchpad directory (for example `draft.md`), then run:
 
 ```
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory create <name> --file <draft.md>
@@ -70,7 +71,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" 
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory apply
 ```
 
-Run the dry run first, show the diff, and run the real command only after a yes. `order` must list exactly the enabled snippets. Every real run backs up `CLAUDE.md`. The user can undo with `/tovar-core:undo`. If tovar reports a broken block (one marker missing), stop and ask the user to fix the `<!-- tovar:... -->` lines.
+Run the dry run first, show the diff, and run the real command only after a yes. `order` must list exactly the enabled snippets. Every real run backs up `CLAUDE.md`. The user can undo with `/tovar-core:undo`. If tovar reports a broken block (a marker missing, or both a `customize:` and a `tovar:` block), stop and ask the user to fix the `<!-- customize:... -->` and `<!-- tovar:... -->` lines.
 
 ## Check
 

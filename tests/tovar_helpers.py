@@ -26,6 +26,18 @@ def ns(action=None, *names, **options):
     return argparse.Namespace(**values)
 
 
+def run_part(area, action=None, *names, **options):
+    """Run spinner, tips, startup, agent-names or all, as the command line would."""
+    from engine import parts
+    return parts.run(ns(action, *names, area=area, **options))
+
+
+def run_set(action=None, *names, **options):
+    """Run an action on saved sets, as the command line would."""
+    from engine import sets
+    return sets.run(ns(action, *names, area="set", **options))
+
+
 def sample_theme(display="Star Wars", **override):
     """A valid theme draft: 15 facts (the engine adds the 5 plugin tips)."""
     theme = {
@@ -70,9 +82,14 @@ class TovarCase(unittest.TestCase):
         self.data = self.tmp / "data"
         self.config = self.tmp / "config"
         self.examples = self.tmp / "examples"
-        for folder in (self.data, self.config, self.examples):
+        self.user = self.tmp / "user"
+        self.home = self.config / "customize"
+        self.tips_file = self.home / "active" / "tips.json"
+        self.names_file = self.home / "active" / "agent-names.json"
+        for folder in (self.data, self.config, self.examples, self.user):
             folder.mkdir()
         patch = mock.patch.dict(os.environ, {
+            "HOME": str(self.user), "USERPROFILE": str(self.user),  # Windows reads USERPROFILE
             "CLAUDE_PLUGIN_DATA": str(self.data),
             "CLAUDE_CONFIG_DIR": str(self.config),
             "TOVAR_EXAMPLES": str(self.examples),
@@ -82,7 +99,8 @@ class TovarCase(unittest.TestCase):
 
     def draft(self, theme=None, name="draft.json"):
         path = self.tmp / name
-        path.write_text(json.dumps(theme or sample_theme(), ensure_ascii=False), encoding="utf-8")
+        content = sample_theme() if theme is None else theme
+        path.write_text(json.dumps(content, ensure_ascii=False), encoding="utf-8")
         return path
 
     def read_json(self, path):
@@ -90,6 +108,21 @@ class TovarCase(unittest.TestCase):
 
     def settings(self):
         return self.read_json(self.config / "settings.json")
+
+    def master(self):
+        return self.read_json(self.home / "settings.json")
+
+    def old_theme_active(self, name="old", names=("Ann", "Bo"), **mine):
+        """settings.json and the active folder, as the earlier theme apply left them."""
+        folder = self.data / "active" / "theme" / name
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "tips.json").write_text('["Old tip"]', encoding="utf-8")
+        (folder / "names.json").write_text(json.dumps(list(names)), encoding="utf-8")
+        settings = {**mine, "spinnerVerbs": {"mode": "replace", "verbs": ["Old verb"]},
+                    "companyAnnouncements": ["Old line"],
+                    "spinnerTipsOverride": {"tipsFile": str(folder / "tips.json"), "label": "Old"}}
+        (self.config / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+        return folder
 
     def run_cli(self, *args, stdin=""):
         return subprocess.run(

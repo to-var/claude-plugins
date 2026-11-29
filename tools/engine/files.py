@@ -4,7 +4,8 @@ A backup is a folder in <home>/backups with a manifest.json: {"format": 1, "entr
 Each entry is a slice of one file, holding what was there before the change:
   file   the whole file, copied beside the manifest ("saved" is null when it did not exist)
   keys   some top level keys of a JSON object (a key is null when it was absent)
-  block  one marked block of text ("block" is null when it was absent)
+  block  one marked block of text ("block" is null when it was absent). "also" lists other marker
+         pairs the same block may be under, for example the ones earlier versions wrote
 Restore puts the slices back as saved and leaves everything outside them alone.
 Backups of earlier versions (no format number, whole files) are still listed and restored.
 """
@@ -35,6 +36,7 @@ class Block:
     """The slice of a text file from the start marker to the end marker, both included."""
     start: str
     end: str
+    also: tuple = ()        # other (start, end) pairs this block may be under, never two at once
 
 
 @dataclass
@@ -142,6 +144,15 @@ def _span(text, start, end, path):
     return first, last + len(end)
 
 
+def _find(text, pairs, path):
+    """Where the one block is under any of these marker pairs, or None. Two blocks stop the command."""
+    found = [span for span in (_span(text, start, end, path) for start, end in pairs) if span]
+    if len(found) > 1:
+        raise TovarError(f"{path} has a broken block (two blocks, only one may be there), "
+                         "so nothing was changed.")
+    return found[0] if found else None
+
+
 def _record(piece, path, before):
     """The manifest entry for one slice of a file, as it is before the change."""
     entry = {"type": "keys" if isinstance(piece, Keys) else "block", "path": os.path.abspath(path),
@@ -151,19 +162,28 @@ def _record(piece, path, before):
         data = _json_object(before, path)
         entry["keys"] = {n: {"value": data[n]} if n in data else None for n in piece.names}
     else:
-        span = _span(before or "", piece.start, piece.end, path)
+        span = _find(before or "", ((piece.start, piece.end), *piece.also), path)
         entry.update(start=piece.start, end=piece.end,
                      block=before[span[0]:span[1]] if span else None)
+        if piece.also:
+            entry["also"] = [list(pair) for pair in piece.also]
     return entry
+
+
+def writing(dry_run=False):
+    """Hold the lock around reading files and writing them back. A dry run writes nothing, so it
+    does not wait. The lock is not reentrant: inside, write with apply_changes_held."""
+    return nullcontext() if dry_run else lock.locked()
 
 
 def apply_changes(changes, dry_run=False, full_diff=False):
     """Write every change under the lock. Returns (backup name or None, report lines)."""
-    with nullcontext() if dry_run else lock.locked():
-        return _apply(changes, dry_run, full_diff)
+    with writing(dry_run):
+        return apply_changes_held(changes, dry_run, full_diff)
 
 
-def _apply(changes, dry_run, full_diff):
+def apply_changes_held(changes, dry_run=False, full_diff=False):
+    """apply_changes for a caller that already holds writing()."""
     todo = []
     for change in changes:
         before = read_text(change.path)
@@ -247,12 +267,17 @@ def _valid_entry(entry):
         return isinstance(keys, dict) and all(
             v is None or isinstance(v, dict) and set(v) == {"value"} for v in keys.values())
     if kind == "block":
-        start, end = entry.get("start"), entry.get("end")
-        if not all(isinstance(m, str) and m for m in (start, end)) or start == end or "block" not in entry:
+        also = entry.get("also", [])
+        if not isinstance(also, list) or not all(isinstance(p, list) and len(p) == 2 for p in also):
+            return False
+        pairs = [(entry.get("start"), entry.get("end")), *also]
+        if not all(isinstance(a, str) and a and isinstance(b, str) and b and a != b
+                   for a, b in pairs) or "block" not in entry:
             return False
         block = entry["block"]
-        return block is None or (isinstance(block, str) and block.startswith(start) and block.endswith(end)
-                                 and block.count(start) == 1 and block.count(end) == 1)
+        return block is None or isinstance(block, str) and any(
+            block.startswith(a) and block.endswith(b) and block.count(a) == 1 and block.count(b) == 1
+            for a, b in pairs)
     return False
 
 
@@ -349,7 +374,8 @@ def _put_keys(text, entry):
 def _put_block(text, entry):
     """text with the saved block put back (or taken out), or None for no file."""
     current = text or ""
-    span = _span(current, entry["start"], entry["end"], entry["path"])
+    pairs = ((entry["start"], entry["end"]), *entry.get("also", []))
+    span = _find(current, pairs, entry["path"])
     block = entry["block"]
     nl = "\r\n" if "\r\n" in current else "\n"
     if block is not None:
@@ -369,7 +395,7 @@ def _put_block(text, entry):
 
 def restore(name, dry_run=False):
     """Put every slice of a backup back as saved, after backing up what is there now."""
-    with nullcontext() if dry_run else lock.locked():
+    with writing(dry_run):
         folder, entries = _load(name)
         texts, slices, whole = {}, {}, set()
         for entry in entries:
@@ -384,7 +410,8 @@ def restore(name, dry_run=False):
                 slices[path].append(Keys(tuple(entry["keys"])))
             else:
                 texts[path] = _put_block(texts[path], entry)
-                slices[path].append(Block(entry["start"], entry["end"]))
+                also = tuple(tuple(pair) for pair in entry.get("also", []))
+                slices[path].append(Block(entry["start"], entry["end"], also))
         changes = [Change(Path(p), text, slices=() if p in whole else tuple(slices[p]))
                    for p, text in texts.items()]
-        return _apply(changes, dry_run, full_diff=True)
+        return apply_changes_held(changes, dry_run, full_diff=True)

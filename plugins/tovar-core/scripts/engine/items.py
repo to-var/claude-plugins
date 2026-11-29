@@ -1,4 +1,4 @@
-"""Areas hold items in two places: yours (data folder) and examples (plugin folder)."""
+"""Areas hold items in two places: yours and examples (plugin folder)."""
 import re
 import shutil
 from dataclasses import dataclass
@@ -10,8 +10,14 @@ from .result import Result
 
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
+PART_ACTIONS = ("use", "custom", "clear", "off")
 ACTIONS = {
-    "theme": ("list", "show", "check", "read", "create", "update", "delete", "export", "apply", "off", "active"),
+    "set": ("list", "show", "check", "read", "create", "update", "delete", "export"),
+    "spinner": PART_ACTIONS,
+    "tips": PART_ACTIONS,
+    "startup": PART_ACTIONS,
+    "agent-names": PART_ACTIONS + ("active",),
+    "all": ("apply", "off"),
     "style": ("list", "show", "check", "create", "update", "delete", "apply", "off"),
     "memory": ("list", "show", "check", "create", "update", "delete", "enable", "disable", "order", "apply"),
 }
@@ -27,8 +33,9 @@ class Entry:
 class Area:
     """One kind of item. folder=True: a folder holding `marker`. Otherwise `<name>.md`."""
 
-    def __init__(self, key, folder, marker="settings.json"):
+    def __init__(self, key, folder, marker="settings.json", command=None):
         self.key, self.folder, self.marker = key, folder, marker
+        self.command = command or key  # the area word of the command line
 
     def root(self, source):
         base = paths.data_dir() if source == "yours" else paths.examples_dir()
@@ -55,7 +62,8 @@ class Area:
         for entry in self.entries():
             if entry.name == name:
                 return entry
-        raise TovarError(f"No {self.key} item named '{name}'. Run: tovar.py {self.key} list")
+        what = "set" if self.command == "set" else f"{self.key} item"
+        raise TovarError(f"No {what} named '{name}'. Run: tovar.py {self.command} list")
 
     def check_new_name(self, name):
         if not NAME.match(name):
@@ -68,7 +76,7 @@ class Area:
         if entry.source != "yours":
             raise TovarError(
                 f"'{name}' is an example and cannot be changed. "
-                f"Copy it first: tovar.py {self.key} create <new-name> --from {name}"
+                f"Copy it first: tovar.py {self.command} create <new-name> --from {name}"
             )
         return entry
 
