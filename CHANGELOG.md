@@ -12,6 +12,11 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 ### Added
 - First release. Personalize Claude Code with sets of spinner verbs, tips, startup lines and subagent names, all managed through skills. Ships examples, your own items live in the customize folder of your Claude config.
 
+## answer-styles 0.1.0 (2026-11-29)
+
+### Changed
+- A set can now have any number of spinner verbs, startup lines, tips and subagent names, from 1 up. Line lengths keep their maximum.
+
 ## answer-styles 0.0.1 (2026-11-29)
 
 ### Added
