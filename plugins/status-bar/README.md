@@ -3,7 +3,9 @@
 A status line for Claude Code with usage limits, codegraph state and token use.
 
 ```
-Context 42% | Usage 18% (resets in 2h 10m) | Weekly 31% (resets in 3d 4h)
+Context ━━━━━▶╌╌╌╌╌╌  42%
+Usage   ━━▶╌╌╌│╌╌╌╌╌  18%  resets in 2h 10m
+Weekly  ━━━━━━│━▶╌╌╌  71%  resets in 3d 4h  ahead of pace
 codegraph: 135 indexed | 14 not indexed | 2 changed
 tokens: main 84.2k | Banjo 51.5k | Explore 12.0k (running)
 ```
@@ -16,6 +18,14 @@ claude plugin install status-bar@tovar
 ```
 
 Then restart Claude Code. Terminal only.
+
+## The bars
+
+`▶` is the share used. `│` is how much time of the limit window has passed. When your use is past the time, the bar changes color and says `ahead of pace`. The context bar has no time mark, and changes color at 80%.
+
+The colors follow your active set, with the same palettes as tmux-skins (the default palette when the set has none). They are read when a session starts and after each of your turns.
+
+With fewer than five free rows, or under 64 columns, the three figures share one text row.
 
 ## The rows
 

@@ -76,3 +76,70 @@ export function tokenLine(spenders: Spender[], columns: number): string {
     if (line.length <= columns || shown <= 1) return line
   }
 }
+
+const CELLS = 12
+const WINDOWS: Record<string, number> = { five_hour: 5 * 3_600_000, seven_day: 7 * 86_400_000 }
+const LABELS: Record<string, string> = { five_hour: 'Usage  ', seven_day: 'Weekly ' }
+
+export type Part = { text: string; tone: 'fill' | 'mark' | 'dim' }
+export type Bar = { label: string; value: string; note: string; hot: boolean; parts: Part[] }
+
+// The head shows the share used. The mark shows how much of the window's time passed.
+export function track(percent: number | undefined, pace?: number): Part[] {
+  const cell = (share: number) => Math.min(CELLS - 1, Math.max(0, Math.floor(share * CELLS)))
+  const head = percent === undefined ? -1 : cell(percent / 100)
+  const mark = pace === undefined ? -1 : cell(pace)
+  const parts: Part[] = []
+  for (let i = 0; i < CELLS; i++) {
+    const [text, tone]: [string, Part['tone']] =
+      i === head ? ['▶', 'fill'] : i === mark ? ['│', 'mark'] : i < head ? ['━', 'fill'] : ['╌', 'dim']
+    const last = parts[parts.length - 1]
+    if (last && last.tone === tone) last.text += text
+    else parts.push({ text, tone })
+  }
+  return parts
+}
+
+const shown = (percent: number | undefined) => (percent === undefined ? '-' : `${Math.round(percent)}%`)
+
+export function barsOf(usage: Usage, now: number): Bar[] {
+  const context = usage.percent
+  const bars: Bar[] = [
+    { label: 'Context', value: shown(context), note: '', hot: (context ?? 0) >= 80, parts: track(context) },
+  ]
+  for (const [kind, label] of Object.entries(LABELS)) {
+    const limit = usage.limits.find(l => l.kind === kind)
+    if (!limit) continue
+    const left = limit.resetsAt ? Date.parse(limit.resetsAt) - now : NaN
+    const pace = Number.isNaN(left) ? undefined : Math.min(1, Math.max(0, 1 - left / WINDOWS[kind]!))
+    const hot = pace !== undefined && limit.percentUsed > pace * 100
+    const notes = [limit.resetsAt ? `resets in ${until(limit.resetsAt, now)}` : '', hot ? 'ahead of pace' : '']
+    bars.push({
+      label,
+      value: shown(limit.percentUsed),
+      note: notes.filter(Boolean).join('  '),
+      hot,
+      parts: track(limit.percentUsed, pace),
+    })
+  }
+  return bars
+}
+
+function parsed(text: string | undefined): any {
+  try {
+    return JSON.parse(text ?? '')
+  } catch {
+    return undefined
+  }
+}
+
+// The same order tmux-skins uses: the customize master first, then the files of earlier versions.
+export function setName(master: string | undefined, state: string | undefined, settings: string | undefined): string | undefined {
+  const legacy = () =>
+    /\/tovar-themes\/([a-z0-9-]+)\//.exec(String(parsed(settings)?.spinnerTipsOverride?.tipsFile ?? ''))?.[1]
+  if (master !== undefined) {
+    const data = parsed(master)
+    return (data?.format === 1 && data.spinner?.set) || legacy()
+  }
+  return parsed(state)?.theme || legacy()
+}

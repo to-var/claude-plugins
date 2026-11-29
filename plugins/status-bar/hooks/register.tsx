@@ -2,11 +2,13 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Graph, Spender, Usage } from '../types'
-import { countFiles, countTokens, graphLine, graphOf, tokenLine, usageLine } from './lib'
+import { barsOf, countFiles, countTokens, graphLine, graphOf, setName, tokenLine, usageLine } from './lib'
+import { paletteOf } from './palettes'
 
 const usage = atom({ plugin: 'status-bar', key: 'usage' } as const, null as Usage | null)
 const graph = atom({ plugin: 'status-bar', key: 'graph' } as const, null as Graph | null)
 const spenders = atom({ plugin: 'status-bar', key: 'spenders' } as const, [] as Spender[])
+const theme = atom({ plugin: 'status-bar', key: 'theme' } as const, '')
 
 const STATUS = ['codegraph', 'status', '--json']
 const FILES = ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z']
@@ -34,6 +36,29 @@ async function refreshGraph($: EngineInterface) {
   await update($, graph, () => next)
 }
 
+async function readText($: EngineInterface, path: string) {
+  try {
+    return String(await $.fs.read(path))
+  } catch {
+    return undefined
+  }
+}
+
+async function refreshTheme($: EngineInterface) {
+  const home = (await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME'))
+  const config = (await $.env.get('CLAUDE_CONFIG_DIR')) ?? `${home}/.claude`
+  const master = await readText($, `${config}/customize/settings.json`)
+  let state: string | undefined
+  try {
+    const folder = (await $.fs.list(`${config}/plugins/data`)).find(f => f.name.startsWith('tovar-core'))
+    if (folder) state = await readText($, `${config}/plugins/data/${folder.name}/state.json`)
+  } catch {
+    // No data folder: no state of an earlier version.
+  }
+  const name = setName(master, state, await readText($, `${config}/settings.json`))
+  await update($, theme, () => name ?? '')
+}
+
 async function labelOf($: EngineInterface, id: string) {
   try {
     const agent = (await $.agent.list()).find((a: { id: string }) => a.id === id)
@@ -49,6 +74,7 @@ export const register: Register = on => {
     try {
       const now = await $.session.usage()
       await update($, usage, () => ({ percent: now.context.percent, limits: now.rateLimits }))
+      await refreshTheme($)
       await refreshGraph($)
     } catch (error) {
       $.ui.log(`status-bar: ${error}`)
@@ -83,7 +109,10 @@ export const register: Register = on => {
         const entry = { id, label: old?.label ?? label, tokens: (old?.tokens ?? 0) + tokens, running: false }
         return [...list.filter(s => s.id !== id), entry]
       })
-      if (!e.agentId) await refreshGraph($)
+      if (!e.agentId) {
+        await refreshTheme($)
+        await refreshGraph($)
+      }
     } catch (error) {
       $.ui.log(`status-bar: ${error}`)
     }
@@ -100,20 +129,41 @@ export const register: Register = on => {
     const { maxRows, columns } = e.props
     if (maxRows < 1 || (!now && !codegraph && !spent.length)) return next(e)
 
-    const lines = [
-      usageLine(now ?? { limits: [] }, await $.clock.now()),
-      ...(codegraph ? [graphLine(codegraph)] : []),
-      tokenLine(spent, columns),
-    ].slice(0, maxRows)
+    const time = await $.clock.now()
+    const figures = now ?? { limits: [] }
+    const others = [...(codegraph ? [graphLine(codegraph)] : []), tokenLine(spent, columns)]
+    const bars = barsOf(figures, time)
+    // One row a bar when they all fit, else the figures share one row.
+    const isWide = bars.length + others.length <= maxRows && columns >= 64
+    const colors = paletteOf((await read($, theme)) || undefined)
     const { Box, Text } = $.ui.resolve(e)
+    const line = (text: string) => (
+      <Text dimColor wrap="truncate-end">
+        {text}
+      </Text>
+    )
 
     return (
       <Box flexDirection="column">
-        {lines.map(line => (
-          <Text dimColor wrap="truncate-end">
-            {line}
-          </Text>
-        ))}
+        {isWide
+          ? bars.map(bar => (
+              <Text wrap="truncate-end">
+                {bar.label}{' '}
+                {bar.parts.map(part => (
+                  <Text
+                    color={part.tone === 'dim' ? colors.dim : part.tone === 'mark' ? undefined : bar.hot ? colors.hot : colors.fill}
+                    bold={part.tone === 'mark'}
+                  >
+                    {part.text}
+                  </Text>
+                ))}
+                {'  '}
+                {bar.value}
+                {bar.note ? `  ${bar.note}` : ''}
+              </Text>
+            ))
+          : line(usageLine(figures, time))}
+        {others.slice(0, maxRows - (isWide ? bars.length : 1)).map(line)}
       </Box>
     )
   })

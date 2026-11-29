@@ -48,6 +48,7 @@ First release. `CLAUDE.md` snippets used to be part of `tovar-core`.
 
 ### Added
 - A status line with context use and the five hour and weekly limits with their reset times.
+- A progress bar for each, with a time mark that shows if you spend faster than the limit window passes, in the colors of your active set.
 - A codegraph row with indexed, not indexed and changed files.
 - A token row for the main chat and each subagent.
 

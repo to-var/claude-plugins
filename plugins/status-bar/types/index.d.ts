@@ -7,6 +7,6 @@ export type Spender = { id: string; label: string; tokens: number; running: bool
 
 declare module 'claude-code' {
   interface PluginState {
-    'status-bar': { usage: Usage | null; graph: Graph | null; spenders: Spender[] }
+    'status-bar': { usage: Usage | null; graph: Graph | null; spenders: Spender[]; theme: string }
   }
 }

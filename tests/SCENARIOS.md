@@ -233,7 +233,9 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 
 | User does | Must happen | Tests |
 |---|---|---|
-| Finishes a turn | Usage, codegraph and token rows are drawn | bar.test.tsx > three rows after a turn |
+| Finishes a turn | Three bars, codegraph and token rows are drawn | bar.test.tsx > five rows after a turn |
+| Has an active set | The bars take its colors | bar.test.tsx > the bar takes the colors of the active set; test_status_bar > PaletteTest.test_the_bar_colors_match_the_tmux_skins |
+| Has little room | The bars share one row | bar.test.tsx > too few rows join the bars into one |
 | Runs a subagent | Its tokens are listed apart and add up | bar.test.tsx > subagent tokens are listed apart from main |
 | Interrupts a turn | Nothing is added | bar.test.tsx > a turn without usage adds nothing |
 | Runs /clear | The token list is empty | bar.test.tsx > clear empties the token list |
