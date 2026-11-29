@@ -44,6 +44,20 @@ First release. `CLAUDE.md` snippets used to be part of `tovar-core`.
 ### Changed
 - The command was `/tovar-core:memory`. Your saved and enabled snippets are kept. It needs `customize`, which is installed with it.
 
+## architect-mode 1.0.0 (2026-11-28)
+
+### Added
+- Jobs you pick for each run: `design-talk`, `audit`, `refactor` and `build`.
+- Design talks: one teacher chat per topic, closed when you type `ok I got it`.
+- One long plan before any change, and an aftermath table of what was done, changed, skipped or added.
+- A pros and cons table before every suggestion or decision.
+- Memory of what you learned, in `~/.claude/architect-mode/`. Old lessons can be copied there.
+
+### Changed
+- Architect mode is now an assistant that runs in your chat, only when you ask for it.
+- Libraries: official MCP servers, plugins and docs come first.
+- Removed the edit lock, the notes pane, the popup, both settings, the `/architect-off`, `/architect-status` and `/architect-notes` commands, and every agent except the new teacher.
+
 ## architect-mode 0.4.0 (2026-11-28)
 
 ### Added

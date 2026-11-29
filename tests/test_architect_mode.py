@@ -29,7 +29,7 @@ class PluginTest(unittest.TestCase):
     def test_manifest(self):
         manifest = load(PLUGIN / ".claude-plugin" / "plugin.json")
         self.assertEqual(manifest["name"], "architect-mode")
-        self.assertEqual(manifest["version"], "0.4.0")
+        self.assertEqual(manifest["version"], "1.0.0")
         self.assertEqual(manifest["author"]["name"], "Jose Tovar")
 
     def test_it_is_not_a_gate(self):

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "architect-mode",
-  "version": "0.4.0",
-  "description": "Architect mode for Claude Code: experts judge, you decide, and code changes only after your approval.",
+  "version": "1.0.0",
+  "description": "A pre-building assistant: it teaches while you decide, plans the run, and reports plan against reality.",
   "author": {
     "name": "Jose Tovar"
   },
