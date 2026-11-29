@@ -44,6 +44,15 @@ First release. `CLAUDE.md` snippets used to be part of `tovar-core`.
 ### Changed
 - The command was `/tovar-core:memory`. Your saved and enabled snippets are kept. It needs `customize`, which is installed with it.
 
+## status-bar 1.3.0 (2026-11-29)
+
+### Added
+
+- A first row with the model, folder, git branch, and the Python and Node versions when the project uses them, in the claude-hud colors.
+- An emoji leads each group.
+- Context and limit figures take traffic light colors: green, yellow, red.
+- Commits ahead and behind, changed lines, the open pull request and the cache share.
+
 ## status-bar 1.2.0 (2026-11-29)
 
 ### Changed
