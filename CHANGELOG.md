@@ -1,0 +1,38 @@
+# Changelog
+
+Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entries are newest first, grouped by plugin. Versions follow [semantic versioning](https://semver.org). Releases are tagged `<plugin>-v<version>`, for example `tmux-skins-v0.0.1`.
+
+## customize 0.0.1 (2026-11-29)
+
+### Added
+- First release. Personalize Claude Code with sets of spinner verbs, tips, startup lines and subagent names, all managed through skills. Ships examples, your own items live in the customize folder of your Claude config.
+
+## answer-styles 0.0.1 (2026-11-29)
+
+### Added
+- First release. Make, change and apply output styles (how Claude words its answers) through a skill. Installs customize too.
+
+## memory-snippets 0.0.1 (2026-11-29)
+
+### Added
+- First release. Keep your global CLAUDE.md as snippets you enable, disable and reorder through a skill. Installs customize too.
+
+## sidekick-summary 0.0.1 (2026-11-29)
+
+### Added
+- First release. Character bars above the prompt: a character for what Claude is doing, then a narration of each turn in their own voice and color.
+
+## tmux-skins 0.0.1 (2026-11-29)
+
+### Added
+- First release. Skins for tmux: a clean config and a game-style menu whose colors and look can follow your active set.
+
+## status-bar 0.0.1 (2026-11-29)
+
+### Added
+- First release. A status line with context and usage limits, codegraph state and exact token use per agent.
+
+## architect-mode 0.0.1 (2026-11-29)
+
+### Added
+- First release. A pre-building assistant: it teaches while you decide, plans the run, and reports plan against reality.

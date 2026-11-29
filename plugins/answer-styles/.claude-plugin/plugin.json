@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "answer-styles",
+  "version": "0.0.1",
+  "description": "Make, change and apply Claude Code output styles (how Claude words its answers) through a skill, with a backup before every change.",
+  "author": { "name": "Jose Tovar" },
+  "repository": "https://github.com/to-var/claude-plugins",
+  "keywords": ["output-style", "personalization"],
+  "dependencies": ["customize"]
+}

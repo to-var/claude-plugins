@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "architect-mode",
+  "version": "0.0.1",
+  "description": "A pre-building assistant: it teaches while you decide, plans the run, and reports plan against reality.",
+  "author": {
+    "name": "Jose Tovar"
+  },
+  "repository": "https://github.com/to-var/claude-plugins",
+  "license": "MIT",
+  "keywords": [
+    "architecture",
+    "code-review",
+    "refactor",
+    "workflow"
+  ]
+}
