@@ -88,6 +88,12 @@ First release. `CLAUDE.md` snippets used to be part of `tovar-core`.
 - Renamed from `tovarchitect` and moved into this marketplace. The command is now `/architect-mode:architect`. Saved backlogs and framework rules do not move by themselves.
 - Architect mode is offered for big work only. An edit no longer asks.
 
+## tmux-skins 2.1.0 (2026-11-29)
+
+### Changed
+
+- The `smash-bros` skin takes the Super Smash Bros. Ultimate menu colors: gold accent, blue selection, pink headings.
+
 ## tmux-skins 2.0.0 (2026-11-28)
 
 ### Added

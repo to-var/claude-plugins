@@ -749,7 +749,7 @@ class SkillTest(unittest.TestCase):
 
     def test_neither_the_skill_nor_the_manifest_says_theme_or_the_old_name(self):
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual((manifest["name"], manifest["version"]), ("tmux-skins", "2.0.0"))
+        self.assertEqual((manifest["name"], manifest["version"]), ("tmux-skins", "2.1.0"))
         shown = SKILL + manifest["description"] + " ".join(manifest["keywords"])
         for word in ("theme", "tovar"):
             self.assertNotIn(word, shown.lower())
