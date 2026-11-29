@@ -233,16 +233,16 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 
 | User does | Must happen | Tests |
 |---|---|---|
-| Finishes a turn | Three bars, codegraph and token rows are drawn | bar.test.tsx > three rows after a turn |
-| Has an active set | The bars take its colors | bar.test.tsx > the bar takes the colors of the active set; test_status_bar > PaletteTest.test_the_bar_colors_match_the_tmux_skins |
-| Has a narrow terminal | Values show without bars | bar.test.tsx > a narrow terminal shows values without bars; a narrow row turns only a hot group |
-| Reads the bar | Groups take their section color, values are bold | bar.test.tsx > groups take their section color and bold values |
+| Finishes a turn | Usage, codegraph and token rows are drawn, with no progress bars | bar.test.tsx > three rows after a turn; there are no progress bars |
+| Reads the bar | Labels are bold, reset times italic, no colors | bar.test.tsx > labels are bold, times italic, with no colors |
+| Has a narrow terminal | Reset times are left out | bar.test.tsx > a narrow terminal leaves the reset times out |
+| Is ahead of pace | Only that figure is marked | bar.test.tsx > only a figure ahead of pace is marked |
 | Runs a subagent | Its tokens are listed apart and add up | bar.test.tsx > subagent tokens are listed apart from main; the token row folds agents inside the width |
 | Interrupts a turn | Nothing is added | bar.test.tsx > a turn without usage adds nothing |
 | Runs /clear | The token list is empty | bar.test.tsx > clear empties the token list |
 | Uses Windows | codegraph is started through cmd | bar.test.tsx > codegraph falls back to cmd |
 | Has no codegraph or git | A plain message, no error | bar.test.tsx > no codegraph says not installed; failed git leaves not indexed out |
-| Has no limits or little room | Missing parts and rows are left out | bar.test.tsx > no rate limits leaves usage and weekly out; one row draws only the bar row |
+| Has no limits or little room | Missing parts and rows are left out | bar.test.tsx > no rate limits leaves usage and weekly out; one row draws only the first row |
 | Types or scrolls | Drawing starts no process | bar.test.tsx > drawing runs no process |
 
 ## Repo rules

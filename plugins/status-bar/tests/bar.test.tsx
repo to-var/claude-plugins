@@ -14,17 +14,11 @@ const bar = (maxRows = 5, columns = 100) => ({
   props: { text: null, isManaged: false, isWorking: false, maxRows, columns },
 }) as const
 
-type Setup = { limits?: unknown[]; run?: (argv: readonly string[]) => unknown; set?: string }
+type Setup = { limits?: unknown[]; run?: (argv: readonly string[]) => unknown }
 
 // The hooks a test registers play the engine beneath the plugin.
-function engine(on: any, { limits = LIMITS, run, set }: Setup = {}) {
+function engine(on: any, { limits = LIMITS, run }: Setup = {}) {
   const calls: string[] = []
-  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'CLAUDE_CONFIG_DIR' ? '/c' : undefined }))
-  on('fs.list', () => ({ value: [] }))
-  on('fs.read', (_: unknown, e: any) => {
-    if (set && /customize.settings.json$/.test(e.path)) return { value: JSON.stringify({ format: 1, spinner: { set } }) }
-    throw new Error('missing')
-  })
   on('clock.now', () => ({ value: NOW }))
   on('session.usage', () => ({ value: { startedAt: NOW, context: { window: 200000, percent: 42 }, rateLimits: limits } }))
   on('agent.list', () => ({ value: [] }))
@@ -52,15 +46,15 @@ const done = ($: any, tokens: number | null, agentId?: string) =>
 const spawn = ($: any) =>
   $.agent.spawn({ tool_use_id: 'u', prompt: 'p', description: 'Banjo', subagentType: 'claude', provider: { kind: 'engine' }, parentModel: 'm', background: true, fork: false })
 
-const USAGE = '▐ Context ▕━━▶╌╌╌▏ 42% ▌ ▐ Usage ▕━▶╌│╌╌▏ 18% 2h 10m ▌ ▐ Weekly ▕━▶╌│╌╌▏ 31% 3d 4h ▌'
-const SHORT = '▐ Context 42% ▌ ▐ Usage 18% 2h 10m ▌ ▐ Weekly 31% 3d 4h ▌'
-const GRAPH = '▐ codegraph ▕ 135 indexed | 14 not indexed | 2 changed ▏▌'
-const tokens = (body: string) => `▐ tokens ▕ ${body} ▏▌`
+const USAGE = '[Context | 42%] [Usage | 18% | 2h 10m] [Weekly Usage | 31% | 3d 4h]'
+const SHORT = '[Context | 42%] [Usage | 18%] [Weekly Usage | 31%]'
+const GRAPH = '[codegraph | 135 indexed | 14 not indexed | 2 changed]'
+const tokens = (body: string) => `[tokens | ${body}]`
 
 // The rows of the drawing: each outer Text, not the colored parts inside it.
 async function rows($: any, maxRows?: number, columns?: number) {
   const ui = await $.ui.mount(bar(maxRows, columns))
-  const found = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text).filter((t: string) => /^(▐ (Context|Usage|Weekly|codegraph|tokens) |engine)/.test(t))
+  const found = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text).filter((t: string) => /^(\[(Context|Usage|Weekly Usage|codegraph|tokens) \| |engine)/.test(t))
   await ui.unmount()
   return found
 }
@@ -121,24 +115,24 @@ test('no codegraph says not installed', async ($, on) => {
     },
   })
   await start($)
-  expect((await rows($))[1]).toBe('▐ codegraph ▕ not installed ▏▌')
+  expect((await rows($))[1]).toBe('[codegraph | not installed]')
 })
 
 test('failed git leaves not indexed out', async ($, on) => {
   engine(on, { run: argv => (argv[0] === 'git' ? ran('', 128) : ran(STATUS)) })
   await start($)
-  expect((await rows($))[1]).toBe('▐ codegraph ▕ 135 indexed | 2 changed ▏▌')
+  expect((await rows($))[1]).toBe('[codegraph | 135 indexed | 2 changed]')
 })
 
 test('no rate limits leaves usage and weekly out', async ($, on) => {
   engine(on, { limits: [] })
   await start($)
-  expect((await rows($))[0]).toBe('▐ Context ▕━━▶╌╌╌▏ 42% ▌')
-  expect((await rows($))[1]).toMatch(/^▐ codegraph /)
-  expect((await rows($, 5, 40))[0]).toBe('▐ Context ▕━━▶╌╌╌▏ 42% ▌')
+  expect((await rows($))[0]).toBe('[Context | 42%]')
+  expect((await rows($))[1]).toMatch(/^\[codegraph /)
+  expect((await rows($, 5, 40))[0]).toBe('[Context | 42%]')
 })
 
-test('one row draws only the bar row', async ($, on) => {
+test('one row draws only the first row', async ($, on) => {
   engine(on)
   await start($)
   expect(await rows($, 1)).toEqual([USAGE])
@@ -153,41 +147,38 @@ test('drawing runs no process', async ($, on) => {
   expect(calls.length).toBe(before)
 })
 
-test('a narrow terminal shows values without bars', async ($, on) => {
+test('a narrow terminal leaves the reset times out', async ($, on) => {
   engine(on)
   await start($)
-  expect((await rows($, 5, 84))[0]).toBe(USAGE)
-  expect((await rows($, 5, 83))[0]).toBe(SHORT)
-  expect(await rows($, 1, 83)).toEqual([SHORT])
+  expect((await rows($, 5, USAGE.length))[0]).toBe(USAGE)
+  expect((await rows($, 5, USAGE.length - 1))[0]).toBe(SHORT)
+  expect(await rows($, 1, 20)).toEqual([SHORT])
 })
 
-test('the bar takes the colors of the active set', async ($, on) => {
-  engine(on, { set: 'smash-bros' })
+test('there are no progress bars', async ($, on) => {
+  engine(on)
+  await start($)
+  expect((await rows($)).join('')).not.toMatch(/[━╌▶▕▏▐▌]/)
+})
+
+test('labels are bold, times italic, with no colors', async ($, on) => {
+  engine(on)
   await start($)
   const ui = await $.ui.mount(bar())
-  expect((await ui.find({ type: 'Text', text: /^━━▶$/ }))?.props.color).toBe('#0165da')
+  expect((await ui.find({ type: 'Text', text: /^Context$/ }))?.props.bold).toBe(true)
+  expect((await ui.find({ type: 'Text', text: /^codegraph$/ }))?.props.bold).toBe(true)
+  expect((await ui.find({ type: 'Text', text: /^2h 10m$/ }))?.props.italic).toBe(true)
+  for (const found of await ui.findAll({ type: 'Text' })) {
+    const { color, backgroundColor, dimColor } = (found as any).props
+    expect([color, backgroundColor, dimColor]).toEqual([undefined, undefined, undefined])
+  }
   await ui.unmount()
 })
 
-test('groups take their section color and bold values', async ($, on) => {
-  engine(on, { set: 'smash-bros' })
+test('only a figure ahead of pace is marked', async ($, on) => {
+  engine(on, { limits: [{ ...LIMITS[0], percentUsed: 90 }, { ...LIMITS[1], percentUsed: 1 }] })
   await start($)
-  const ui = await $.ui.mount(bar())
-  const label = await ui.find({ type: 'Text', text: /^ Context $/ })
-  expect([label?.props.backgroundColor, label?.props.color]).toEqual(['#0165da', '#ffffff'])
-  expect((await ui.find({ type: 'Text', text: /^ Weekly $/ }))?.props.color).toBe('#000000')
-  expect((await ui.find({ type: 'Text', text: /^42%$/ }))?.props.bold).toBe(true)
-  await ui.unmount()
-})
-
-test('a narrow row turns only a hot group', async ($, on) => {
-  engine(on, { set: 'smash-bros', limits: [{ ...LIMITS[0], percentUsed: 90 }, { ...LIMITS[1], percentUsed: 1 }] })
-  await start($)
-  const ui = await $.ui.mount(bar(5, 40))
-  const hot = await ui.find({ type: 'Text', text: /^ Usage $/ })
-  expect([hot?.props.backgroundColor, hot?.props.color]).toEqual(['#ff0000', '#000000'])
-  expect((await ui.find({ type: 'Text', text: /^ Weekly $/ }))?.props.backgroundColor).toBe('#e69903')
-  await ui.unmount()
+  expect((await rows($))[0]).toBe('[Context | 42%] [Usage | 90% ! | 2h 10m] [Weekly Usage | 1% | 3d 4h]')
 })
 
 test('the token row folds agents inside the width', async ($, on) => {
@@ -196,8 +187,8 @@ test('the token row folds agents inside the width', async ($, on) => {
   await spawn($)
   await done($, 1500, 'a1')
   await done($, 200)
-  expect((await rows($, 5, 35))[2]).toBe(tokens('Banjo 1.5k | main 200'))
-  const folded = (await rows($, 5, 34))[2]
+  expect((await rows($, 5, 32))[2]).toBe(tokens('Banjo 1.5k | main 200'))
+  const folded = (await rows($, 5, 31))[2]
   expect(folded).toBe(tokens('Banjo 1.5k | +1 more'))
-  expect(folded.length).toBe(34)
+  expect(folded.length).toBe(31)
 })

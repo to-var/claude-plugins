@@ -64,76 +64,39 @@ export function tokenLine(spenders: Spender[], columns: number): string {
   }
 }
 
-const CELLS = 6
 const WINDOWS: Record<string, number> = { five_hour: 5 * 3_600_000, seven_day: 7 * 86_400_000 }
-const LABELS: Record<string, string> = { five_hour: 'Usage', seven_day: 'Weekly' }
+const LABELS: Record<string, string> = { five_hour: 'Usage', seven_day: 'Weekly Usage' }
 
-export type Part = { text: string; tone: 'fill' | 'mark' | 'dim' }
-export type Bar = { section: 'context' | 'usage' | 'weekly'; label: string; value: string; note: string; hot: boolean; parts: Part[] }
+export type Figure = { label: string; value: string; note: string }
 
-// The head shows the share used. The mark shows how much of the window's time passed.
-export function track(percent: number | undefined, pace?: number): Part[] {
-  const cell = (share: number) => Math.min(CELLS - 1, Math.max(0, Math.floor(share * CELLS)))
-  const head = percent === undefined ? -1 : cell(percent / 100)
-  const mark = pace === undefined ? -1 : cell(pace)
-  const parts: Part[] = []
-  for (let i = 0; i < CELLS; i++) {
-    const [text, tone]: [string, Part['tone']] =
-      i === head ? ['▶', 'fill'] : i === mark ? ['│', 'mark'] : i < head ? ['━', 'fill'] : ['╌', 'dim']
-    const last = parts[parts.length - 1]
-    if (last && last.tone === tone) last.text += text
-    else parts.push({ text, tone })
-  }
-  return parts
-}
+// A figure that needs attention ends in "!".
+const shown = (percent: number | undefined, isHot: boolean) =>
+  percent === undefined ? '-' : `${Math.round(percent)}%${isHot ? ' !' : ''}`
 
-const shown = (percent: number | undefined) => (percent === undefined ? '-' : `${Math.round(percent)}%`)
-
-export function barsOf(usage: Usage, now: number): Bar[] {
+// One figure per group. A limit is marked when its use is past the share of its
+// window's time, the context at 80%.
+export function figuresOf(usage: Usage, now: number): Figure[] {
   const context = usage.percent
-  const bars: Bar[] = [
-    { section: 'context', label: 'Context', value: shown(context), note: '', hot: (context ?? 0) >= 80, parts: track(context) },
+  const figures: Figure[] = [
+    { label: 'Context', value: shown(context, (context ?? 0) >= 80), note: '' },
   ]
   for (const [kind, label] of Object.entries(LABELS)) {
     const limit = usage.limits.find(l => l.kind === kind)
     if (!limit) continue
     const left = limit.resetsAt ? Date.parse(limit.resetsAt) - now : NaN
     const pace = Number.isNaN(left) ? undefined : Math.min(1, Math.max(0, 1 - left / WINDOWS[kind]!))
-    const hot = pace !== undefined && limit.percentUsed > pace * 100
-    bars.push({
-      section: kind === 'five_hour' ? 'usage' : 'weekly',
+    figures.push({
       label,
-      value: shown(limit.percentUsed),
+      value: shown(limit.percentUsed, pace !== undefined && limit.percentUsed > pace * 100),
       note: limit.resetsAt ? until(limit.resetsAt, now) : '',
-      hot,
-      parts: track(limit.percentUsed, pace),
     })
   }
-  return bars
+  return figures
 }
 
 // The length of the row that draws every group, one space apart. A group is its
-// two edges, the label, the boxed bar and the value, each with its spaces.
-export function barsWidth(bars: Bar[]): number {
-  const widths = bars.map(b => 1 + (b.label.length + 2) + (CELLS + 2) + (b.value.length + 2) + (b.note ? b.note.length + 1 : 0) + 1)
-  return widths.reduce((sum, width) => sum + width, bars.length - 1)
-}
-
-function parsed(text: string | undefined): any {
-  try {
-    return JSON.parse(text ?? '')
-  } catch {
-    return undefined
-  }
-}
-
-// The same order tmux-skins uses: the customize master first, then the files of earlier versions.
-export function setName(master: string | undefined, state: string | undefined, settings: string | undefined): string | undefined {
-  const legacy = () =>
-    /\/tovar-themes\/([a-z0-9-]+)\//.exec(String(parsed(settings)?.spinnerTipsOverride?.tipsFile ?? ''))?.[1]
-  if (master !== undefined) {
-    const data = parsed(master)
-    return (data?.format === 1 && data.spinner?.set) || legacy()
-  }
-  return parsed(state)?.theme || legacy()
+// two brackets, and the label and the value with " | " between.
+export function figuresWidth(figures: Figure[]): number {
+  const widths = figures.map(f => f.label.length + f.value.length + 5 + (f.note ? f.note.length + 3 : 0))
+  return widths.reduce((sum, width) => sum + width, figures.length - 1)
 }

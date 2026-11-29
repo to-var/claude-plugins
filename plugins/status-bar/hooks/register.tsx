@@ -2,17 +2,11 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Graph, Spender, Usage } from '../types'
-import { barsOf, barsWidth, countFiles, countTokens, graphLine, graphOf, setName, tokenLine } from './lib'
-import { paletteOf, swatchOf } from './palettes'
-import type { Swatch } from './palettes'
-
-// The background of the box inside a group.
-const BOX = '#121212'
+import { countFiles, countTokens, figuresOf, figuresWidth, graphLine, graphOf, tokenLine } from './lib'
 
 const usage = atom({ plugin: 'status-bar', key: 'usage' } as const, null as Usage | null)
 const graph = atom({ plugin: 'status-bar', key: 'graph' } as const, null as Graph | null)
 const spenders = atom({ plugin: 'status-bar', key: 'spenders' } as const, [] as Spender[])
-const theme = atom({ plugin: 'status-bar', key: 'theme' } as const, '')
 
 const STATUS = ['codegraph', 'status', '--json']
 const FILES = ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z']
@@ -40,29 +34,6 @@ async function refreshGraph($: EngineInterface) {
   await update($, graph, () => next)
 }
 
-async function readText($: EngineInterface, path: string) {
-  try {
-    return String(await $.fs.read(path))
-  } catch {
-    return undefined
-  }
-}
-
-async function refreshTheme($: EngineInterface) {
-  const home = (await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME'))
-  const config = (await $.env.get('CLAUDE_CONFIG_DIR')) ?? `${home}/.claude`
-  const master = await readText($, `${config}/customize/settings.json`)
-  let state: string | undefined
-  try {
-    const folder = (await $.fs.list(`${config}/plugins/data`)).find(f => f.name.startsWith('tovar-core'))
-    if (folder) state = await readText($, `${config}/plugins/data/${folder.name}/state.json`)
-  } catch {
-    // No data folder: no state of an earlier version.
-  }
-  const name = setName(master, state, await readText($, `${config}/settings.json`))
-  await update($, theme, () => name ?? '')
-}
-
 async function labelOf($: EngineInterface, id: string) {
   try {
     const agent = (await $.agent.list()).find((a: { id: string }) => a.id === id)
@@ -78,7 +49,6 @@ export const register: Register = on => {
     try {
       const now = await $.session.usage()
       await update($, usage, () => ({ percent: now.context.percent, limits: now.rateLimits }))
-      await refreshTheme($)
       await refreshGraph($)
     } catch (error) {
       $.ui.log(`status-bar: ${error}`)
@@ -114,7 +84,6 @@ export const register: Register = on => {
         return [...list.filter(s => s.id !== id), entry]
       })
       if (!e.agentId) {
-        await refreshTheme($)
         await refreshGraph($)
       }
     } catch (error) {
@@ -135,60 +104,31 @@ export const register: Register = on => {
 
     const time = await $.clock.now()
     const figures = now ?? { limits: [] }
-    // The tokens group takes 14 columns around its body.
+    // The tokens group takes 11 columns around its body.
     const others = [
-      ...(codegraph ? [{ section: 'codegraph' as const, body: graphLine(codegraph) }] : []),
-      { section: 'tokens' as const, body: tokenLine(spent, columns - 14) },
+      ...(codegraph ? [{ label: 'codegraph', body: graphLine(codegraph) }] : []),
+      { label: 'tokens', body: tokenLine(spent, columns - 11) },
     ]
-    const bars = barsOf(figures, time)
-    // The bars share one row. When it does not fit, the bars are left out.
-    const isWide = barsWidth(bars) <= columns
-    const set = (await read($, theme)) || undefined
-    const colors = paletteOf(set)
+    const groups = figuresOf(figures, time)
+    // The first row leaves the reset times out when it does not fit.
+    const isWide = figuresWidth(groups) <= columns
     const { Box, Text } = $.ui.resolve(e)
-    // A group is flat pieces of its row: an edge, the label on the section
-    // color, what it holds, and the closing edge.
-    const group = (label: string, swatch: Swatch, inner: any[]) => [
-      <Text color={swatch.bg}>▐</Text>,
-      <Text backgroundColor={swatch.bg} color={swatch.text}>
-        {` ${label} `}
-      </Text>,
-      ...inner,
-      <Text color={swatch.bg}>▌</Text>,
-    ]
-    const boxed = (content: any) => (
-      <Text backgroundColor={BOX} color="#ffffff">
-        ▕{content}▏
-      </Text>
-    )
+    // A group is flat pieces of its row, in the default colors.
+    const group = (label: string, content: any[]) => ['[', <Text bold>{label}</Text>, ' | ', ...content, ']']
 
     return (
       <Box flexDirection="column">
         <Text wrap="truncate-end">
-          {bars.flatMap((bar, i) => {
-            const own = swatchOf(set, bar.section)
-            // With no bar to color, a hot group takes the color itself.
-            const swatch = !isWide && bar.hot ? { bg: colors.hot, text: '#000000' } : own
-            const used = bar.hot ? colors.hot : own.bg
-            const figure = (
-              <Text backgroundColor={swatch.bg} color={swatch.text}>
-                {isWide ? ' ' : ''}
-                <Text bold>{bar.value}</Text>
-                {bar.note ? ` ${bar.note}` : ''}{' '}
-              </Text>
-            )
-            const track = boxed(
-              bar.parts.map(part => (
-                <Text color={part.tone === 'dim' ? colors.dim : part.tone === 'mark' ? '#ffffff' : used} bold={part.tone === 'mark'}>
-                  {part.text}
-                </Text>
-              )),
-            )
-            return [i ? ' ' : '', ...group(bar.label, swatch, isWide ? [track, figure] : [figure])]
-          })}
+          {groups.flatMap((figure, i) => [
+            i ? ' ' : '',
+            ...group(figure.label, [
+              figure.value,
+              ...(isWide && figure.note ? [' | ', <Text italic>{figure.note}</Text>] : []),
+            ]),
+          ])}
         </Text>
-        {others.slice(0, maxRows - 1).map(({ section, body }) => (
-          <Text wrap="truncate-end">{group(section, swatchOf(set, section), [boxed(` ${body} `)])}</Text>
+        {others.slice(0, maxRows - 1).map(({ label, body }) => (
+          <Text wrap="truncate-end">{group(label, [body])}</Text>
         ))}
       </Box>
     )
