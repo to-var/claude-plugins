@@ -37,6 +37,11 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 ### Added
 - First release. Keep your global CLAUDE.md as snippets you enable, disable and reorder through a skill. Installs customize too.
 
+## sidekick-summary 0.1.0 (2026-11-29)
+
+### Added
+- A `sitcoms` bar with 24 sitcom characters, 8 for each state.
+
 ## sidekick-summary 0.0.1 (2026-11-29)
 
 ### Added
