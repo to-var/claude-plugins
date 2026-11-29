@@ -13,7 +13,7 @@ Then restart Claude Code.
 
 ## How it works
 
-Two lines show above the prompt. The character changes when Claude is idle, working or after a failed tool call. After each turn a short narration appears. It costs one small Haiku call per turn.
+Two lines show above the prompt, in a box. The character changes when Claude is idle, working or after a failed tool call. After each turn a short narration appears. It costs one small Haiku call per turn.
 
 ## Commands and settings
 

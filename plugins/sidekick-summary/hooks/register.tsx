@@ -313,7 +313,7 @@ export const register: Register = (on, options) => {
     const look = await lookOf($, who, now.mood)
     const { Box, Text } = $.ui.resolve(e)
     return (
-      <Box flexDirection="column">
+      <Box flexDirection="column" borderStyle="round" paddingX={1} alignSelf="flex-start">
         <Text color={look.color} bold>
           {look.emoji} {who.name} {now.narration === null ? `is ${thinking(who, now.thought)}` : 'says:'}
         </Text>

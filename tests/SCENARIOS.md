@@ -155,6 +155,7 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 | Bar setting `off` | Nothing drawn, no model call, `/sidekick-summary:narrate` says how to turn a bar on | bar.test.tsx > off draws nothing and never calls the model |
 | Bar setting with an unknown value | Read as the default bar, never "undefined" | bar.test.tsx > an unknown Bar value no-such-bar reads as the default bar; an unknown Bar value toString reads as the default bar; flight.test.ts > only a bar the list really holds is on |
 | Session starts | `/sidekick-summary:narrate` registered, a random idle character on screen | bar.test.tsx > (per bar) a session start registers /sidekick-summary:narrate (added); a new session starts on a random character |
+| Looks above the prompt | The character sits in its own box | bar.test.tsx > the character sits in its own box |
 | Prompt sent | Working character and "N tool calls so far" | bar.test.tsx > (per bar) a working character shows while a turn runs |
 | Tool call fails | Burning character with the failure count | bar.test.tsx > (per bar) a failed tool call brings on a burning character |
 | Tool call denied | Counted as a call ("1 tool calls"), not a failure | bar.test.tsx > (per bar) a denied tool call counts as a call, not a failure (added) |

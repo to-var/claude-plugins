@@ -844,3 +844,13 @@ for (const bar of Object.keys(BARS)) {
     expect(ran.text).toMatch(new RegExp(`${CALM}: A fine session\\.$`))
   })
 }
+
+test('the character sits in its own box', async $ => {
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount(band(surface))
+    const boxes = await ui.findAll({ type: 'Box' })
+    expect(boxes.filter((b: any) => b.props.borderStyle === 'round').length).toBe(1)
+    await ui.unmount()
+  }
+})
+
