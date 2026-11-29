@@ -40,10 +40,10 @@ First release.
 - The skin follows the active tovar theme, including themes applied by the older `tovar-themes-*` plugins.
 - `/tovar-shell:tmux` to apply, restyle, list, turn off and make skins. An existing `~/.tmux.conf` is saved first and `off` restores it.
 
-## tovar-bars 2.0.0 (2026-11-28)
+## sidekick-summary 2.0.0 (2026-11-28)
 
 ### Changed
-- Renamed from `tovar-mods`. The recap command is now `/tovar-bars:narrate`. Install it once with `claude plugin install tovar-bars@tovar`.
+- Renamed from `tovar-mods`. The recap command is now `/sidekick-summary:narrate`. Install it once with `claude plugin install sidekick-summary@tovar`.
 
 ## tovar-mods 1.0.0 (2026-10-17)
 

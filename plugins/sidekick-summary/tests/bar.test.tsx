@@ -9,7 +9,7 @@ const SURFACES = ['terminal', 'desktop'] as const
 const esc = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 const band = (surface: (typeof SURFACES)[number]) => ({
-  plugin: 'tovar-bars',
+  plugin: 'sidekick-summary',
   surface,
   component: 'AbovePrompt' as const,
   props: {
@@ -194,7 +194,7 @@ for (const bar of Object.keys(BARS)) {
     }
   })
 
-  test(`${bar}: /tovar-bars:narrate recaps the whole session in the character voice`, { options: { bar } }, async ($, on) => {
+  test(`${bar}: /sidekick-summary:narrate recaps the whole session in the character voice`, { options: { bar } }, async ($, on) => {
     const asked: string[] = []
     on('session.messages', () => ({
       value: [
@@ -212,7 +212,7 @@ for (const bar of Object.keys(BARS)) {
     expect(asked[0]).toContain('User: fix the login bug')
   })
 
-  test(`${bar}: /tovar-bars:narrate with an empty session has nothing to say`, { options: { bar } }, async ($, on) => {
+  test(`${bar}: /sidekick-summary:narrate with an empty session has nothing to say`, { options: { bar } }, async ($, on) => {
     let calls = 0
     on('session.messages', () => ({ value: [] }) as never)
     on('model.complete', () => {
@@ -618,7 +618,7 @@ for (const bar of Object.keys(BARS)) {
     }
   })
 
-  test(`${bar}: a session start registers /tovar-bars:narrate`, { options: { bar } }, async ($, on) => {
+  test(`${bar}: a session start registers /sidekick-summary:narrate`, { options: { bar } }, async ($, on) => {
     const names: string[] = []
     on('session.start', ($, e) => ({ cwd: e.cwd }))
     on('command.register', ($, e) => {
@@ -716,7 +716,7 @@ for (const bar of Object.keys(BARS)) {
     },
   ]
   const dialog = (surface: (typeof SURFACES)[number], questions: unknown[] = QUESTIONS) => ({
-    plugin: 'tovar-bars',
+    plugin: 'sidekick-summary',
     surface,
     component: 'AskUserQuestion' as const,
     props: { tool: 'AskUserQuestion', questions } as never,
@@ -814,7 +814,7 @@ for (const bar of Object.keys(BARS)) {
     await leftAlone($, 'terminal')
   })
 
-  test(`${bar}: /tovar-bars:narrate says so when the model gives no answer`, { options: { bar } }, async ($, on) => {
+  test(`${bar}: /sidekick-summary:narrate says so when the model gives no answer`, { options: { bar } }, async ($, on) => {
     on('session.messages', () => ({ value: [{ role: 'user', text: 'fix the login bug', toolUses: [] }] }) as never)
     on('model.complete', () => ({ value: { isAnswered: false, reason: 'aborted', usage: USAGE } }) as never)
     const ran = await $.command.run({ command: 'narrate', args: '' } as never)
@@ -822,14 +822,14 @@ for (const bar of Object.keys(BARS)) {
     expect(ran.text).not.toMatch(/undefined|null/)
   })
 
-  test(`${bar}: /tovar-bars:narrate says so when the model call fails outright`, { options: { bar } }, async ($, on) => {
+  test(`${bar}: /sidekick-summary:narrate says so when the model call fails outright`, { options: { bar } }, async ($, on) => {
     on('session.messages', () => ({ value: [{ role: 'user', text: 'fix the login bug', toolUses: [] }] }) as never)
     on('model.complete', () => ({ deny: 'no network in this test' }))
     const ran = await $.command.run({ command: 'narrate', args: '' } as never)
     expect(ran.text).toMatch(new RegExp(`${CALM} lost their voice\\. Try again\\.$`))
   })
 
-  test(`${bar}: /tovar-bars:narrate gives a silent character sounds, then thoughts`, { options: { bar } }, async ($, on) => {
+  test(`${bar}: /sidekick-summary:narrate gives a silent character sounds, then thoughts`, { options: { bar } }, async ($, on) => {
     on('fs.read', () => ({ value: '# Someone\n\n- **Emoji:** 🗡️\n- **Color:** #2e9e44\n- **Speaks:** NO. Sounds only.' }) as never)
     on('session.messages', () => ({ value: [{ role: 'user', text: 'fix the login bug', toolUses: [] }] }) as never)
     on('model.complete', () => ({ value: { isAnswered: true, text: 'Hup! Hyaah!\nThe bug is gone.\nAll green.', usage: USAGE } }) as never)
@@ -837,7 +837,7 @@ for (const bar of Object.keys(BARS)) {
     expect(ran.text).toMatch(new RegExp(`^🗡️ ${CALM}: “Hup! Hyaah!”\\nThe bug is gone\\. All green\\.$`))
   })
 
-  test(`${bar}: /tovar-bars:narrate still recaps when Narrate is off`, { options: { bar, narrate: false } }, async ($, on) => {
+  test(`${bar}: /sidekick-summary:narrate still recaps when Narrate is off`, { options: { bar, narrate: false } }, async ($, on) => {
     on('session.messages', () => ({ value: [{ role: 'user', text: 'fix the login bug', toolUses: [] }] }) as never)
     on('model.complete', () => ({ value: { isAnswered: true, text: 'A fine session.', usage: USAGE } }) as never)
     const ran = await $.command.run({ command: 'narrate', args: '' } as never)

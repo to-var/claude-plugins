@@ -1,4 +1,5 @@
-"""Repo-wide rules: no long dashes, no leftover old names, every name starts with tovar- (except UNPREFIXED plugins)."""
+"""Repo-wide rules: no long dashes, no leftover old names, plugin names start with tovar- (except
+UNPREFIXED plugins) and project skill names do not."""
 import json
 import re
 import subprocess
@@ -12,7 +13,7 @@ LEGACY = re.compile(
     rf"(?i)(?<![a-z]){OLD}(?![a-z])|{OLD}(error|case|_helpers|_examples)|{OLD}\.py|/{OLD}:"
 )
 PREFIX = "tovar-"
-UNPREFIXED = {"architect-mode"}  # plugins that keep their own name on purpose
+UNPREFIXED = {"architect-mode", "sidekick-summary"}  # plugins that keep their own name on purpose
 
 
 def checked(path):
@@ -73,11 +74,11 @@ class NamesTest(unittest.TestCase):
             if name not in UNPREFIXED:
                 self.assertTrue(name.startswith(PREFIX), f"{manifest}: {name}")
 
-    def test_project_skills_start_with_prefix(self):
+    def test_project_skills_do_not_start_with_prefix(self):
         for skill in sorted(p for p in (REPO / ".claude" / "skills").iterdir() if p.is_dir()):
-            self.assertTrue(skill.name.startswith(PREFIX), skill.name)
+            self.assertFalse(skill.name.startswith(PREFIX), skill.name)
             match = re.search(r"(?m)^name:\s*(\S+)", (skill / "SKILL.md").read_text(encoding="utf-8"))
-            self.assertTrue(match and match.group(1).startswith(PREFIX), f"{skill.name}: frontmatter")
+            self.assertTrue(match and not match.group(1).startswith(PREFIX), f"{skill.name}: frontmatter")
 
 
 if __name__ == "__main__":

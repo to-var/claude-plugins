@@ -1,13 +1,13 @@
 ---
-name: tovar-new-bar
-description: Use when the user asks for a new bar in tovar-bars or a new mod in this marketplace, for example "make a Zelda bar", "a Star Wars bar like smash-bros" or "a mod that shows a clock above the prompt". Adds a new bar to tovar-bars from tools/bar-template, or lists another tovar- plugin in the marketplace.
+name: new-bar
+description: Use when the user asks for a new bar in sidekick-summary or a new mod in this marketplace, for example "make a Zelda bar", "a Star Wars bar like smash-bros" or "a mod that shows a clock above the prompt". Adds a new bar to sidekick-summary from tools/bar-template, or lists another plugin in the marketplace.
 ---
 
 # New bar
 
-The `tovar-bars` plugin holds the engine and every character bar. A bar is
-only data: `plugins/tovar-bars/bars/<bar>/roster.ts` plus one profile per character in
-`plugins/tovar-bars/bars/<bar>/characters/`. The user picks the active bar with the
+The `sidekick-summary` plugin holds the engine and every character bar. A bar is
+only data: `plugins/sidekick-summary/bars/<bar>/roster.ts` plus one profile per character in
+`plugins/sidekick-summary/bars/<bar>/characters/`. The user picks the active bar with the
 Bar setting in `/config`. Any other kind of mod is its own plugin folder under
 `plugins/`, listed in `.claude-plugin/marketplace.json`.
 
@@ -17,12 +17,12 @@ own answer. Skip a question the request already answers.
 
 ## 1. Which kind of change
 
-If the user also wants a tovar theme on the same subject, use the `tovar-new-pack`
+If the user also wants a tovar theme on the same subject, use the `new-pack`
 skill instead: it builds both and keeps them from repeating each other.
 
-- **Character bar** (like smash-bros), added to `tovar-bars`: two lines above the prompt. A character
+- **Character bar** (like smash-bros), added to `sidekick-summary`: two lines above the prompt. A character
   per state, a thinking action until their narration arrives, then 2 to 3
-  sentences in their own voice and color after each turn, and `/tovar-bars:narrate` for
+  sentences in their own voice and color after each turn, and `/sidekick-summary:narrate` for
   a whole-session recap. Characters rotate in shuffled rounds per state: each
   shows once before any repeats, and never twice in a row. Silent characters
   make their sounds, then think the summary on the next line. Use the template:
@@ -30,12 +30,12 @@ skill instead: it builds both and keeps them from repeating each other.
 - **Anything else** (a side panel, a status line entry, a tool-call guard, a
   slash command): load the `plugin-authoring` skill and follow it, but write
   the mod as a new plugin folder under `plugins/` here, not into its default
-  folder. Its name must start with `tovar-` (`tovar-clock`). Give
+  folder. Its name must not start with `tovar-` (`clock`). Give
   `plugin.json` an `"author": {"name": "Jose Tovar"}` so the checker shows no
   warning. Then list it:
 
   ```
-  python3 tools/tovar-bars.py register <name> "<one-line description>"
+  python3 tools/bars.py register <name> "<one-line description>"
   ```
 
   and go to section 4, plugin branch.
@@ -60,19 +60,19 @@ skill instead: it builds both and keeps them from repeating each other.
 ## 3. Character bar: build it
 
 1. **Scaffold** (it copies `tools/bar-template` into
-   `plugins/tovar-bars/bars/<short-name>/` and adds the bar to the Bar setting):
+   `plugins/sidekick-summary/bars/<short-name>/` and adds the bar to the Bar setting):
 
    ```
-   python3 tools/tovar-bars.py new <short-name>
+   python3 tools/bars.py new <short-name>
    ```
 
-2. **Roster** in `plugins/tovar-bars/bars/<short-name>/roster.ts`: replace the examples and
-   delete the `TODO(tovar-new-bar)` line. Give each character `thinks`: 2 things they
+2. **Roster** in `plugins/sidekick-summary/bars/<short-name>/roster.ts`: replace the examples and
+   delete the `TODO(new-bar)` line. Give each character `thinks`: 2 things they
    would do while waiting, 30 characters or fewer ("brooding on a cliff").
    These must not repeat the active tovar theme's spinner verbs.
 
 3. **Profiles.** Delete the three example files in
-   `plugins/tovar-bars/bars/<short-name>/characters/`. Write one
+   `plugins/sidekick-summary/bars/<short-name>/characters/`. Write one
    file per character, named after the name in lowercase with every run of
    other characters turned into one hyphen (`King K. Rool` →
    `king-k-rool.md`). Keep the template's layout:
@@ -90,11 +90,11 @@ skill instead: it builds both and keeps them from repeating each other.
 4. **Check** until it prints OK:
 
    ```
-   python3 tools/tovar-bars.py check <short-name>
+   python3 tools/bars.py check <short-name>
    ```
 
    It checks the roster against the profiles and that the bar is listed, then
-   runs the plugin checker and the tests of `tovar-bars`.
+   runs the plugin checker and the tests of `sidekick-summary`.
 
 ## 4. Finish
 
@@ -103,7 +103,7 @@ skill instead: it builds both and keeps them from repeating each other.
 2. Tell the user how to turn it on.
    - **Bar branch:** no install of its own. Open `/config`, pick the bar with
      the Bar setting, then run `/reload-plugins`. Only one bar is active at a
-     time, so say which bar was on before. If they installed `tovar-bars`
+     time, so say which bar was on before. If they installed `sidekick-summary`
      earlier, run `claude plugin marketplace update tovar` first.
    - **Plugin branch** (the "anything else" path):
 
@@ -115,5 +115,5 @@ skill instead: it builds both and keeps them from repeating each other.
      then `/reload-plugins`. Stop here: the next step is only for bars.
 3. Bar branch only: offer a matching tovar theme on the same subject. If the user says yes,
    build it with the `tovar-core:themes` skill, then run
-   `python3 tools/tovar-bars.py overlap <short-name> <theme>` and fix what it prints
+   `python3 tools/bars.py overlap <short-name> <theme>` and fix what it prints
    until it says OK.

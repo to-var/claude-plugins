@@ -1,4 +1,4 @@
-<!-- TODO(tovar-new-bar): replace this example profile. -->
+<!-- TODO(new-bar): replace this example profile. -->
 # Idle Example
 
 - **Emoji:** 🙂

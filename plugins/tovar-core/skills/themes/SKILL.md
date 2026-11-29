@@ -68,7 +68,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" 
 
 If it prints problems, fix the draft and run it again until it saves. Then offer to apply it (see Apply).
 
-If the `tovar-new-bar` skill is available (Claude Code is open in the tovar repo), also offer a matching character bar on the same subject. A bar shows characters above the prompt, so the new theme's spinner verbs must not name those characters. The `tovar-new-pack` skill builds both together and checks that they do not repeat each other.
+If the `new-bar` skill is available (Claude Code is open in the tovar repo), also offer a matching character bar on the same subject. A bar shows characters above the prompt, so the new theme's spinner verbs must not name those characters. The `new-pack` skill builds both together and checks that they do not repeat each other.
 
 ## Change a theme
 

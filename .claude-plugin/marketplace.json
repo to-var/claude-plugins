@@ -5,7 +5,7 @@
   },
   "description": "tovar: Claude Code themes, output styles, CLAUDE.md snippets, character bars, shell tools and architect mode.",
   "renames": {
-    "tovar-mods": "tovar-bars"
+    "tovar-mods": "sidekick-summary"
   },
   "plugins": [
     {
@@ -14,8 +14,8 @@
       "description": "Personalize Claude Code with themes, output styles and global CLAUDE.md snippets, all managed through skills. Ships examples, your own items live in the plugin data folder."
     },
     {
-      "name": "tovar-bars",
-      "source": "./plugins/tovar-bars",
+      "name": "sidekick-summary",
+      "source": "./plugins/sidekick-summary",
       "description": "Character bars above the prompt: a character for what Claude is doing, then a narration of each turn in their own voice and color."
     },
     {

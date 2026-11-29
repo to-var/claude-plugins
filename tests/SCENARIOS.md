@@ -10,14 +10,14 @@ How to run everything:
 ```
 python3 -m unittest discover -s tests
 claude plugin test plugins/tovar-core
-claude plugin test plugins/tovar-bars
+claude plugin test plugins/sidekick-summary
 claude plugin test plugins/architect-mode
 claude plugin validate .
-python3 tools/tovar-bars.py check
+python3 tools/bars.py check
 ```
 
 Python test names are `file > Class.test_name`. Plugin test names are
-`file > test title`; in `plugins/tovar-bars/tests/bar.test.tsx` every per-bar title
+`file > test title`; in `plugins/sidekick-summary/tests/bar.test.tsx` every per-bar title
 runs once for each bar (`legendary-birds: ...`, `smash-bros: ...`), and every
 drawing test mounts on both the `terminal` and `desktop` surfaces.
 
@@ -121,14 +121,14 @@ drawing test mounts on both the `terminal` and `desktop` surfaces.
 | Spawns a sub-agent with no names or no theme | The description is left alone | hooks.test.ts > with no names, the description is left alone; hooks.test.ts > with no active theme, the description is left alone |
 | Engine answer is broken | Treated as no theme | theme-data.test.ts |
 
-## tovar-bars
+## sidekick-summary
 
 | User does | Must happen | Tests |
 |---|---|---|
 | Bar setting `legendary-birds` or `smash-bros` | That bar's characters show, looks read from its own profile files | bar.test.tsx > (per bar) an idle character thinks before the first prompt; the look comes from the bar's own profile files |
-| Bar setting `off` | Nothing drawn, no model call, `/tovar-bars:narrate` says how to turn a bar on | bar.test.tsx > off draws nothing and never calls the model |
+| Bar setting `off` | Nothing drawn, no model call, `/sidekick-summary:narrate` says how to turn a bar on | bar.test.tsx > off draws nothing and never calls the model |
 | Bar setting with an unknown value | Read as the default bar, never "undefined" | bar.test.tsx > an unknown Bar value no-such-bar reads as the default bar; an unknown Bar value toString reads as the default bar; flight.test.ts > only a bar the list really holds is on |
-| Session starts | `/tovar-bars:narrate` registered, a random idle character on screen | bar.test.tsx > (per bar) a session start registers /tovar-bars:narrate (added); a new session starts on a random character |
+| Session starts | `/sidekick-summary:narrate` registered, a random idle character on screen | bar.test.tsx > (per bar) a session start registers /sidekick-summary:narrate (added); a new session starts on a random character |
 | Prompt sent | Working character and "N tool calls so far" | bar.test.tsx > (per bar) a working character shows while a turn runs |
 | Tool call fails | Burning character with the failure count | bar.test.tsx > (per bar) a failed tool call brings on a burning character |
 | Tool call denied | Counted as a call ("1 tool calls"), not a failure | bar.test.tsx > (per bar) a denied tool call counts as a call, not a failure (added) |
@@ -139,29 +139,29 @@ drawing test mounts on both the `terminal` and `desktop` surfaces.
 | Profile file missing | Default emoji and the mood's color, prompt still sent | bar.test.tsx > (per bar) a missing profile file falls back to the default emoji and mood color (added); narration.test.ts > a profile without emoji or color uses the defaults (added) |
 | Model sends very long text | Clipped with an ellipsis | bar.test.tsx > (per bar) a very long narration is clipped (added); narration.test.ts > tidy clips long text to the limit with an ellipsis (added) |
 | Model sends markdown or wrapping quotes | Line-start marks, paired emphasis, paired code ticks and wrapping quotes tidied away; lone stars, ticks and underscores (2*3=6, footnote*, __init__, snake_case) kept | bar.test.tsx > (per bar) markdown and wrapping quotes from the model are tidied away (added, was a bug); narration.test.ts > tidy drops markdown and wrapping quotes but keeps snake_case words; tidy keeps lone stars, ticks and underscores, which are facts; tidy drops paired emphasis and a list mark around sounds (added) |
-| `/tovar-bars:narrate` | Recap in the character voice; empty session has nothing to say; silent character gets sounds then thoughts; model failure says the voice was lost; works with Narrate off | bar.test.tsx > (per bar) /tovar-bars:narrate recaps the whole session in the character voice; /tovar-bars:narrate with an empty session has nothing to say; /tovar-bars:narrate gives a silent character sounds, then thoughts; /tovar-bars:narrate says so when the model gives no answer; /tovar-bars:narrate says so when the model call fails outright (was a bug); /tovar-bars:narrate still recaps when Narrate is off (added) |
+| `/sidekick-summary:narrate` | Recap in the character voice; empty session has nothing to say; silent character gets sounds then thoughts; model failure says the voice was lost; works with Narrate off | bar.test.tsx > (per bar) /sidekick-summary:narrate recaps the whole session in the character voice; /sidekick-summary:narrate with an empty session has nothing to say; /sidekick-summary:narrate gives a silent character sounds, then thoughts; /sidekick-summary:narrate says so when the model gives no answer; /sidekick-summary:narrate says so when the model call fails outright (was a bug); /sidekick-summary:narrate still recaps when Narrate is off (added) |
 | Helper agent finishes | Nothing changes on the bar | bar.test.tsx > (per bar) a helper agent finishing changes nothing on the bar |
 | Next prompt before a narration lands | Late narration dropped | bar.test.tsx > (per bar) a late narration never lands under a newer character |
 | Survey shows above the prompt | Bar steps aside | bar.test.tsx > (per bar) the bar steps aside while a survey shows (added) |
 | Old or other-bar saved state | Filled in, never "undefined", never leaks | bar.test.tsx > (per bar) state saved by an older version never shows "undefined"; state saved by another bar never leaks in; switching bars mid-session opens on a random character of the new bar; flight.test.ts > state from another bar starts fresh; state with missing fields fills in, never undefined; narration.test.ts > the caption never shows undefined for any mood (added) |
 | Many state changes | Shuffled rounds, never the same character twice in a row | bar.test.tsx > (per bar) each state change shows the next character of a shuffled round; flight.test.ts > a round shows every character once, never twice in a row; indexes past the end of a shorter roster are dropped |
 | Profile file names | Built from the character name as the script expects | narration.test.ts > slug matches the profile file names (added) |
-| `/tovar-bars:narrate` on a long session | Newest text kept, tools named | narration.test.ts > the transcript keeps the newest text and names the tools (added) |
+| `/sidekick-summary:narrate` on a long session | Newest text kept, tools named | narration.test.ts > the transcript keeps the newest text and names the tools (added) |
 | Changes Bar in `/config` then `/reload-plugins` | New bar shows | Not testable here: the test kit sets options per test and cannot reload a plugin mid-test. Covered per bar by the option tests; hand check in SMOKE_TESTS.md |
 | Real Haiku narration quality | Voice fits the profile | Not testable here: needs a live model. Hand check in SMOKE_TESTS.md |
 
-## tools/tovar-bars.py
+## tools/bars.py
 
 | User does | Must happen | Tests |
 |---|---|---|
-| `new <bar> [display]` | Template copied, bar listed in the bar list file and the Bar setting, marketplace untouched, manifest style kept, safe identifiers | test_tovar_bars > NewBarTest (all seven tests) |
-| `new` with `off`, a bad or a taken name | Refused | test_tovar_bars > NewBarTest.test_new_refuses_off_a_bad_name_or_an_existing_bar |
-| `check [bars]` | Template leftovers, missing or stray profiles, missing Color, Emoji or Speaks, empty moods, repeated characters, TODO lines and unlisted bars flagged; no names checks every bar; unknown bar fails | test_tovar_bars > CheckBarTest (all nine tests); CheckMoreTest.test_check_flags_a_character_in_two_moods, CheckMoreTest.test_check_flags_a_profile_still_holding_the_todo_line (added) |
-| `check` with no bars, or without `claude` on the path | Says so and fails | test_tovar_bars > ScriptUsageTest.test_check_with_no_bars_says_so, CheckMoreTest.test_check_without_claude_on_the_path_says_the_plugin_checks_did_not_run (added) |
-| `check` runs the plugin checker and tests | Their failures fail the check | Covered by running `python3 tools/tovar-bars.py check` on the real repo (see the commands at the top) |
-| `register <plugin> <description>` | Listed once; name without `tovar-` and folder without a manifest refused | test_tovar_bars > RegisterPluginTest (all three tests) |
-| `overlap <bar> <theme>` | Verbs equal to a thinking action (own or generic) or naming a character flagged; unknown bar or theme fails; quoted brackets parsed | test_tovar_bars > OverlapTest (all six tests), RosterParsingTest.test_a_bracket_inside_a_quoted_thinking_action_does_not_cut_the_list |
-| No command, unknown command, wrong arguments | Usage printed, non-zero exit | test_tovar_bars > ScriptUsageTest.test_no_command_or_an_unknown_one_prints_the_usage, ScriptUsageTest.test_each_command_explains_wrong_arguments (added) |
+| `new <bar> [display]` | Template copied, bar listed in the bar list file and the Bar setting, marketplace untouched, manifest style kept, safe identifiers | test_bars > NewBarTest (all seven tests) |
+| `new` with `off`, a bad or a taken name | Refused | test_bars > NewBarTest.test_new_refuses_off_a_bad_name_or_an_existing_bar |
+| `check [bars]` | Template leftovers, missing or stray profiles, missing Color, Emoji or Speaks, empty moods, repeated characters, TODO lines and unlisted bars flagged; no names checks every bar; unknown bar fails | test_bars > CheckBarTest (all nine tests); CheckMoreTest.test_check_flags_a_character_in_two_moods, CheckMoreTest.test_check_flags_a_profile_still_holding_the_todo_line (added) |
+| `check` with no bars, or without `claude` on the path | Says so and fails | test_bars > ScriptUsageTest.test_check_with_no_bars_says_so, CheckMoreTest.test_check_without_claude_on_the_path_says_the_plugin_checks_did_not_run (added) |
+| `check` runs the plugin checker and tests | Their failures fail the check | Covered by running `python3 tools/bars.py check` on the real repo (see the commands at the top) |
+| `register <plugin> <description>` | Listed once; name starting with `tovar-` and folder without a manifest refused | test_bars > RegisterPluginTest (all three tests) |
+| `overlap <bar> <theme>` | Verbs equal to a thinking action (own or generic) or naming a character flagged; unknown bar or theme fails; quoted brackets parsed | test_bars > OverlapTest (all six tests), RosterParsingTest.test_a_bracket_inside_a_quoted_thinking_action_does_not_cut_the_list |
+| No command, unknown command, wrong arguments | Usage printed, non-zero exit | test_bars > ScriptUsageTest.test_no_command_or_an_unknown_one_prints_the_usage, ScriptUsageTest.test_each_command_explains_wrong_arguments (added) |
 
 ## Repo rules
 
@@ -169,5 +169,5 @@ drawing test mounts on both the `terminal` and `desktop` surfaces.
 |---|---|
 | No em or en dashes in any tracked file | test_names > NamesTest.test_no_long_dashes; test_tovar_skills > SkillsTest.test_no_em_or_en_dashes |
 | No leftover old plugin name in text or paths | test_names > NamesTest.test_no_old_name_in_text, NamesTest.test_no_old_name_in_paths |
-| Every plugin (except `architect-mode`) and project skill starts with `tovar-` | test_names > NamesTest.test_plugins_start_with_prefix, NamesTest.test_project_skills_start_with_prefix |
+| Every plugin (except `architect-mode` and `sidekick-summary`) starts with `tovar-`; project skills do not | test_names > NamesTest.test_plugins_start_with_prefix, NamesTest.test_project_skills_do_not_start_with_prefix |
 | Manifests and marketplace valid | `claude plugin validate .` |
