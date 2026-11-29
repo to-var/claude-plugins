@@ -3,7 +3,7 @@
   "owner": {
     "name": "Jose Tovar"
   },
-  "description": "Claude Code spinner wording, output styles, CLAUDE.md snippets, character bars, tmux skins and architect mode.",
+  "description": "Claude Code spinner wording, output styles, CLAUDE.md snippets, character bars, tmux skins, a status bar and architect mode.",
   "renames": {
     "tovar-mods": "sidekick-summary",
     "tovar-core": "customize",
@@ -34,6 +34,11 @@
       "name": "tmux-skins",
       "source": "./plugins/tmux-skins",
       "description": "Skins for tmux: a clean config and a game-style menu whose colors and look can follow your active set."
+    },
+    {
+      "name": "status-bar",
+      "source": "./plugins/status-bar",
+      "description": "A status line with context and usage limits, codegraph state and exact token use per agent."
     },
     {
       "name": "architect-mode",

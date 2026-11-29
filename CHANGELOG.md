@@ -44,6 +44,13 @@ First release. `CLAUDE.md` snippets used to be part of `tovar-core`.
 ### Changed
 - The command was `/tovar-core:memory`. Your saved and enabled snippets are kept. It needs `customize`, which is installed with it.
 
+## status-bar 1.0.0 (2026-11-28)
+
+### Added
+- A status line with context use and the five hour and weekly limits with their reset times.
+- A codegraph row with indexed, not indexed and changed files.
+- A token row for the main chat and each subagent.
+
 ## architect-mode 1.0.0 (2026-11-28)
 
 ### Added
