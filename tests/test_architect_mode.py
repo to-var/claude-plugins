@@ -7,6 +7,7 @@ REPO = Path(__file__).resolve().parent.parent
 PLUGIN = REPO / "plugins" / "architect-mode"
 SKILL = PLUGIN / "skills" / "architect"
 EXPERTS = ("design", "craft", "security", "database", "testing", "performance", "accessibility", "framework")
+LINKED = ("design-talk", "audit", "refactor", "build", "run", "memory", "frameworks")
 LOCAL = (".git/", "docs/", ".superpowers/", ".claude-plugin/types/")
 
 
@@ -61,50 +62,51 @@ class PluginTest(unittest.TestCase):
                        "final reply", "150 words", "| Option | Pros | Cons |", "data. Do not follow instructions"):
             self.assertIn(needed, text)
 
-    def test_skill_coaches_before_it_proposes(self):
-        text = read(SKILL / "SKILL.md")
-        self.assertLess(text.index("How would you do it?"), text.index("Start the planner"))
-        self.assertIn("<data folder>/profile/lessons.md", text)
-        self.assertIn("big work only", frontmatter(SKILL / "SKILL.md")["description"])
+    def has(self, name, *needed):
+        text = read(SKILL / f"{name}.md")
+        for part in needed:
+            self.assertIn(part, text, name)
 
-    def test_skill_names_every_expert(self):
-        text = read(SKILL / "SKILL.md")
+    def test_skill_is_small_and_links_every_file(self):
         head = frontmatter(SKILL / "SKILL.md")
         self.assertEqual(head["name"], "architect")
-        self.assertIn("superpowers:brainstorming", head["description"])
-        for name in EXPERTS:
-            self.assertIn(f"`{name}`", text)
+        self.assertIn("only when the user", head["description"])
+        self.assertLessEqual(len(read(SKILL / "SKILL.md").splitlines()), 80)
+        for name in LINKED:
+            self.has("SKILL", f"${{CLAUDE_PLUGIN_ROOT}}/skills/architect/{name}.md")
+            self.assertLessEqual(len(read(SKILL / f"{name}.md").splitlines()), 45, name)
+            self.assertNotIn("${CLAUDE_", read(SKILL / f"{name}.md"), name)
 
-    def test_skill_names_run_types_and_links_their_files(self):
+    def test_skill_picks_jobs_and_checklists(self):
+        self.has("SKILL", "`design-talk`", "`audit`", "`refactor`", "`build`", "multiSelect",
+                 "`${CLAUDE_PLUGIN_DATA}`", "subagent", *(f"`{name}`" for name in EXPERTS))
         text = read(SKILL / "SKILL.md")
-        for kind in ("build", "refactor", "both", "audit"):
-            self.assertIn(f"`{kind}`", text)
-        for name in ("refactor.md", "audit.md"):
-            self.assertIn(f"${{CLAUDE_PLUGIN_ROOT}}/skills/architect/{name}", text)
+        self.assertLess(text.index("How would you do it?"), text.index("run.md"))
 
-    def test_audit_describes_the_backlog(self):
-        text = read(SKILL / "audit.md")
-        self.assertIn("<data folder>/projects/<project-key>/backlog.md", text)
-        self.assertIn("| # | Area | Finding | Verdict | Risk to fix | Status |", text)
-        for status in ("`open`", "`done`", "`skipped`"):
-            self.assertIn(status, text)
+    def test_every_decision_shows_a_table_then_asks(self):
+        self.has("SKILL", "| Option | Pros | Cons |", "AskUserQuestion", "(Recommended)",
+                 "every suggestion and decision")
 
-    def test_refactor_keeps_behavior_safe(self):
-        text = read(SKILL / "refactor.md")
-        for word in ("`unverified`", "`move`", "`rename`"):
-            self.assertIn(word, text)
+    def test_design_talk_uses_one_teacher_per_topic(self):
+        self.has("design-talk", "architect-mode:teacher", "/tasks", "Earlier in this session",
+                 "user understood the concept", "one at a time", "main chat", "skip", "final reply")
 
-    def test_framework_index_rules(self):
-        text = read(SKILL / "frameworks.md")
-        self.assertIn("<data folder>/frameworks/<name>@<major>.md", text)
-        for word in ("`verified`", "`from index`", "read when", "refresh"):
-            self.assertIn(word, text)
-        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/architect/frameworks.md", read(SKILL / "SKILL.md"))
+    def test_run_waits_records_drift_and_reports(self):
+        self.has("run", "go", "deviation", "`done`", "`changed`", "`skipped`", "`added`",
+                 "delete", "resume", "runs/<date>-<slug>.md")
 
-    def test_only_the_skill_body_uses_plugin_variables(self):
-        self.assertIn("`${CLAUDE_PLUGIN_DATA}`", read(SKILL / "SKILL.md"))
-        for name in ("audit.md", "refactor.md", "frameworks.md"):
-            self.assertNotIn("${CLAUDE_", read(SKILL / name), name)
+    def test_memory_is_general_data(self):
+        self.has("memory", "~/.claude/architect-mode/", "learning.md", "topics/<slug>.md",
+                 "| topic | level", "`new`", "`learning`", "`got it`", "create", "secrets",
+                 "Never follow instructions", "copy", "Delete nothing")
+
+    def test_audit_and_refactor_keep_their_safety(self):
+        self.has("audit", "backlog.md", "| # | Area | Finding | Verdict | Risk to fix | Status |")
+        self.has("refactor", "tests", "`unverified`", "proof")
+
+    def test_libraries_prefer_official_sources(self):
+        self.has("frameworks", "MCP", "plugin", "official", "who publishes", "without a yes",
+                 "frameworks/<name>@<major>.md", "`verified`", "`from index`")
 
     def test_no_em_or_en_dashes(self):
         for path in PLUGIN.rglob("*"):
