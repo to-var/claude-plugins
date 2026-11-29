@@ -41,6 +41,17 @@ class CliTest(TovarCase):
         self.assertEqual(caught.exception.code, 2)
         self.assertIn("invalid choice", err.getvalue())
 
+    def test_hints_name_the_new_command(self):
+        r = self.run_cli("--help")
+        self.assertIn("usage: customize.py", r.stdout)
+        self.run_cli("set", "create", "star-wars", "--file", str(self.draft()))
+        runs = [("--help",), ("status",), ("restore",), ("set", "show", "nope"), ("restore", "20200101-000000"),
+                ("all", "apply", "star-wars"), ("set", "delete", "star-wars"), ("spinner",)]
+        for args in runs:
+            r = self.run_cli(*args)
+            text = (r.stdout + r.stderr).replace(str(self.tmp), "")
+            self.assertNotIn("tovar", text.lower(), args)
+
     def test_no_message_says_theme(self):
         self.run_cli("set", "create", "star-wars", "--file", str(self.draft()))
         runs = [("--help",), ("status",), ("set", "list"), ("set", "show", "star-wars"), ("set", "check"),
@@ -60,7 +71,7 @@ class CliTest(TovarCase):
     def test_errors_go_to_stderr_with_exit_code_one(self):
         r = self.run_cli("set", "show", "nope")
         self.assertEqual(r.returncode, 1)
-        self.assertIn("tovar:", r.stderr)
+        self.assertIn("customize:", r.stderr)
         self.assertNotIn("Traceback", r.stderr)
 
     def test_unknown_action_and_missing_name_are_clear_errors(self):
@@ -105,7 +116,7 @@ class CliTest(TovarCase):
             with contextlib.redirect_stderr(io.StringIO()) as err:
                 code = cli.main(["set", "create", "x", "--file", str(draft)])
         self.assertEqual(code, 1)
-        self.assertIn("tovar:", err.getvalue())
+        self.assertIn("customize:", err.getvalue())
         self.assertIn("locked", err.getvalue())
 
     def test_restore_warns_that_whole_files_are_replaced(self):

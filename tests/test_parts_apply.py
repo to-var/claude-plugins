@@ -87,7 +87,7 @@ class ApplyTest(TovarCase):
         self.assertEqual(parts.users("two"), ["spinner", "tips", "startup", "agentNames"])
         self.assertEqual(parts.users("one"), [])
         self.assertEqual(len(self.read_json(self.tips_file)), 20)
-        self.assertIn("Subagents get Two names.", self.read_json(self.tips_file)[0])
+        self.assertIn("Subagents get Two names.", self.read_json(self.tips_file)[4])
 
     def test_off_removes_only_the_three_keys(self):
         (self.config / "settings.json").write_text('{"model": "opus"}\n', encoding="utf-8")
@@ -130,7 +130,7 @@ class ApplyTest(TovarCase):
         self.apply("two")
         files.restore(files.list_backups()[0]["name"])        # the backup taken just before "two"
         self.assertEqual([r["name"] for r in run_set("list").data if r["active"]], ["one"])
-        self.assertIn("Subagents get One names.", self.read_json(self.tips_file)[0])
+        self.assertIn("Subagents get One names.", self.read_json(self.tips_file)[4])
         self.off()
         self.assertEqual(self.settings(), {"model": "opus"})
 
@@ -148,10 +148,28 @@ class ApplyTest(TovarCase):
         self.assertNotIn("theme", text)
         self.assertNotIn("data folder", text)
         self.assertTrue(all(sets.PLUGIN_TIP.match(t) for t in tips))
-        self.assertTrue(all(len(t) <= 90 for t in sets.plugin_tips("a" * 40)[1:]))
+        self.assertTrue(all(len(t) <= 90 for t in sets.plugin_tips("a" * 40)[:4]))
+
+    def test_the_five_plugin_tips(self):
+        tips = sets.plugin_tips("Star Wars")
+        self.assertEqual(tips, [
+            "Run /customize:undo to put your settings back the way they were.",
+            "customize keeps your sets in one folder, not scattered in settings.json.",
+            "Applying a set backs up your settings first.",
+            "You can mix sets: spinner, tips, startup and agent names each take one.",
+            "Subagents get Star Wars names. Check the task list.",
+        ])
+        self.assertTrue(all(sets.PLUGIN_TIP.match(t) for t in tips))
 
     def test_the_plugin_tips_of_earlier_versions_are_still_recognised(self):
-        for tip in ("tovar keeps every theme in its own data folder, not scattered in settings.json.",
+        for tip in ("Run /tovar-core:undo to put your settings back the way they were.",
+                    "customize keeps every set in its own folder, not scattered in settings.json.",
+                    "Applying a set backs up your settings before it changes anything.",
+                    "Run /tovar-themes-movies:off to put these settings back the way they were.",
+                    "Every theme setting lives in its plugin folder, not scattered in settings.json.",
+                    "/tovar-themes-movies:on backs up your settings before it changes anything.",
+                    "Turning on another theme turns this one off.",
+                    "tovar keeps every theme in its own data folder, not scattered in settings.json.",
                     "Applying a tovar theme backs up your settings before it changes anything.",
                     "Only one tovar theme is active at a time."):
             self.assertTrue(sets.PLUGIN_TIP.match(tip), tip)

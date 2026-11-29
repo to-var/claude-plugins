@@ -43,7 +43,7 @@ class OldUserCase(unittest.TestCase):
             os.environ.pop(key, None)
 
     def core_run(self, *args):
-        done = subprocess.run([sys.executable, str(SCRIPTS / "tovar.py"), *args],
+        done = subprocess.run([sys.executable, str(SCRIPTS / "customize.py"), *args],
                               capture_output=True, text=True, encoding="utf-8", env=os.environ)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done.stdout
@@ -72,7 +72,7 @@ class FixtureTest(OldUserCase):
 
     def test_the_memory_block_is_in_the_format_the_engine_writes(self):
         own = files.read_text(self.core / "memory" / "commits.md")
-        example = files.read_text(REPO / "plugins" / "tovar-core" / "examples" / "memory" / "plain-writing.md")
+        example = files.read_text(REPO / "plugins" / "customize" / "examples" / "memory" / "plain-writing.md")
         text = files.read_text(self.config / "CLAUDE.md")
         block = memory.render([("commits", own), ("plain-writing", example)])
         self.assertEqual(memory.merge(text, block), text.replace("<!-- tovar:", "<!-- customize:"))

@@ -4,6 +4,18 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 
 History before this file is in `git log`.
 
+## customize 3.0.0 (2026-11-28)
+
+### Added
+- Each part (spinner verbs, tips, startup lines, subagent names) can come from its own set or hold custom content.
+- A status that says when a file was changed outside customize.
+
+### Changed
+- `tovar-core` is now `customize`. The commands are `/customize:themes`, `/customize:styles`, `/customize:memory` and `/customize:undo`.
+- Themes are now called sets. Your files live in `customize` inside your Claude config folder.
+- The first command after the update copies your earlier sets, styles, snippets and backups there, and renames the applied files in one backup. The old data folder is left as it was.
+- Undo puts back only what a change wrote, so later edits elsewhere stay.
+
 ## architect-mode 0.4.0 (2026-11-28)
 
 ### Added

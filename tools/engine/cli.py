@@ -1,4 +1,4 @@
-"""Command line for the tovar engine."""
+"""Command line for the customize engine."""
 import argparse
 import json
 import sys
@@ -19,8 +19,8 @@ AREAS = (*RUNNERS, "status", "restore")
 
 def build_parser(areas=AREAS):
     p = argparse.ArgumentParser(
-        prog="tovar.py",
-        description=f"tovar: the only writer of your customize files. Areas: {', '.join(areas)}.")
+        prog="customize.py",
+        description=f"customize: the only writer of your customize files. Areas: {', '.join(areas)}.")
     p.add_argument("area", choices=list(areas))
     p.add_argument("action", nargs="?")
     p.add_argument("names", nargs="*")
@@ -50,7 +50,7 @@ def status():
     ]
     waiting = migrate.skipped()
     lines += [f"not moved yet: {e['item']}: {e['why']}" for e in waiting]
-    return Result("tovar status.", lines, {**found, "style": style_name, "memory": snippets,
+    return Result("customize status.", lines, {**found, "style": style_name, "memory": snippets,
                                            "changed": changed, "skipped": waiting})
 
 
@@ -60,7 +60,7 @@ def restore_command(args):
         newer = "made by a newer version, update all customize plugins"
         lines = [f"{b['name']}: {newer if b.get('newer') else ', '.join(b['files'])}"
                  for b in backups] or ["(no backups yet)"]
-        return Result("Backups, newest first. Restore one with: tovar.py restore <name>", lines, backups)
+        return Result("Backups, newest first. Restore one with: customize.py restore <name>", lines, backups)
     whole, sliced = files.restore_scope(args.action)
     stamp, lines = files.restore(args.action, args.dry_run)
     if whole:
@@ -99,10 +99,10 @@ def main(argv=None, areas=AREAS):
         pass
     try:
         for line in migrate.ensure_migrated():
-            print(f"tovar: {line}", file=sys.stderr)  # stdout stays clean for --json
+            print(f"customize: {line}", file=sys.stderr)  # stdout stays clean for --json
         result = dispatch(args)
     except (TovarError, OSError) as e:
-        print(f"tovar: {e}", file=sys.stderr)
+        print(f"customize: {e}", file=sys.stderr)
         return 1
     emit(result, args.json)
     return 0 if result.ok else 1

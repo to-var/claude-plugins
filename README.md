@@ -8,7 +8,7 @@ Needs `python3`.
 
 ```
 claude plugin marketplace add to-var/claude-plugins
-claude plugin install tovar-core@tovar
+claude plugin install customize@tovar
 claude plugin install sidekick-summary@tovar
 claude plugin install tovar-shell@tovar
 claude plugin install architect-mode@tovar
@@ -20,22 +20,24 @@ To work on the plugins from a local copy, use `claude plugin marketplace add <pa
 
 `sidekick-summary` used to be called `tovar-mods`. If you had it, run `claude plugin marketplace update tovar`, then `claude plugin install sidekick-summary@tovar` once.
 
-## tovar-core
+`customize` used to be called `tovar-core`. If you had it, run `claude plugin marketplace update tovar`, then `claude plugin install customize@tovar` once. Your files are moved on the first command.
+
+## customize
 
 You make and change your own items through skills. A small program writes the files and backs them up first, so you never edit settings by hand.
 
 | Command | What you can do |
 |---|---|
-| `/tovar-core:themes` | Make a theme of UI text (spinner verbs, startup lines, tips, subagent names), change one, import a settings file, apply, turn off, delete. |
-| `/tovar-core:styles` | Make an output style (how Claude words answers), change, apply, turn off, delete. |
-| `/tovar-core:memory` | Make snippets of your global `CLAUDE.md` (for example commit rules), enable, disable, reorder. |
-| `/tovar-core:undo` | See what is active. Restore a backup. |
+| `/customize:themes` | Make a set of UI text (spinner verbs, startup lines, tips, subagent names), change one, import a settings file, apply it whole or part by part, add custom content, turn off, delete. |
+| `/customize:styles` | Make an output style (how Claude words answers), change, apply, turn off, delete. |
+| `/customize:memory` | Make snippets of your global `CLAUDE.md` (for example commit rules), enable, disable, reorder. |
+| `/customize:undo` | See what is active. Restore a backup. |
 
-It ships examples: the Pokemon, Movies, Videogames, Memes, Pop culture and Super Smash Bros. themes, the ELI5 style and a plain-writing snippet. They are read-only. Copy one to make it yours ("start from an example"), then change your copy. A name you make hides an example with the same name.
+It ships examples: the Pokemon, Movies, Videogames, Memes, Pop culture and Super Smash Bros. sets, the ELI5 style and a plain-writing snippet. They are read-only. Copy one to make it yours ("start from an example"), then change your copy. A name you make hides an example with the same name.
 
 ### Sub-agent names
 
-When a theme is applied, each sub-agent Claude starts gets a name from that theme's names list, without repeats until every name was used. Needs `python3`, and a restart after applying a theme.
+When subagent names are on, each sub-agent Claude starts gets a name from that list, without repeats until every name was used. Needs `python3`, and a restart after changing the names.
 
 ## sidekick-summary
 
@@ -51,19 +53,19 @@ Two lines above the prompt: a character for what Claude is doing (idle, working,
 | `smash-bros` | Super Smash Bros fighters: neutral when idle, heroes at work, villains after a failed tool call. |
 | `legendary-birds` | Articuno idle, Zapdos working, Moltres after a failed tool call. |
 
-Some bars come as a pack with a theme on the same subject, checked so the spinner verbs never repeat a bar character's thinking actions. For the full Super Smash Bros. pack, apply the `smash-bros` theme with `/tovar-core:themes` and pick the `smash-bros` bar.
+Some bars come as a pack with a set on the same subject, checked so the spinner verbs never repeat a bar character's thinking actions. For the full Super Smash Bros. pack, apply the `smash-bros` set with `/customize:themes` and pick the `smash-bros` bar.
 
 `/sidekick-summary:narrate` recaps the whole session. Each character's voice, emoji and color live in their own profile file: edit it to change how they talk, then run `/reload-plugins` to apply it.
 
 ### Making a bar or a pack
 
-Open Claude Code in this repo and ask for a bar ("make a Zelda bar") or a pack ("make a Zelda pack", a theme and a matching bar, checked so the spinner verbs never repeat the bar). The `new-bar` and `new-pack` skills plan it with you and build it. By hand:
+Open Claude Code in this repo and ask for a bar ("make a Zelda bar") or a pack ("make a Zelda pack", a set and a matching bar, checked so the spinner verbs never repeat the bar). The `new-bar` and `new-pack` skills plan it with you and build it. By hand:
 
 ```
 python3 tools/bars.py new zelda   # scaffold from tools/bar-template
 # fill in plugins/sidekick-summary/bars/zelda/roster.ts and one profile per character in characters/
 python3 tools/bars.py check zelda                       # roster, profiles, checker, tests
-python3 tools/bars.py overlap zelda zelda               # theme verbs vs the bar
+python3 tools/bars.py overlap zelda zelda               # set verbs vs the bar
 python3 tools/bars.py register clock "What it does"     # list another plugin
 ```
 

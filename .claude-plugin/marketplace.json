@@ -5,13 +5,14 @@
   },
   "description": "tovar: Claude Code themes, output styles, CLAUDE.md snippets, character bars, shell tools and architect mode.",
   "renames": {
-    "tovar-mods": "sidekick-summary"
+    "tovar-mods": "sidekick-summary",
+    "tovar-core": "customize"
   },
   "plugins": [
     {
-      "name": "tovar-core",
-      "source": "./plugins/tovar-core",
-      "description": "Personalize Claude Code with themes, output styles and global CLAUDE.md snippets, all managed through skills. Ships examples, your own items live in the plugin data folder."
+      "name": "customize",
+      "source": "./plugins/customize",
+      "description": "Personalize Claude Code with sets, output styles and global CLAUDE.md snippets, all managed through skills. Ships examples, your own items live in the customize folder of your Claude config."
     },
     {
       "name": "sidekick-summary",

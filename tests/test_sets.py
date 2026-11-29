@@ -6,7 +6,7 @@ from tovar_helpers import REPO, TovarCase, ns, run_part, sample_theme, write_old
 
 from engine import TovarError, files, formats, parts, sets
 
-EXAMPLES = REPO / "plugins" / "tovar-core" / "examples"
+EXAMPLES = REPO / "plugins" / "customize" / "examples"
 NAMES = ["memes", "movies", "pokemon", "pop-culture", "smash-bros", "videogames"]
 OLD_FILES = ["extras.json", "settings.json", "tips.json"]
 FACTS = [f"Fact {i}" for i in range(15)]

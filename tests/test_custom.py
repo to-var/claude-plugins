@@ -112,7 +112,7 @@ class CustomRulesTest(CustomCase):
                 ("tips", {"label": "x"}, "needs a list"),
                 ("tips", {"items": ["a"], "extra": 1}, "extra"),
                 ("agent-names", ["a" * 21], "longer than 20"),
-                ("agent-names", [sets.plugin_tips("x")[1], 3], "non-empty text")):
+                ("agent-names", [sets.plugin_tips("x")[0], 3], "non-empty text")):
             with self.subTest(area=area, data=data):
                 self.assert_refused(area, data, message)
 

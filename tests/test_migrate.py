@@ -410,7 +410,7 @@ class InterruptionTest(MigrateCase):
 
 class CommandLineTest(MigrateCase):
     def start(self, *args):
-        return subprocess.Popen([sys.executable, str(SCRIPTS / "tovar.py"), *args], env=os.environ,
+        return subprocess.Popen([sys.executable, str(SCRIPTS / "customize.py"), *args], env=os.environ,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
 
     def run_cli(self, *args):
@@ -422,7 +422,7 @@ class CommandLineTest(MigrateCase):
         code, out, errors = self.run_cli("agent-names", "active", "--json")
         self.assertEqual(code, 0, errors)
         self.assertEqual(json.loads(out)["data"]["set"], "star-wars")
-        self.assertIn("tovar: Moved", errors)
+        self.assertIn("customize: Moved", errors)
         self.assertTrue((self.home / "migrated.json").is_file())
         self.assertEqual(self.run_cli("agent-names", "active", "--json")[2], "")
 

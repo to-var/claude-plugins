@@ -14,7 +14,7 @@ async function ensureNames($: any): Promise<void> {
   loading ??= (async () => {
     try {
       const run = await $.process.run([
-        'python3', `${$.plugin.root}/scripts/tovar.py`, 'agent-names', 'active', '--json',
+        'python3', `${$.plugin.root}/scripts/customize.py`, 'agent-names', 'active', '--json',
       ])
       active = run.exitCode === 0 ? parseNames(run.stdout) : null
     } catch {
@@ -22,8 +22,8 @@ async function ensureNames($: any): Promise<void> {
     }
     $.ui.log(
       active === null
-        ? 'tovar: no active agent names, sub-agents keep their names'
-        : `tovar: agent names from ${active.set === null ? 'custom content' : `set ${active.set}`}`,
+        ? 'customize: no active agent names, sub-agents keep their names'
+        : `customize: agent names from ${active.set === null ? 'custom content' : `set ${active.set}`}`,
       { to: 'debug' },
     )
   })()

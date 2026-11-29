@@ -63,7 +63,7 @@ class Area:
             if entry.name == name:
                 return entry
         what = "set" if self.command == "set" else f"{self.key} item"
-        raise TovarError(f"No {what} named '{name}'. Run: tovar.py {self.command} list")
+        raise TovarError(f"No {what} named '{name}'. Run: customize.py {self.command} list")
 
     def check_new_name(self, name):
         if not NAME.match(name):
@@ -76,7 +76,7 @@ class Area:
         if entry.source != "yours":
             raise TovarError(
                 f"'{name}' is an example and cannot be changed. "
-                f"Copy it first: tovar.py {self.command} create <new-name> --from {name}"
+                f"Copy it first: customize.py {self.command} create <new-name> --from {name}"
             )
         return entry
 
@@ -114,7 +114,7 @@ def write_result(message, stamp, lines, dry_run):
     if dry_run:
         head = "Dry run. Nothing was written. This would change:" if lines else "Dry run. Nothing would change."
         return Result(head, lines)
-    extra = [f"Backup: {stamp} (undo with: tovar.py restore {stamp})"] if stamp else []
+    extra = [f"Backup: {stamp} (undo with: customize.py restore {stamp})"] if stamp else []
     return Result(message, lines + extra)
 
 

@@ -88,7 +88,7 @@ describe('sub-agent names', () => {
     expect(commands).toEqual([])
     expect(asked.length).toBe(1)
     expect(asked[0]?.[0]).toBe('python3')
-    expect(asked[0]?.[1]).toMatch(/\/scripts\/tovar\.py$/)
+    expect(asked[0]?.[1]).toMatch(/\/scripts\/customize\.py$/)
     expect(asked[0]?.slice(2)).toEqual(['agent-names', 'active', '--json'])
   })
 })

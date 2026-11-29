@@ -1,16 +1,16 @@
 ---
 name: styles
-description: Use when the user wants to create, change, apply, turn off, delete or list Claude Code output styles (how Claude words its answers) with tovar.
+description: Use when the user wants to create, change, apply, turn off, delete or list Claude Code output styles (how Claude words its answers) with customize.
 ---
 
-# tovar output styles
+# customize output styles
 
 An output style changes how Claude writes its answers. One style is active at a time. Applying it copies it to `~/.claude/output-styles/customize-<name>.md` (a `tovar-<name>.md` file from an earlier version is still read, and is removed when replaced).
 
 Run every command as (this is `TOVAR` below):
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py"
 ```
 
 Rules for every action:
@@ -29,7 +29,7 @@ If the user gave no request, ask "What do you want to do?" with these options: C
 ## List
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style list
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" style list
 ```
 
 ## Create
@@ -57,7 +57,7 @@ keep-coding-instructions: true
 Then run:
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style create <name> --file <draft.md>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" style create <name> --file <draft.md>
 ```
 
 If it prints problems, fix the draft and run it again. Then offer to apply it.
@@ -69,7 +69,7 @@ If it prints problems, fix the draft and run it again. Then offer to apply it.
 3. Write the whole file as a draft and run:
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style update <name> --file <draft.md>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" style update <name> --file <draft.md>
 ```
 
 4. If the style is active, offer to apply it again.
@@ -77,31 +77,31 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style update <name> --file <dra
 ## Apply and turn off
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style apply <name> --dry-run
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style apply <name>
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style off --dry-run
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style off
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" style apply <name> --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" style apply <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" style off --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" style off
 ```
 
-Run the dry run first, show the change, and run the real command only after a yes. Every real run makes a backup. The user can undo with `/tovar-core:undo`. When the user picked another output style by hand, `off` leaves `settings.json` alone and only forgets the saved choice.
+Run the dry run first, show the change, and run the real command only after a yes. Every real run makes a backup. The user can undo with `/customize:undo`. When the user picked another output style by hand, `off` leaves `settings.json` alone and only forgets the saved choice.
 
 ## Check
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style check
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" style check
 ```
 
 ## Show
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style show <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" style show <name>
 ```
 
 ## Delete
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style delete <name> --dry-run
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style delete <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" style delete <name> --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" style delete <name>
 ```
 
 Show what would go and wait for a yes before the real run. An active style cannot be deleted: turn it off first. Examples cannot be deleted. A delete makes a backup.

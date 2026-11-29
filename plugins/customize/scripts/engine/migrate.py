@@ -338,11 +338,11 @@ def ensure_migrated():
 
     lines = []
     if moved:
-        lines.append(f"Moved your tovar files into {paths.home()}. The old data folder was not changed.")
+        lines.append(f"Moved your earlier files into {paths.home()}. The old data folder was not changed.")
     waited = {e["item"] for e in before}
     lines += [f"Moved now: {item}." for item in moved if item in waited]
     if stamp:
-        lines.append(f"Backup: {stamp} (undo with: tovar.py restore {stamp})")
+        lines.append(f"Backup: {stamp} (undo with: customize.py restore {stamp})")
     lines += [f"Kept: {e['item']}: {e['why']}." for e in kept]
     lines += [f"Not moved yet: {e['item']}: {e['why']}. The next command tries again."
               for e in failed if e not in before]

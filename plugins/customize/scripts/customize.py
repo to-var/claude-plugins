@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tovar engine: the only program that writes your tovar files. Use the /tovar-core:* skills."""
+"""customize engine: the only program that writes your customize files. Use the /customize:* skills."""
 import sys
 from pathlib import Path
 

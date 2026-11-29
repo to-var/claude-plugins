@@ -4,11 +4,11 @@ import unittest
 from tovar_helpers import REPO
 from engine import items
 
-SKILLS = REPO / "plugins" / "tovar-core" / "skills"
+SKILLS = REPO / "plugins" / "customize" / "skills"
 SKILL_OF = {"set": "themes", "spinner": "themes", "tips": "themes", "startup": "themes",
             "agent-names": "themes", "all": "themes", "style": "styles", "memory": "memory"}
 # The area follows the script path, so words in the surrounding text never count.
-COMMAND = re.compile(r'tovar\.py"\s+(set|spinner|tips|startup|agent-names|all|style|memory)\s+([a-z-]+)')
+COMMAND = re.compile(r'customize\.py"\s+(set|spinner|tips|startup|agent-names|all|style|memory)\s+([a-z-]+)')
 
 
 def read(name):
@@ -34,12 +34,12 @@ class SkillsTest(unittest.TestCase):
         for area in items.ACTIONS:
             text = read(SKILL_OF[area])
             for action in items.ACTIONS[area]:
-                self.assertRegex(text, rf'tovar\.py" {area} {action}\b', f"{area} skill lacks '{action}'")
+                self.assertRegex(text, rf'customize\.py" {area} {action}\b', f"{area} skill lacks '{action}'")
 
     def test_undo_covers_status_and_restore(self):
         text = read("undo")
-        self.assertRegex(text, r"tovar\.py.*\bstatus\b")
-        self.assertRegex(text, r"tovar\.py.*\brestore\b")
+        self.assertRegex(text, r"customize\.py.*\bstatus\b")
+        self.assertRegex(text, r"customize\.py.*\brestore\b")
 
     def test_no_command_passes_a_data_folder(self):
         for name in ("themes", "styles", "memory", "undo"):
@@ -52,7 +52,14 @@ class SkillsTest(unittest.TestCase):
 
     def test_no_skill_runs_the_removed_theme_area(self):
         for name in ("themes", "styles", "memory", "undo"):
-            self.assertNotRegex(read(name), r'tovar\.py" theme\b', name)
+            self.assertNotRegex(read(name), r'customize\.py" theme\b', name)
+
+    def test_no_skill_names_the_old_plugin_or_command(self):
+        for path in SKILLS.rglob("*.md"):
+            text = path.read_text(encoding="utf-8")
+            for old in ("tovar-core", "tovar.py"):
+                self.assertNotIn(old, text, path.name)
+        self.assertIn("/customize:undo", read("themes"))
 
     def test_no_em_or_en_dashes(self):
         for path in list(SKILLS.rglob("*.md")):

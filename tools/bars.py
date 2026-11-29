@@ -28,7 +28,7 @@ PLUGINS = ROOT / "plugins"
 PLUGIN = PLUGINS / "sidekick-summary"
 BARS = PLUGIN / "bars"
 MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
-TOVAR = PLUGINS / "tovar-core" / "scripts" / "tovar.py"
+CUSTOMIZE = PLUGINS / "customize" / "scripts" / "customize.py"
 PREFIX = "tovar-"
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SKIP = {".DS_Store", "__pycache__"}
@@ -171,7 +171,7 @@ def plain(text):
 
 def set_verbs(name):
     r = subprocess.run(
-        [sys.executable, str(TOVAR), "set", "show", name, "--json"],
+        [sys.executable, str(CUSTOMIZE), "set", "show", name, "--json"],
         capture_output=True, text=True, encoding="utf-8",
     )
     try:

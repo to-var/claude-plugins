@@ -336,7 +336,7 @@ def _load(name):
     folder = _folders().get(name)
     manifest = read_json_file(folder / "manifest.json") if folder else None
     if manifest is None:
-        raise TovarError(f"No backup named '{name}'. Run: tovar.py restore")
+        raise TovarError(f"No backup named '{name}'. Run: customize.py restore")
     return folder, _entries(folder, manifest)
 
 

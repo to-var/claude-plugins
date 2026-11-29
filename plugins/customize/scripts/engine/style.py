@@ -138,7 +138,7 @@ def update(name, args):
 
 def delete(name, dry_run):
     if active_name() == name:
-        raise TovarError(f"'{name}' is the active style, so turn it off first: tovar.py style off")
+        raise TovarError(f"'{name}' is the active style, so turn it off first: customize.py style off")
     stamp, lines = STYLES.delete(name, dry_run)
     return items.write_result(f"Deleted style '{name}'.", stamp, lines, dry_run)
 

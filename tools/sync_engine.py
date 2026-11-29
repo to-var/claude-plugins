@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "tools" / "engine"
-TARGETS = (ROOT / "plugins" / "tovar-core" / "scripts" / "engine",)
+TARGETS = (ROOT / "plugins" / "customize" / "scripts" / "engine",)
 
 
 def python_files(folder):

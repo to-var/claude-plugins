@@ -30,8 +30,8 @@ class ModsTestCase(unittest.TestCase):
         self.root = Path(tmp.name) / "root"
         shutil.copytree(REPO / "tools", self.root / "tools",
                         ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copytree(REPO / "plugins" / "tovar-core" / "scripts",
-                        self.root / "plugins" / "tovar-core" / "scripts",
+        shutil.copytree(REPO / "plugins" / "customize" / "scripts",
+                        self.root / "plugins" / "customize" / "scripts",
                         ignore=shutil.ignore_patterns("__pycache__"))
         plugin = self.root / "plugins" / "sidekick-summary"
         (plugin / "bars").mkdir(parents=True)
@@ -258,7 +258,7 @@ class RosterParsingTest(ModsTestCase):
             "display": "T", "tipsLabel": "Fact", "verbs": verbs,
             "announcements": [f"L{i}" for i in range(20)], "tips": [f"F{i}" for i in range(15)],
             "names": [f"H{i}" for i in range(100)]}), encoding="utf-8")
-        subprocess.run([sys.executable, str(self.root / "plugins" / "tovar-core" / "scripts" / "tovar.py"),
+        subprocess.run([sys.executable, str(self.root / "plugins" / "customize" / "scripts" / "customize.py"),
                         "set", "create", "test",
                         "--file", str(draft)], capture_output=True, text=True, encoding="utf-8", check=True)
         r = self.run_mods("overlap", "zelda", "test")
@@ -312,7 +312,7 @@ class OverlapTest(ModsTestCase):
         draft = self.root / "draft.json"
         draft.write_text(json.dumps(theme_draft(verbs)), encoding="utf-8")
         r = subprocess.run(
-            [sys.executable, str(self.root / "plugins" / "tovar-core" / "scripts" / "tovar.py"),
+            [sys.executable, str(self.root / "plugins" / "customize" / "scripts" / "customize.py"),
              "set", "create", "test", "--file", str(draft)],
             capture_output=True, text=True, encoding="utf-8",
         )

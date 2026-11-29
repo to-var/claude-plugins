@@ -16,7 +16,7 @@ sys.path.insert(0, str(SHELL / "scripts"))
 import tovar_shell  # noqa: E402
 
 SKILL = (SHELL / "skills" / "tmux" / "SKILL.md").read_text(encoding="utf-8")
-EXAMPLE_THEMES = [p.name for p in (REPO / "plugins" / "tovar-core" / "examples" / "sets").iterdir()]
+EXAMPLE_THEMES = [p.name for p in (REPO / "plugins" / "customize" / "examples" / "sets").iterdir()]
 
 
 class ShellCase(unittest.TestCase):

@@ -25,6 +25,9 @@ MAX_LEN = {"verbs": 30, "announcements": 90, "tips": 90, "names": 20}
 # The five tips that explain the plugin. The ones earlier versions wrote match too.
 PLUGIN_TIP = re.compile(
     r"^(Subagents get .* names\. Check the task list\."
+    r"|Run /customize:undo to put your settings back the way they were\."
+    r"|customize keeps your sets in one folder, not scattered in settings\.json\."
+    r"|Applying a set backs up your settings first\."
     r"|Run /tovar-core:undo to put your settings back the way they were\."
     r"|customize keeps every set in its own folder, not scattered in settings\.json\."
     r"|Applying a set backs up your settings before it changes anything\."
@@ -41,11 +44,11 @@ PLUGIN_TIP = re.compile(
 
 def plugin_tips(display):
     return [
-        f"Subagents get {display} names. Check the task list.",
-        "Run /tovar-core:undo to put your settings back the way they were.",
-        "customize keeps every set in its own folder, not scattered in settings.json.",
-        "Applying a set backs up your settings before it changes anything.",
+        "Run /customize:undo to put your settings back the way they were.",
+        "customize keeps your sets in one folder, not scattered in settings.json.",
+        "Applying a set backs up your settings first.",
         "You can mix sets: spinner, tips, startup and agent names each take one.",
+        f"Subagents get {display} names. Check the task list.",
     ]
 
 
@@ -253,7 +256,7 @@ def update(name, args, users):
     message = f"Updated set '{name}'."
     if users(name):
         part = _area(users(name)[0])
-        message += f" It is in use: use it again to see the changes, for example: tovar.py {part} use {name}"
+        message += f" It is in use: use it again to see the changes, for example: customize.py {part} use {name}"
     return items.write_result(message, stamp, lines, args.dry_run)
 
 
@@ -262,7 +265,7 @@ def delete(name, dry_run, users):
     parts = users(name)
     if parts:
         raise TovarError(f"'{name}' is in use ({', '.join(parts)}), so turn it off first or give the part "
-                         f"another set: tovar.py {_area(parts[0])} off")
+                         f"another set: customize.py {_area(parts[0])} off")
     stamp, lines = SETS.delete(name, dry_run)
     return items.write_result(f"Deleted set '{name}'.", stamp, lines, dry_run)
 

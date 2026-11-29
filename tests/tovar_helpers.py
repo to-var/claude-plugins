@@ -11,7 +11,7 @@ from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
 FIXTURE = REPO / "tests" / "fixtures" / "old_user"
-SCRIPTS = REPO / "plugins" / "tovar-core" / "scripts"  # the shipped copy, run as a command
+SCRIPTS = REPO / "plugins" / "customize" / "scripts"  # the shipped copy, run as a command
 # Tests that import the engine use its one source. There paths.PLUGIN is not the plugin,
 # so a test that needs real examples sets TOVAR_EXAMPLES or runs the shipped command.
 TOOLS = REPO / "tools"
@@ -146,6 +146,6 @@ class TovarCase(unittest.TestCase):
 
     def run_cli(self, *args, stdin=""):
         return subprocess.run(
-            [sys.executable, str(SCRIPTS / "tovar.py"), *args],
+            [sys.executable, str(SCRIPTS / "customize.py"), *args],
             input=stdin, capture_output=True, text=True, encoding="utf-8",
         )

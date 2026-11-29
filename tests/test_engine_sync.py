@@ -34,7 +34,7 @@ class SyncTest(unittest.TestCase):
         shutil.copyfile(TOOL, self.tool)
         (self.source / "__init__.py").write_bytes(b"A = 1\n")
         (self.source / "paths.py").write_bytes(b"B = 2\nC = 3\n")
-        self.target = root / "plugins" / "tovar-core" / "scripts" / "engine"
+        self.target = root / "plugins" / "customize" / "scripts" / "engine"
 
     def synced(self):
         done = run(self.tool)
@@ -64,24 +64,24 @@ class SyncTest(unittest.TestCase):
     def test_check_flags_a_one_byte_difference(self):
         self.synced()
         (self.target / "paths.py").write_bytes(b"B = 2\nC = 4\n")
-        self.assert_check_fails("differs: plugins/tovar-core/scripts/engine/paths.py")
+        self.assert_check_fails("differs: plugins/customize/scripts/engine/paths.py")
 
     def test_check_flags_a_missing_file(self):
         self.synced()
         (self.target / "paths.py").unlink()
-        self.assert_check_fails("missing: plugins/tovar-core/scripts/engine/paths.py")
+        self.assert_check_fails("missing: plugins/customize/scripts/engine/paths.py")
 
     def test_check_flags_an_extra_file(self):
         self.synced()
         (self.target / "old.py").write_bytes(b"D = 4\n")
-        self.assert_check_fails("extra: plugins/tovar-core/scripts/engine/old.py")
+        self.assert_check_fails("extra: plugins/customize/scripts/engine/old.py")
 
     def test_sync_keeps_an_extra_file_and_says_so(self):
         self.synced()
         (self.target / "old.py").write_bytes(b"D = 4\n")
         done = run(self.tool)
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
-        self.assertIn("extra: plugins/tovar-core/scripts/engine/old.py", done.stdout)
+        self.assertIn("extra: plugins/customize/scripts/engine/old.py", done.stdout)
         self.assertTrue((self.target / "old.py").is_file())
 
     def test_check_ignores_pycache(self):

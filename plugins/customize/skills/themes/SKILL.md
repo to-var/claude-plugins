@@ -19,7 +19,7 @@ Always say "set" to the user.
 Run every command as (this is `TOVAR` below):
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py"
 ```
 
 Rules for every action:
@@ -38,10 +38,10 @@ If the user gave no request, ask "What do you want to do?" with these options: C
 ## List
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" set list
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" set list
 ```
 
-`yours` are the user's own sets. `example` sets ship with tovar and are read-only. `*` marks the sets in use.
+`yours` are the user's own sets. `example` sets ship with customize and are read-only. `*` marks the sets in use.
 
 ## Create
 
@@ -65,7 +65,7 @@ Content rules:
 | `tipsLabel` | The tips label. |
 | `verbs` | Exactly 40. "-ing" phrases, at most 30 characters, about working (thinking, searching, building) in the set's voice. |
 | `announcements` | Exactly 20 startup lines, at most 90 characters. |
-| `tips` | Exactly 15 fun facts, at most 90 characters each. Do not write the plugin tips, tovar adds them. |
+| `tips` | Exactly 15 fun facts, at most 90 characters each. Do not write the plugin tips, customize adds them. |
 | `names` | At least 100, at most 20 characters each, no repeats. Fictional characters or mascots only, no private people. |
 
 Prefer lines most fans would recognise over deep cuts.
@@ -73,7 +73,7 @@ Prefer lines most fans would recognise over deep cuts.
 Write the approved content as one JSON file with those six keys in the scratchpad directory (for example `draft.json`), then run:
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" set create <name> --file <draft.json>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" set create <name> --file <draft.json>
 ```
 
 If it prints problems, fix the draft and run it again until it saves. Then offer to apply it (see Apply a whole set).
@@ -85,7 +85,7 @@ If the `new-bar` skill is available (Claude Code is open in the tovar repo), als
 1. Read the set (it is in `data`):
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" set show <name> --json
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" set show <name> --json
 ```
 
 2. If it is an example, first run `set create <new-name> --from <example>` and change the copy.
@@ -93,7 +93,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" set show <name> --json
 4. Write the whole set (six keys, the tips without the 5 plugin tips) as a draft and run:
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" set update <name> --file <draft.json>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" set update <name> --file <draft.json>
 ```
 
 5. If the set is in use, say so and offer to use it again, so the change shows.
@@ -101,8 +101,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" set update <name> --file <draft
 ## Apply a whole set
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" all apply <name> --dry-run
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" all apply <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" all apply <name> --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" all apply <name>
 ```
 
 All four parts come from the set, and their custom content is dropped. One backup covers them.
@@ -112,32 +112,32 @@ All four parts come from the set, and their custom content is dropped. One backu
 `use` takes the part from a set and drops its custom content:
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" spinner use <name>
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" tips use <name>
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" startup use <name>
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" agent-names use <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" spinner use <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" tips use <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" startup use <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" agent-names use <name>
 ```
 
-The first five tips explain the plugin and carry the display name of the subagent names set, else of the tips set, so changing the names set can rewrite them.
+The first five tips explain the plugin. One carries the display name of the subagent names set, else of the tips set, so changing the names set can rewrite them.
 
 ## Custom content
 
 When the user wants their own lines for one part, write a JSON file in the scratchpad directory: a list of text. For tips it can also be `{"label": "My label", "items": ["..."]}`. Any number from 1 is fine, with the same length limits as a set and no repeats.
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" spinner custom --file <custom.json>
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" tips custom --file <custom.json>
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" startup custom --file <custom.json>
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" agent-names custom --file <custom.json>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" spinner custom --file <custom.json>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" tips custom --file <custom.json>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" startup custom --file <custom.json>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" agent-names custom --file <custom.json>
 ```
 
 `clear` drops the custom content. The part goes back to its set, or turns off when it has none:
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" spinner clear
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" tips clear
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" startup clear
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" agent-names clear
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" spinner clear
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" tips clear
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" startup clear
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" agent-names clear
 ```
 
 ## Turn off
@@ -145,14 +145,14 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" agent-names clear
 `off` drops both the set and the custom content of a part, and puts back the value `settings.json` had before the part was turned on (or removes the key when it had none):
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" spinner off
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" tips off
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" startup off
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" agent-names off
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" all off
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" spinner off
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" tips off
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" startup off
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" agent-names off
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" all off
 ```
 
-Run the dry run first, show the change, and run the real command only after a yes. Every real run makes a backup. The user can undo with `/tovar-core:undo`.
+Run the dry run first, show the change, and run the real command only after a yes. Every real run makes a backup. The user can undo with `/customize:undo`.
 
 ## Import and export
 
@@ -161,7 +161,7 @@ To turn a Claude settings file, a set folder or a set draft into one of your set
 1. Read it (the set is in `data`):
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" set read <source> --json
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" set read <source> --json
 ```
 
 2. Fill any gap. A Claude settings file has no names, so write about 150 names with the user's context.
@@ -170,7 +170,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" set read <source> --json
 To export a set as a portable folder:
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" set export <name> --to <folder>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" set export <name> --to <folder>
 ```
 
 ## Active subagent names
@@ -178,7 +178,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" set export <name> --to <folder>
 To read the names the sub-agent namer uses (`set` is null for custom names):
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" agent-names active --json
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" agent-names active --json
 ```
 
 It fails with "No agent names are active." when the part is off.
@@ -186,7 +186,7 @@ It fails with "No agent names are active." when the part is off.
 ## Check
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" set check
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" set check
 ```
 
 Lists problems for every set. Fix each one and check again.
@@ -194,8 +194,8 @@ Lists problems for every set. Fix each one and check again.
 ## Delete
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" set delete <name> --dry-run
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" set delete <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" set delete <name> --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" set delete <name>
 ```
 
 Show what would go and wait for a yes before the real run. A set in use cannot be deleted: turn those parts off, or give them another set, first. Examples cannot be deleted. A delete makes a backup.
