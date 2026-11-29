@@ -16,7 +16,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "tools" / "engine"
-TARGETS = (ROOT / "plugins" / "customize" / "scripts" / "engine",)
+TARGETS = tuple(ROOT / "plugins" / plugin / "scripts" / "engine"
+                for plugin in ("customize", "answer-styles", "memory-snippets"))
 
 
 def python_files(folder):

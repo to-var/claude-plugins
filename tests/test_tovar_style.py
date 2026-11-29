@@ -1,7 +1,10 @@
 import json
+import os
+import subprocess
+import sys
 import unittest
 
-from tovar_helpers import TovarCase, ns
+from tovar_helpers import ANSWER_STYLES, TovarCase, ns
 from engine import TovarError, files, style
 
 GOOD = "---\nname: Plain\ndescription: short and plain\nkeep-coding-instructions: true\n---\n\nWrite in plain words.\n"
@@ -174,6 +177,22 @@ class StyleTest(TovarCase):
     def test_unknown_action(self):
         with self.assertRaises(TovarError):
             style.run(ns("explode", "x"))
+
+
+class ShippedStyleTest(TovarCase):
+    def test_the_command_reads_the_examples_of_its_own_plugin(self):
+        env = {k: v for k, v in os.environ.items() if k != "TOVAR_EXAMPLES"}
+
+        def run(*args):
+            done = subprocess.run([sys.executable, str(ANSWER_STYLES), "style", *args], env=env,
+                                  capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            return done.stdout
+
+        self.assertEqual({r["name"] for r in json.loads(run("list", "--json"))["data"]}, {"eli5"})
+        self.assertIn("eli5: OK", run("check"))
+        run("apply", "eli5")
+        self.assertEqual(self.settings(), {"outputStyle": "ELI5"})
 
 
 if __name__ == "__main__":

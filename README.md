@@ -1,6 +1,6 @@
 # claude-plugins
 
-Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, shell tools and architect mode. Four plugins in one marketplace.
+Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, shell tools and architect mode. Six plugins in one marketplace.
 
 ## Install
 
@@ -9,6 +9,8 @@ Needs `python3`.
 ```
 claude plugin marketplace add to-var/claude-plugins
 claude plugin install customize@tovar
+claude plugin install answer-styles@tovar
+claude plugin install memory-snippets@tovar
 claude plugin install sidekick-summary@tovar
 claude plugin install tovar-shell@tovar
 claude plugin install architect-mode@tovar
@@ -20,7 +22,7 @@ To work on the plugins from a local copy, use `claude plugin marketplace add <pa
 
 `sidekick-summary` used to be called `tovar-mods`. If you had it, run `claude plugin marketplace update tovar`, then `claude plugin install sidekick-summary@tovar` once.
 
-`customize` used to be called `tovar-core`. If you had it, run `claude plugin marketplace update tovar`, then `claude plugin install customize@tovar` once. Your files are moved on the first command.
+`customize` used to be called `tovar-core`. If you had it, run `claude plugin marketplace update tovar`, then `claude plugin install customize@tovar` once. Your files are moved on the first command. Output styles and `CLAUDE.md` snippets are now their own plugins: also install `answer-styles@tovar` and `memory-snippets@tovar` if you use them.
 
 ## customize
 
@@ -33,17 +35,35 @@ You make and change your own items through skills. A small program writes the fi
 | `/customize:tips` | The same for the spinner tips and their label. |
 | `/customize:startup` | The same for the startup lines. |
 | `/customize:agent-names` | The same for subagent names. |
-| `/customize:styles` | Make an output style (how Claude words answers), change, apply, turn off, delete. |
-| `/customize:memory` | Make snippets of your global `CLAUDE.md` (for example commit rules), enable, disable, reorder. |
-| `/customize:undo` | See what is active. Restore a backup. |
+| `/customize:undo` | See what is active. Restore a backup, also one made by `answer-styles` or `memory-snippets`. |
 
-It ships examples: the Pokemon, Movies, Videogames, Memes, Pop culture and Super Smash Bros. sets, the ELI5 style and a plain-writing snippet. They are read-only. Copy one to make it yours ("start from an example"), then change your copy. A name you make hides an example with the same name.
+It ships examples: the Pokemon, Movies, Videogames, Memes, Pop culture and Super Smash Bros. sets. They are read-only. Copy one to make it yours ("start from an example"), then change your copy. A name you make hides an example with the same name.
 
 Each of the four parts is chosen on its own, so you can mix sets. A part shows your custom content when it has some, else its set.
 
 ### Sub-agent names
 
 When subagent names are on, each sub-agent Claude starts gets a name from that list, without repeats until every name was used. Needs `python3`, and a restart after changing the names.
+
+## answer-styles
+
+An output style changes how Claude words its answers. Installing it installs `customize` too, which handles status and undo.
+
+| Command | What you can do |
+|---|---|
+| `/answer-styles:manage` | Make an output style, change, apply, turn off, delete or list. |
+
+It ships the ELI5 style as a read-only example. Copy it to make it yours.
+
+## memory-snippets
+
+Snippets are short pieces of your global `CLAUDE.md`, for example commit rules. The text of each enabled snippet is copied into one marked block, and the rest of the file is never touched. Installing it installs `customize` too, which handles status and undo.
+
+| Command | What you can do |
+|---|---|
+| `/memory-snippets:manage` | Make a snippet, change, enable, disable, reorder, delete or list. |
+
+It ships a plain-writing snippet as a read-only example. Copy it to make it yours.
 
 ## sidekick-summary
 

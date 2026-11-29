@@ -12,6 +12,18 @@ from unittest import mock
 REPO = Path(__file__).resolve().parent.parent
 FIXTURE = REPO / "tests" / "fixtures" / "old_user"
 SCRIPTS = REPO / "plugins" / "customize" / "scripts"  # the shipped copy, run as a command
+# The shipped command of each plugin. ENTRY holds the areas that customize.py does not run.
+CUSTOMIZE = SCRIPTS / "customize.py"
+ANSWER_STYLES = REPO / "plugins" / "answer-styles" / "scripts" / "answer_styles.py"
+MEMORY_SNIPPETS = REPO / "plugins" / "memory-snippets" / "scripts" / "memory_snippets.py"
+ENTRY = {"style": ANSWER_STYLES, "memory": MEMORY_SNIPPETS}
+
+
+def entry_script(args):
+    """The command that runs these arguments."""
+    return ENTRY.get(args[0] if args else None, CUSTOMIZE)
+
+
 # Tests that import the engine use its one source. There paths.PLUGIN is not the plugin,
 # so a test that needs real examples sets TOVAR_EXAMPLES or runs the shipped command.
 TOOLS = REPO / "tools"
@@ -146,6 +158,6 @@ class TovarCase(unittest.TestCase):
 
     def run_cli(self, *args, stdin=""):
         return subprocess.run(
-            [sys.executable, str(SCRIPTS / "customize.py"), *args],
+            [sys.executable, str(entry_script(args)), *args],
             input=stdin, capture_output=True, text=True, encoding="utf-8",
         )

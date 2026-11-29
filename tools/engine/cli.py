@@ -19,7 +19,7 @@ AREAS = (*RUNNERS, "status", "restore")
 
 def build_parser(areas=AREAS):
     p = argparse.ArgumentParser(
-        prog="customize.py",
+        prog=items.script(areas[0]),  # each plugin's allow-list starts with an area of its own
         description=f"customize: the only writer of your customize files. Areas: {', '.join(areas)}.")
     p.add_argument("area", choices=list(areas))
     p.add_argument("action", nargs="?")

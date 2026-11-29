@@ -1,6 +1,10 @@
+import json
+import os
+import subprocess
+import sys
 import unittest
 
-from tovar_helpers import TovarCase, ns
+from tovar_helpers import MEMORY_SNIPPETS, TovarCase, ns
 from engine import TovarError, files, memory
 
 START, END = memory.START, memory.END
@@ -243,6 +247,25 @@ class MemoryTest(TovarCase):
     def test_unknown_action(self):
         with self.assertRaises(TovarError):
             memory.run(ns("explode"))
+
+
+class ShippedSnippetTest(TovarCase):
+    def test_the_command_reads_the_examples_of_its_own_plugin_and_copies_the_text(self):
+        env = {k: v for k, v in os.environ.items() if k != "TOVAR_EXAMPLES"}
+
+        def run(*args):
+            done = subprocess.run([sys.executable, str(MEMORY_SNIPPETS), "memory", *args], env=env,
+                                  capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            return done.stdout
+
+        self.assertEqual({r["name"] for r in json.loads(run("list", "--json"))["data"]}, {"plain-writing"})
+        self.assertIn("plain-writing: OK", run("check"))
+        run("enable", "plain-writing")
+        example = MEMORY_SNIPPETS.parents[1] / "examples" / "memory" / "plain-writing.md"
+        block = (self.config / "CLAUDE.md").read_text(encoding="utf-8")
+        self.assertIn(example.read_text(encoding="utf-8").strip(), block)
+        self.assertNotIn(str(MEMORY_SNIPPETS.parents[1]), block)  # copied, never linked
 
 
 if __name__ == "__main__":

@@ -12,7 +12,17 @@
     {
       "name": "customize",
       "source": "./plugins/customize",
-      "description": "Personalize Claude Code with sets, output styles and global CLAUDE.md snippets, all managed through skills. Ships examples, your own items live in the customize folder of your Claude config."
+      "description": "Personalize Claude Code with sets of spinner verbs, tips, startup lines and subagent names, all managed through skills. Ships examples, your own items live in the customize folder of your Claude config."
+    },
+    {
+      "name": "answer-styles",
+      "source": "./plugins/answer-styles",
+      "description": "Make, change and apply output styles (how Claude words its answers) through a skill. Installs customize too."
+    },
+    {
+      "name": "memory-snippets",
+      "source": "./plugins/memory-snippets",
+      "description": "Keep your global CLAUDE.md as snippets you enable, disable and reorder through a skill. Installs customize too."
     },
     {
       "name": "sidekick-summary",

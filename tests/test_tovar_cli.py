@@ -1,10 +1,12 @@
 import contextlib
 import io
 import json
+import subprocess
+import sys
 import unittest
 from unittest import mock
 
-from tovar_helpers import TovarCase, sample_theme
+from tovar_helpers import CUSTOMIZE, ENTRY, TovarCase, sample_theme
 
 
 class CliTest(TovarCase):
@@ -40,6 +42,43 @@ class CliTest(TovarCase):
                 cli.main(["style", "list"], areas=("set",))
         self.assertEqual(caught.exception.code, 2)
         self.assertIn("invalid choice", err.getvalue())
+
+    def run_script(self, script, *args):
+        return subprocess.run([sys.executable, str(script), *args], capture_output=True, text=True,
+                              encoding="utf-8")
+
+    def test_each_plugin_command_runs_only_its_own_areas(self):
+        areas = ("set", "spinner", "tips", "startup", "agent-names", "all", "style", "memory",
+                 "status", "restore")
+        owned = {CUSTOMIZE: set(areas) - {"style", "memory"}, ENTRY["style"]: {"style"},
+                 ENTRY["memory"]: {"memory"}}
+        for script, own in owned.items():
+            for area in areas:
+                with self.subTest(script=script.name, area=area):
+                    # An unknown action never writes, whatever the area.
+                    r = self.run_script(script, area, "explode")
+                    self.assertEqual("invalid choice" in r.stderr, area not in own, r.stderr)
+                    self.assertNotIn("Traceback", r.stderr)
+
+    def test_hints_of_a_style_and_a_snippet_name_their_own_command(self):
+        style = self.tmp / "style.md"
+        style.write_text("---\nname: X\ndescription: x\n---\n\nShort.\n", encoding="utf-8")
+        for area, script, hold, undo in (("style", "answer_styles.py", "apply", "style off"),
+                                         ("memory", "memory_snippets.py", "enable", "memory disable x")):
+            with self.subTest(area=area):
+                self.assertIn(f"usage: {script}", self.run_cli(area, "--help").stdout)
+                self.assertIn(f"Run: {script} {area} list", self.run_cli(area, "show", "nope").stderr)
+                draft = style if area == "style" else self.draft()
+                self.assertEqual(self.run_cli(area, "create", "x", "--file", str(draft)).returncode, 0)
+                applied = self.run_cli(area, hold, "x")
+                self.assertIn("customize.py restore", applied.stdout, applied.stderr)
+                self.assertIn(f"{script} {undo}", self.run_cli(area, "delete", "x").stderr)
+
+    def test_a_copy_of_an_example_is_hinted_with_the_owning_command(self):
+        (self.examples / "styles").mkdir()
+        (self.examples / "styles" / "eli5.md").write_text("x\n", encoding="utf-8")
+        r = self.run_cli("style", "delete", "eli5")
+        self.assertIn("answer_styles.py style create <new-name> --from eli5", r.stderr)
 
     def test_hints_name_the_new_command(self):
         r = self.run_cli("--help")

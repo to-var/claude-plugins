@@ -10,6 +10,19 @@ from .result import Result
 
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
+# The command of each area that another plugin ships. customize.py runs the rest.
+SCRIPTS = {"style": "answer_styles.py", "memory": "memory_snippets.py"}
+
+
+def script(area):
+    return SCRIPTS.get(area, "customize.py")
+
+
+def command(area):
+    """The start of a command line of an area, for hints."""
+    return f"{script(area)} {area}"
+
+
 PART_ACTIONS = ("use", "custom", "clear", "off")
 ACTIONS = {
     "set": ("list", "show", "check", "read", "create", "update", "delete", "export"),
@@ -63,7 +76,7 @@ class Area:
             if entry.name == name:
                 return entry
         what = "set" if self.command == "set" else f"{self.key} item"
-        raise TovarError(f"No {what} named '{name}'. Run: customize.py {self.command} list")
+        raise TovarError(f"No {what} named '{name}'. Run: {command(self.command)} list")
 
     def check_new_name(self, name):
         if not NAME.match(name):
@@ -76,7 +89,7 @@ class Area:
         if entry.source != "yours":
             raise TovarError(
                 f"'{name}' is an example and cannot be changed. "
-                f"Copy it first: customize.py {self.command} create <new-name> --from {name}"
+                f"Copy it first: {command(self.command)} create <new-name> --from {name}"
             )
         return entry
 

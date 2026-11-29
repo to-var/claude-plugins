@@ -15,10 +15,19 @@ def run(tool, *args):
     return subprocess.run([sys.executable, str(tool), *args], capture_output=True, text=True, encoding="utf-8")
 
 
+SHIPPING = ("customize", "answer-styles", "memory-snippets")  # the plugins with an engine copy
+
+
 class RepoCopiesTest(unittest.TestCase):
     def test_the_committed_copies_match_the_source(self):
         done = run(TOOL, "--check")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_each_plugin_ships_every_engine_file(self):
+        wanted = sorted(p.name for p in (REPO / "tools" / "engine").glob("*.py"))
+        for plugin in SHIPPING:
+            copy = REPO / "plugins" / plugin / "scripts" / "engine"
+            self.assertEqual(sorted(p.name for p in copy.glob("*.py")), wanted, plugin)
 
 
 class SyncTest(unittest.TestCase):
@@ -56,6 +65,14 @@ class SyncTest(unittest.TestCase):
         (self.target / "paths.py").write_bytes(b"B = 9\n")
         self.synced()
         self.assertEqual((self.target / "paths.py").read_bytes(), b"B = 2\nC = 3\n")
+
+    def test_sync_writes_and_checks_a_copy_in_every_plugin(self):
+        self.synced()
+        copies = [self.target.parents[2] / plugin / "scripts" / "engine" for plugin in SHIPPING]
+        for copy in copies:
+            self.assertTrue((copy / "paths.py").is_file(), copy)
+        (copies[-1] / "paths.py").write_bytes(b"B = 9\n")
+        self.assert_check_fails("differs: plugins/memory-snippets/scripts/engine/paths.py")
 
     def test_check_writes_nothing(self):
         self.assert_check_fails("missing")

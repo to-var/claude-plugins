@@ -12,7 +12,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tovar_helpers import REPO, SCRIPTS, copy_fixture, old_theme_files
+from tovar_helpers import (ANSWER_STYLES, CUSTOMIZE, MEMORY_SNIPPETS, REPO, copy_fixture, entry_script,
+                           old_theme_files)
 
 from engine import files, memory, sets
 
@@ -42,11 +43,15 @@ class OldUserCase(unittest.TestCase):
         for key in ("CLAUDE_PLUGIN_DATA", "TOVAR_EXAMPLES", "TOVAR_STATE"):
             os.environ.pop(key, None)
 
-    def core_run(self, *args):
-        done = subprocess.run([sys.executable, str(SCRIPTS / "customize.py"), *args],
+    def run_script(self, script, *args):
+        done = subprocess.run([sys.executable, str(script), *args],
                               capture_output=True, text=True, encoding="utf-8", env=os.environ)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        return done.stdout
+        return done
+
+    def core_run(self, *args):
+        """Run the command of the plugin that owns the area."""
+        return self.run_script(entry_script(args), *args).stdout
 
     def core_json(self, *args):
         return json.loads(self.core_run(*args, "--json"))["data"]
@@ -72,7 +77,7 @@ class FixtureTest(OldUserCase):
 
     def test_the_memory_block_is_in_the_format_the_engine_writes(self):
         own = files.read_text(self.core / "memory" / "commits.md")
-        example = files.read_text(REPO / "plugins" / "customize" / "examples" / "memory" / "plain-writing.md")
+        example = files.read_text(REPO / "plugins" / "memory-snippets" / "examples" / "memory" / "plain-writing.md")
         text = files.read_text(self.config / "CLAUDE.md")
         block = memory.render([("commits", own), ("plain-writing", example)])
         self.assertEqual(memory.merge(text, block), text.replace("<!-- tovar:", "<!-- customize:"))
@@ -166,6 +171,78 @@ class RestoreUpgradeTest(OldUserCase):
     def test_restore_puts_the_old_settings_back(self):
         self.core_run("restore", "20261101-120000")
         self.assertEqual(self.settings(), {"includeCoAuthoredBy": False})
+
+
+FIRST_COMMANDS = ((CUSTOMIZE, "status"), (ANSWER_STYLES, "style", "list"),
+                  (MEMORY_SNIPPETS, "memory", "list"))
+
+
+class FirstCommandUpgradeTest(OldUserCase):
+    """The one time move runs from whichever plugin is used first."""
+
+    def assert_everything_moved(self):
+        marker = json.loads((self.config / "customize" / "migrated.json").read_text(encoding="utf-8"))
+        self.assertEqual((marker["skipped"], marker["kept"]), ([], []))
+        data = self.core_json("status")
+        for part in ("spinner", "tips", "startup", "agentNames"):
+            self.assertEqual(data[part], {"set": "star-wars", "custom": False, "changed": False}, part)
+        self.assertEqual((data["style"], data["memory"], data["changed"], data["skipped"]),
+                         ("eli5", ["commits", "plain-writing"], [], []))
+
+    def test_every_plugin_command_can_run_the_move(self):
+        for script, *args in FIRST_COMMANDS:
+            with self.subTest(script=script.name):
+                self.setUp()
+                done = self.run_script(script, *args)
+                self.assertIn("customize: Moved", done.stderr)
+                self.assert_everything_moved()
+
+    def apply_an_example_set(self):
+        """The user had applied the pokemon example, which only the customize plugin holds."""
+        active = self.core / "active" / "theme"
+        (active / "star-wars").rename(active / "pokemon")
+        path = self.config / "settings.json"
+        path.write_text(path.read_text(encoding="utf-8").replace("star-wars", "pokemon"), encoding="utf-8")
+
+    def tips(self):
+        return json.loads((self.config / "customize" / "active" / "tips.json").read_text(encoding="utf-8"))
+
+    def test_an_example_set_is_named_right_whichever_plugin_moves_first(self):
+        for script, *args in FIRST_COMMANDS[1:]:
+            with self.subTest(script=script.name):
+                self.setUp()
+                self.apply_an_example_set()
+                done = self.run_script(script, *args)
+                self.assertIn("Not moved yet: parts", done.stderr)
+                self.assertEqual(self.run_script(script, *args).stderr, "")
+                self.assertFalse((self.config / "customize" / "active" / "tips.json").exists())
+                data = self.core_json("status")
+                self.assertEqual(data["skipped"], [])
+                self.assertEqual(data["tips"], {"set": "pokemon", "custom": False, "changed": False})
+                self.assertEqual(self.tips()[:5], sets.plugin_tips("Pokémon"))
+
+    def test_status_reports_style_and_memory_from_their_files_without_their_examples(self):
+        data = self.core_json("status")
+        self.assertEqual((data["style"], data["memory"]), ("eli5", ["commits", "plain-writing"]))
+        path = self.config / "CLAUDE.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("<!-- customize:commits -->",
+                                                                 "<!-- customize:commits -->\nedit"),
+                        encoding="utf-8")
+        self.assertEqual(self.core_json("status")["changed"], ["memory"])
+
+    def test_restore_from_customize_undoes_what_the_other_plugins_wrote(self):
+        self.core_run("status")
+        notes = (self.config / "CLAUDE.md").read_bytes()
+        settings = self.settings()
+        for args in (("style", "off"), ("memory", "disable", "commits")):
+            before = {b["name"] for b in self.core_json("restore")}
+            self.core_run(*args)
+            made = [b["name"] for b in self.core_json("restore") if b["name"] not in before]
+            self.assertEqual(len(made), 1, args)
+            self.core_run("restore", made[0])
+        self.assertEqual((self.config / "CLAUDE.md").read_bytes(), notes)
+        self.assertEqual(self.settings(), settings)
+        self.assertEqual(self.core_json("status")["changed"], [])
 
 
 class TmuxUpgradeTest(OldUserCase):

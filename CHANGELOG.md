@@ -11,10 +11,33 @@ History before this file is in `git log`.
 - A status that says when a file was changed outside customize.
 
 ### Changed
-- `tovar-core` is now `customize`. The commands are `/customize:themes`, `/customize:styles`, `/customize:memory` and `/customize:undo`.
+- `tovar-core` is now `customize`. The commands are `/customize:all`, `/customize:spinner`, `/customize:tips`, `/customize:startup`, `/customize:agent-names` and `/customize:undo`.
+- Output styles moved to the `answer-styles` plugin and `CLAUDE.md` snippets to the `memory-snippets` plugin. Install the ones you use.
 - Themes are now called sets. Your files live in `customize` inside your Claude config folder.
 - The first command after the update copies your earlier sets, styles, snippets and backups there, and renames the applied files in one backup. The old data folder is left as it was.
 - Undo puts back only what a change wrote, so later edits elsewhere stay.
+
+## answer-styles 1.0.0 (2026-11-28)
+
+First release. Output styles used to be part of `tovar-core`.
+
+### Added
+- `/answer-styles:manage` to create, change, apply, turn off, delete and list output styles, with a preview and a backup before changes. Undo with `/customize:undo`.
+- The ELI5 example style.
+
+### Changed
+- The command was `/tovar-core:styles`. Your saved styles and the applied one are kept. It needs `customize`, which is installed with it.
+
+## memory-snippets 1.0.0 (2026-11-28)
+
+First release. `CLAUDE.md` snippets used to be part of `tovar-core`.
+
+### Added
+- `/memory-snippets:manage` to create, change, enable, disable, reorder, delete and list snippets of your global `CLAUDE.md`, with a preview and a backup before changes. Undo with `/customize:undo`.
+- The plain-writing example snippet.
+
+### Changed
+- The command was `/tovar-core:memory`. Your saved and enabled snippets are kept. It needs `customize`, which is installed with it.
 
 ## architect-mode 0.4.0 (2026-11-28)
 

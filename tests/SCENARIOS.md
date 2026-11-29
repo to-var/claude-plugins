@@ -59,8 +59,11 @@ drawing test mounts on both the `terminal` and `desktop` surfaces.
 
 ## customize engine: styles
 
+Run by the `answer-styles` plugin (`answer_styles.py`).
+
 | User does | Must happen | Tests |
 |---|---|---|
+| Uses the shipped command | The ELI5 example is read from the plugin's own folder and applies | test_tovar_style > ShippedStyleTest.test_the_command_reads_the_examples_of_its_own_plugin |
 | `style create --file / --from` | Saved when frontmatter name, description and body exist; bad drafts refused | test_tovar_style > StyleTest.test_create_saves_the_file_and_refuses_bad_ones, StyleTest.test_create_from_an_example, RulesTest.test_frontmatter_parses, RulesTest.test_problems |
 | `style update` and `delete` | Yours replaced or removed; the active one told to apply again or refused; examples refused | test_tovar_style > StyleTest.test_update_and_delete_rules, StyleTest.test_examples_cannot_be_updated_or_deleted |
 | `style apply` | `customize-<name>.md` written and `outputStyle` set; dry run and broken settings change nothing; switching removes the old file | test_tovar_style > StyleTest.test_apply_writes_the_style_file_and_the_setting, StyleTest.test_apply_dry_run_and_invalid_settings_change_nothing, StyleTest.test_apply_twice_changes_nothing_and_switching_removes_the_old_file; test_tovar_scenarios > StyleScenarioTest.test_apply_on_an_empty_settings_file |
@@ -72,8 +75,11 @@ drawing test mounts on both the `terminal` and `desktop` surfaces.
 
 ## customize engine: memory
 
+Run by the `memory-snippets` plugin (`memory_snippets.py`).
+
 | User does | Must happen | Tests |
 |---|---|---|
+| Uses the shipped command | The plain-writing example is read from the plugin's own folder, and its text is copied into the block | test_tovar_memory > ShippedSnippetTest.test_the_command_reads_the_examples_of_its_own_plugin_and_copies_the_text |
 | `memory create --file / --from` | Saved; empty, marker-holding and marker-named snippets refused | test_tovar_memory > MemoryTest.test_create_from_example_show_check_list, MemoryTest.test_snippets_named_like_a_marker_are_refused, MemoryTest.test_snippets_with_tovar_markers_or_no_text_are_refused |
 | `memory enable` | Block and `memory.md` written, your text kept, missing CLAUDE.md created, twice changes nothing | test_tovar_memory > MemoryTest.test_enable_writes_the_block_and_keeps_your_text, MemoryTest.test_enable_creates_a_missing_claude_md, MemoryTest.test_enable_twice_and_disable_when_off_change_nothing; test_tovar_scenarios > MemoryScenarioTest.test_enable_of_an_unknown_snippet_is_a_clear_error |
 | `memory disable` and `order` | Removed or reordered, text around kept; order lists exactly the enabled ones | test_tovar_memory > MemoryTest.test_enable_in_order_disable_and_reorder, MemoryTest.test_order_must_list_exactly_the_enabled_snippets, MergeTest.test_removing_keeps_the_text_around_it |
@@ -89,6 +95,8 @@ drawing test mounts on both the `terminal` and `desktop` surfaces.
 | User does | Must happen | Tests |
 |---|---|---|
 | `status` | Each part, style, memory and both folders shown; "none" when nothing is on | test_tovar_cli > CliTest.test_create_apply_status_off_through_the_command_line; test_tovar_scenarios > UndoTest.test_status_shows_parts_style_and_memory, UndoTest.test_status_with_nothing_applied |
+| `status` without the style and snippet examples | Style and memory reported from their real files, edits flagged, no crash | test_tovar_scenarios > CommandLineErrorTest.test_status_works_when_no_examples_of_styles_or_snippets_are_there; test_upgrade > FirstCommandUpgradeTest.test_status_reports_style_and_memory_from_their_files_without_their_examples |
+| `restore` after another plugin wrote | `customize.py restore` undoes style and snippet changes | test_upgrade > FirstCommandUpgradeTest.test_restore_from_customize_undoes_what_the_other_plugins_wrote |
 | `restore` (list) | Backups newest first; "(no backups yet)" when none | test_tovar_cli > CliTest.test_restore_lists_and_restores; test_tovar_scenarios > UndoTest.test_backups_are_listed_newest_first, UndoTest.test_restore_with_no_backups_says_so |
 | `restore <name> --dry-run` | Whole diff, a warning only for whole files, nothing written | test_tovar_core > ApplyChangesTest.test_restore_dry_run_shows_the_whole_diff; test_backups > CliWarningTest (both tests); test_tovar_scenarios > UndoTest.test_restore_dry_run_writes_nothing |
 | `restore <name>` | Only what the change wrote comes back, later edits stay, current files backed up first | test_backups > KeysSliceTest, BlockSliceTest, RestoreTest (all tests); test_parts > UndoTest (all tests) |
@@ -100,6 +108,8 @@ drawing test mounts on both the `terminal` and `desktop` surfaces.
 | User does | Must happen | Tests |
 |---|---|---|
 | First command after the update | Sets, styles, snippets and backups copied, the master built, applied files renamed in one backup, old folder untouched | test_migrate > OldUserTest (all tests); test_upgrade (all tests) |
+| First command from any of the three plugins | The same move runs | test_upgrade > FirstCommandUpgradeTest.test_every_plugin_command_can_run_the_move |
+| First command from `answer-styles` or `memory-snippets` with an example set applied | The tips wait, and the next `customize` command moves them with the set's own display name | test_upgrade > FirstCommandUpgradeTest.test_an_example_set_is_named_right_whichever_plugin_moves_first |
 | New user | Only the marker is written | test_migrate > FreshUserTest (all tests) |
 | A broken old item | The rest moves, it is reported and tried again | test_migrate > BrokenItemTest, MissingContentTest (all tests) |
 | Interrupted or concurrent first run | Ends like one clean run | test_migrate > InterruptionTest.test_a_run_after_an_interruption_ends_like_a_clean_one, CommandLineTest.test_processes_started_at_once_move_everything_once |
@@ -111,7 +121,8 @@ drawing test mounts on both the `terminal` and `desktop` surfaces.
 | Bad item names | Refused in every area, nothing written | test_tovar_items > AreaTest.test_new_names_are_checked; test_set_actions > CreateTest.test_create_refuses_a_taken_name_and_bad_names; test_tovar_scenarios > NameRulesTest.test_every_area_refuses_bad_names |
 | Missing draft file | Clear error | test_tovar_scenarios > NameRulesTest.test_a_missing_draft_file_is_a_clear_error |
 | Unreadable JSON settings | Commands stop and leave the file untouched | test_parts_apply > ApplyTest.test_apply_with_invalid_settings_stops_and_changes_nothing; test_tovar_style > StyleTest.test_apply_dry_run_and_invalid_settings_change_nothing; test_tovar_scenarios > SetSettingsFileTest.test_off_and_status_leave_a_broken_settings_file_untouched |
-| Unknown area, action or missing name | Clear error (parser error for an unknown area) | test_tovar_cli > CliTest.test_unknown_action_and_missing_name_are_clear_errors; test_tovar_scenarios > CommandLineErrorTest (both tests) |
+| Unknown area, action or missing name | Clear error (parser error for an unknown area) | test_tovar_cli > CliTest.test_unknown_action_and_missing_name_are_clear_errors; test_tovar_scenarios > CommandLineErrorTest (all tests) |
+| An area of another plugin | Each command runs only its own areas, and hints name the command that owns the area | test_tovar_cli > CliTest.test_each_plugin_command_runs_only_its_own_areas, CliTest.test_hints_of_a_style_and_a_snippet_name_their_own_command, CliTest.test_a_copy_of_an_example_is_hinted_with_the_owning_command |
 | Another command is running | Waits, then a clear error | test_parts > AllTest.test_a_command_waits_for_the_lock; test_lock > LockTest (all tests) |
 | A file write fails | Reported on stderr, exit 1, no traceback | test_tovar_cli > CliTest.test_a_file_error_is_reported_not_a_traceback, CliTest.test_errors_go_to_stderr_with_exit_code_one |
 | Safe writes | Changed files backed up, unchanged skipped, accents and line endings kept | test_tovar_core > ApplyChangesTest (all tests) |
@@ -120,7 +131,7 @@ drawing test mounts on both the `terminal` and `desktop` surfaces.
 
 | User does | Must happen | Tests |
 |---|---|---|
-| Runs any `/customize:*` skill | Each has a name and description, every command is a real action, every action is taught, changes are previewed, it never says to edit files by hand | test_tovar_skills > SkillsTest (all tests) |
+| Runs any `/customize:*` or `manage` skill | Each has a name and description, every command is a real action of its own plugin's script, every action is taught, changes are previewed, it never says to edit files by hand | test_tovar_skills > SkillsTest (all tests) |
 | Runs a part skill | Shows what is on, uses a set, custom, clear, off, only its own part | test_tovar_skills > PartSkillTest (all tests) |
 | Runs `/customize:all` | One set, one preview, one apply and one undo; tmux only suggested | test_tovar_skills > AllSkillTest (all tests) |
 | Talks a set, style or snippet into shape | One question per step, preview, dry run, yes prompt | Not testable here: a skill is a conversation with the model. Hand check in SMOKE_TESTS.md |
@@ -184,7 +195,7 @@ drawing test mounts on both the `terminal` and `desktop` surfaces.
 |---|---|
 | No em or en dashes in any tracked file | test_names > NamesTest.test_no_long_dashes; test_tovar_skills > SkillsTest.test_no_em_or_en_dashes |
 | No leftover old plugin name in text or paths | test_names > NamesTest.test_no_old_name_in_text, NamesTest.test_no_old_name_in_paths |
-| Every plugin (except `architect-mode`, `customize` and `sidekick-summary`) starts with `tovar-`; project skills do not | test_names > NamesTest.test_plugins_start_with_prefix, NamesTest.test_project_skills_do_not_start_with_prefix |
+| Every plugin (except `answer-styles`, `architect-mode`, `customize`, `memory-snippets` and `sidekick-summary`) starts with `tovar-`; project skills do not | test_names > NamesTest.test_plugins_start_with_prefix, NamesTest.test_project_skills_do_not_start_with_prefix |
 | Every version has its CHANGELOG entry; renamed plugins point at a listed one | test_tovar_release > ReleaseTest |
 | One engine source, copies in step | test_engine_sync |
 | Manifests and marketplace valid | `claude plugin validate .` |

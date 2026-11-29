@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "memory-snippets",
+  "version": "1.0.0",
+  "description": "Make snippets of your global CLAUDE.md and enable, disable and reorder them through a skill, with a backup before every change.",
+  "author": { "name": "Jose Tovar" },
+  "repository": "https://github.com/to-var/claude-plugins",
+  "keywords": ["claude-md", "personalization"],
+  "dependencies": ["customize"]
+}

@@ -5,7 +5,7 @@ description: Use when the user wants to see what customize has active, list cust
 
 # customize status and undo
 
-Every customize write makes a backup first. This skill shows what is active and restores a backup.
+Every write of customize, answer-styles and memory-snippets makes a backup first, all on one timeline. This skill shows what is active and restores a backup.
 
 Rules:
 
@@ -20,7 +20,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" status
 
 Shows each part (spinner, tips, startup, agent names) with its set or custom content, the active style, the enabled memory snippets and the folders customize uses. "changed outside customize" after a line means a file no longer holds what was written there. Writing that choice again replaces the edit, and the backup keeps it.
 
-To change what is on instead of going back, use the skill of that thing: `/customize:all` (a whole set), `/customize:spinner`, `/customize:tips`, `/customize:startup`, `/customize:agent-names` (one part), `/customize:styles` or `/customize:memory`.
+To change what is on instead of going back, use the skill of that thing: `/customize:all` (a whole set), `/customize:spinner`, `/customize:tips`, `/customize:startup`, `/customize:agent-names` (one part), `/answer-styles:manage` (output styles) or `/memory-snippets:manage` (`CLAUDE.md` snippets). The last two are separate plugins. If their command is missing, mention `claude plugin install answer-styles@tovar` or `claude plugin install memory-snippets@tovar`.
 
 ## Files of earlier versions
 

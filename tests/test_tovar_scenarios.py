@@ -325,6 +325,15 @@ class CommandLineErrorTest(TovarCase):
             self.assertEqual(r.returncode, 1)
             self.assertIn("Say what to do with", r.stderr)
 
+    def test_status_works_when_no_examples_of_styles_or_snippets_are_there(self):
+        (self.config / "settings.json").write_text('{"outputStyle": "Gone"}', encoding="utf-8")
+        (self.config / "CLAUDE.md").write_text(
+            "<!-- customize:start -->\n<!-- customize:gone -->\nx\n<!-- customize:end -->\n", encoding="utf-8")
+        r = self.run_cli("status")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for line in ("style: none", "memory: gone"):
+            self.assertIn(line, r.stdout)
+
     def test_an_unknown_area_is_refused_by_the_parser(self):
         r = self.run_cli("bogus")
         self.assertEqual(r.returncode, 2)

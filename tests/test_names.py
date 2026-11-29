@@ -13,7 +13,8 @@ LEGACY = re.compile(
     rf"(?i)(?<![a-z]){OLD}(?![a-z])|{OLD}(error|case|_helpers|_examples)|{OLD}\.py|/{OLD}:"
 )
 PREFIX = "tovar-"
-UNPREFIXED = {"architect-mode", "customize", "sidekick-summary"}  # plugins that keep their own name on purpose
+# Plugins that keep their own name on purpose.
+UNPREFIXED = {"answer-styles", "architect-mode", "customize", "memory-snippets", "sidekick-summary"}
 
 
 def checked(path):

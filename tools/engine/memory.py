@@ -197,7 +197,7 @@ def update(name, args):
 
 def delete(name, dry_run):
     if name in enabled():
-        raise TovarError(f"'{name}' is enabled, so disable it first: customize.py memory disable {name}")
+        raise TovarError(f"'{name}' is enabled, so disable it first: {items.command('memory')} disable {name}")
     stamp, lines = MEMORY.delete(name, dry_run)
     return items.write_result(f"Deleted snippet '{name}'.", stamp, lines, dry_run)
 

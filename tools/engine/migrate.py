@@ -201,12 +201,18 @@ def _parts(plan):
         facts = _old_texts(old / "tips.json")
         if facts is None:
             facts = _from_set(old.name, "tips")
+        display = _from_set(old.name, "display")
+        why = None
         if facts is None:
-            missing.append(f"the tips of '{old.name}' were not found")
+            why = f"the tips of '{old.name}' were not found"
+        elif not isinstance(display, str) and not sets.SETS.root("example").is_dir():
+            # It may be an example set, and this plugin ships none, so customize moves the tips.
+            why = f"the set '{old.name}' can only be read by the customize plugin"
+        if why:
+            missing.append(why)
             data["tips"] = copy.deepcopy(plan.stored["tips"])
             adopted = [(p, c) for p, c in adopted if p != "tips"]
         else:
-            display = _from_set(old.name, "display")
             tips_content = (sets.plugin_tips(display if isinstance(display, str) else old.name)
                             + [t for t in facts if not sets.PLUGIN_TIP.match(t)])
             override = {**settings["spinnerTipsOverride"], "tipsFile": str(parts.tips_path())}
