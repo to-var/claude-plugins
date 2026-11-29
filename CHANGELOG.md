@@ -47,6 +47,11 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 ### Added
 - First release. Character bars above the prompt: a character for what Claude is doing, then a narration of each turn in their own voice and color.
 
+## tmux-skins 0.1.0 (2026-11-29)
+
+### Added
+- A `sitcoms` skin, picked when the `sitcoms` set is active.
+
 ## tmux-skins 0.0.1 (2026-11-29)
 
 ### Added
