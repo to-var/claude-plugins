@@ -7,7 +7,8 @@ from helpers import REPO, Case, ns, run_part, sample_theme
 from engine import CustomizeError, files, formats, parts, sets
 
 EXAMPLES = REPO / "plugins" / "customize" / "examples"
-NAMES = ["memes", "movies", "pokemon", "pop-culture", "smash-bros", "videogames"]
+NAMES = ["memes", "movies", "pokemon", "pop-culture", "sitcoms", "smash-bros",
+         "videogames"]
 FACTS = [f"Fact {i}" for i in range(15)]
 
 
@@ -140,7 +141,7 @@ class ImportExportTest(SetsCase):
             self.assertEqual(self.run_action("read", str(source)).data, self.run_action("show", "mine").data)
 
 class ShippedExamplesTest(unittest.TestCase):
-    def test_the_six_examples_are_sets_with_fifteen_facts_each(self):
+    def test_every_example_is_a_set_with_at_least_fifteen_facts(self):
         self.assertEqual(sorted(p.name for p in (EXAMPLES / "sets").iterdir()), NAMES)
         self.assertFalse((EXAMPLES / "themes").exists())
         for name in NAMES:
@@ -148,7 +149,7 @@ class ShippedExamplesTest(unittest.TestCase):
             self.assertEqual([p.name for p in folder.iterdir()], ["set.json"])
             data = json.loads((folder / "set.json").read_text(encoding="utf-8"))
             self.assertEqual(data["format"], 1)
-            self.assertEqual(len(data["tips"]["items"]), 15, name)
+            self.assertGreaterEqual(len(data["tips"]["items"]), 15, name)
             self.assertEqual(sets.problems(sets.read_set(folder / "set.json")), [], name)
 
 

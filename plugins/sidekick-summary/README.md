@@ -20,7 +20,7 @@ Two lines show above the prompt, in a box. The character changes when Claude is 
 | Command or setting | What it does |
 |---|---|
 | `/sidekick-summary:narrate` | A recap of the whole session. |
-| Bar (in `/config`) | `smash-bros`, `legendary-birds` or off. Run `/reload-plugins` after a change. |
+| Bar (in `/config`) | `smash-bros`, `legendary-birds`, `sitcoms` or off. Run `/reload-plugins` after a change. |
 | Narrate (in `/config`) | Narration after each turn, on or off. |
 
 ## Where your data lives

@@ -44,7 +44,7 @@ You make and change your own items through skills. A small program writes the fi
 | `/customize:agent-names` | The same for subagent names. |
 | `/customize:undo` | See what is active. Restore a backup, also one made by `answer-styles` or `memory-snippets`. |
 
-It ships examples: the Pokemon, Movies, Videogames, Memes, Pop culture and Super Smash Bros. sets. They are read-only. Copy one to make it yours ("start from an example"), then change your copy. A name you make hides an example with the same name.
+It ships examples: the Pokemon, Movies, Videogames, Memes, Pop culture, Sitcoms and Super Smash Bros. sets. They are read-only. Copy one to make it yours ("start from an example"), then change your copy. A name you make hides an example with the same name.
 
 Each of the four parts is chosen on its own, so you can mix sets. A part shows your custom content when it has some, else its set.
 
@@ -78,15 +78,16 @@ Two lines above the prompt: a character for what Claude is doing (idle, working,
 
 | Setting in `/config` | What it does |
 |---|---|
-| Bar | Which bar shows: `smash-bros`, `legendary-birds` or off. |
+| Bar | Which bar shows: `smash-bros`, `legendary-birds`, `sitcoms` or off. |
 | Narrate | Narration after each turn. Costs one small Haiku call per turn. |
 
 | Bar | Characters |
 |---|---|
 | `smash-bros` | Super Smash Bros fighters: neutral when idle, heroes at work, villains after a failed tool call. |
 | `legendary-birds` | Articuno idle, Zapdos working, Moltres after a failed tool call. |
+| `sitcoms` | Sitcom characters: laid-back ones when idle, doers at work, troublemakers after a failed tool call. |
 
-Some bars come as a pack with a set on the same subject, checked so the spinner verbs never repeat a bar character's thinking actions. For the full Super Smash Bros. pack, apply the `smash-bros` set with `/customize:all` and pick the `smash-bros` bar.
+Some bars come as a pack with a set on the same subject, checked so the spinner verbs never repeat a bar character's thinking actions. For the full Super Smash Bros. pack, apply the `smash-bros` set with `/customize:all` and pick the `smash-bros` bar. The `sitcoms` set and bar are a pack too.
 
 `/sidekick-summary:narrate` recaps the whole session. Each character's voice, emoji and color live in their own profile file: edit it to change how they talk, then run `/reload-plugins` to apply it.
 
@@ -126,6 +127,7 @@ Run `/tmux-skins:tmux` to apply a **skin**. A skin sets the colors, border, curs
 | `videogames` | SNES RPG: blue window, white frame, gold highlight, `▶` cursor. |
 | `smash-bros` | Black with gold, blue, pink and red, heavy frames. |
 | `pokemon` | White rounded box, black text, red trim, arrow cursor. |
+| `sitcoms` | Purple with a yellow frame highlight, rounded menu. |
 | `zelda` | Dark stone, gold frame, green highlight, triforce cursor. |
 | `street-fighter` | Arcade black, yellow and red, boxed buttons. |
 | `movies`, `memes`, `pop-culture`, `default` | Palettes for the other example sets and a neutral fallback. |
