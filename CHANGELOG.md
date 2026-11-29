@@ -2,6 +2,11 @@
 
 Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entries are newest first, grouped by plugin. Versions follow [semantic versioning](https://semver.org). Releases are tagged `<plugin>-v<version>`, for example `tmux-skins-v0.0.1`.
 
+## customize 0.2.0 (2026-11-29)
+
+### Added
+- A `sitcoms` example set: 100 spinner verbs, 50 startup lines, 100 tips and sitcom character names.
+
 ## customize 0.1.0 (2026-11-29)
 
 ### Changed
@@ -32,10 +37,20 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 ### Added
 - First release. Keep your global CLAUDE.md as snippets you enable, disable and reorder through a skill. Installs customize too.
 
+## sidekick-summary 0.1.0 (2026-11-29)
+
+### Added
+- A `sitcoms` bar with 24 sitcom characters, 8 for each state.
+
 ## sidekick-summary 0.0.1 (2026-11-29)
 
 ### Added
 - First release. Character bars above the prompt: a character for what Claude is doing, then a narration of each turn in their own voice and color.
+
+## tmux-skins 0.1.0 (2026-11-29)
+
+### Added
+- A `sitcoms` skin, picked when the `sitcoms` set is active.
 
 ## tmux-skins 0.0.1 (2026-11-29)
 

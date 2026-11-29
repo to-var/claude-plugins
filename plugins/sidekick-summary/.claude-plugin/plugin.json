@@ -1,6 +1,6 @@
 {
   "name": "sidekick-summary",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Character bars above the prompt: a character for what Claude is doing, then a narration of each turn in their own voice and color.",
   "author": { "name": "Jose Tovar" },
   "types": "./types/index.d.ts",
@@ -10,7 +10,7 @@
       "title": "Bar",
       "description": "Which characters show above the prompt, or off.",
       "default": "smash-bros",
-      "options": ["legendary-birds", "smash-bros", "off"]
+      "options": ["legendary-birds", "sitcoms", "smash-bros", "off"]
     },
     "narrate": {
       "type": "boolean",

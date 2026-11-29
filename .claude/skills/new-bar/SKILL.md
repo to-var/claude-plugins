@@ -54,8 +54,9 @@ skill instead: it builds both and keeps them from repeating each other.
    | `burning` | after a turn where a tool call failed | villains |
 
 3. **Roster.** 3 to 10 characters per state, recognisable to most fans. More
-   characters means longer rounds before anyone repeats. No real
-   people: fictional characters or mascots only.
+   characters means longer rounds before anyone repeats. Fictional
+   characters or mascots only. A show character who shares a real person's name
+   (Larry David on Curb Your Enthusiasm) counts as fictional.
 
 ## 3. Character bar: build it
 

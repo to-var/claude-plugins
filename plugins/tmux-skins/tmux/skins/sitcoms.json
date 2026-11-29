@@ -1,0 +1,29 @@
+{
+  "display": "Sitcoms",
+  "colors": {
+    "bg": 54,
+    "text": 231,
+    "dim": 183,
+    "accent": 220,
+    "accent2": 208,
+    "ink": 16,
+    "select_bg": 220,
+    "select_fg": 16,
+    "head": 214,
+    "status_bg": 54
+  },
+  "menu": {
+    "layout": "buttons",
+    "border": "rounded",
+    "border_selected": "heavy",
+    "cursor": "▶",
+    "title": "Sitcoms",
+    "title_format": "★  {}  ★",
+    "spaced": true,
+    "upper": false,
+    "rule": "─"
+  },
+  "tmux": {
+    "pane_lines": "single"
+  }
+}
