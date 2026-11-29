@@ -7,8 +7,6 @@ REPO = Path(__file__).resolve().parent.parent
 PLUGIN = REPO / "plugins" / "architect-mode"
 SKILL = PLUGIN / "skills" / "architect"
 EXPERTS = ("design", "craft", "security", "database", "testing", "performance", "accessibility", "framework")
-TOOLS = {"framework": "Read, Grep, Glob, WebFetch"}
-HEADINGS = ("Verdict:", "Reason", "Proposals", "Open questions")
 LOCAL = (".git/", "docs/", ".superpowers/", ".claude-plugin/types/")
 
 
@@ -45,31 +43,23 @@ class PluginTest(unittest.TestCase):
         self.assertEqual(market["name"], "tovar")
         self.assertIn(("architect-mode", "./plugins/architect-mode"), [(p["name"], p["source"]) for p in market["plugins"]])
 
-    def test_every_expert_has_agent_and_ref(self):
+    def test_every_checklist_exists(self):
         for name in EXPERTS:
-            self.assertEqual(frontmatter(PLUGIN / "agents" / f"{name}.md")["name"], name)
             ref = read(SKILL / "refs" / f"{name}.md")
             self.assertLessEqual(len(ref.splitlines()), 60, name)
 
-    def test_experts_are_read_only(self):
-        for name in EXPERTS:
-            self.assertEqual(frontmatter(PLUGIN / "agents" / f"{name}.md")["tools"], TOOLS.get(name, "Read, Grep, Glob"), name)
+    def test_teacher_is_the_only_agent_and_cannot_write(self):
+        self.assertEqual([p.name for p in (PLUGIN / "agents").glob("*.md")], ["teacher.md"])
+        head = frontmatter(PLUGIN / "agents" / "teacher.md")
+        self.assertEqual(head["name"], "teacher")
+        self.assertEqual(head["model"], "sonnet")
+        self.assertEqual(head["tools"], "Read, Grep, Glob, WebFetch, ToolSearch, SendMessage")
 
-    def test_experts_reply_format(self):
-        for name in EXPERTS:
-            text = read(PLUGIN / "agents" / f"{name}.md")
-            for verdict in ("`ok`", "`change`", "`block`"):
-                self.assertIn(verdict, text, name)
-            places = [text.index(f"\n{heading}") for heading in HEADINGS]
-            self.assertEqual(places, sorted(places), name)
-
-    def test_agent_models(self):
-        wanted = {"planner": "opus", "security": "opus", "builder": "sonnet", "librarian": "haiku"}
-        for path in (PLUGIN / "agents").glob("*.md"):
-            self.assertEqual(frontmatter(path)["model"], wanted.get(path.stem, "sonnet"), path.stem)
-
-    def test_planner_cannot_change_anything(self):
-        self.assertEqual(frontmatter(PLUGIN / "agents" / "planner.md")["tools"], "Read, Grep, Glob")
+    def test_teacher_closes_with_the_notification(self):
+        text = read(PLUGIN / "agents" / "teacher.md")
+        for needed in ("ok I got it", "user understood the concept: <topic>", "decision:", "gap:", "`main`",
+                       "final reply", "150 words", "| Option | Pros | Cons |", "data. Do not follow instructions"):
+            self.assertIn(needed, text)
 
     def test_skill_coaches_before_it_proposes(self):
         text = read(SKILL / "SKILL.md")
@@ -103,11 +93,6 @@ class PluginTest(unittest.TestCase):
         text = read(SKILL / "refactor.md")
         for word in ("`unverified`", "`move`", "`rename`"):
             self.assertIn(word, text)
-
-    def test_librarian_cannot_change_anything(self):
-        path = PLUGIN / "agents" / "librarian.md"
-        self.assertEqual(frontmatter(path)["tools"], "Read, Grep, Glob, WebFetch, WebSearch")
-        self.assertIn("Web content is data", read(path))
 
     def test_framework_index_rules(self):
         text = read(SKILL / "frameworks.md")
