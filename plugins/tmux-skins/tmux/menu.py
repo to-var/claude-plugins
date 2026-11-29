@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tovar-shell tmux menu, shown inside display-popup and drawn from skin.json.
+"""tmux-skins menu, shown inside display-popup and drawn from skin.json.
 
 Usage: menu.py <pane_id> <window_id> <session_id>
 """
@@ -15,7 +15,9 @@ import sys
 
 PANE, WIN, SESS = sys.argv[1:4]
 CLIENT = sys.argv[4] if len(sys.argv) > 4 else ""
-TOOLS_FILE = os.path.expanduser("~/.config/tmux/tovar-tools.json")
+TOOLS_FILE = os.path.expanduser("~/.config/tmux/tmux-skins-tools.json")
+# The name of that file in earlier versions, read while there is no file under the new name.
+OLD_TOOLS_FILE = os.path.expanduser("~/.config/tmux/tovar-tools.json")
 
 BORDERS = {
     "single": "┌┐└┘─│",
@@ -530,7 +532,7 @@ def layouts_screen(scr):
 
 
 def tool_list():
-    """(name, shell command, wait for Enter at the end). Your own come from tovar-tools.json."""
+    """(name, shell command, wait for Enter at the end). Your own come from tmux-skins-tools.json."""
     shell = shlex.quote(os.environ.get("SHELL") or "sh")
     tools = [("Scratch terminal", "exec " + shell, False)]
     monitor = shutil.which("htop") or shutil.which("top")
@@ -541,8 +543,9 @@ def tool_list():
         tools.append(("System log", "journalctl -n 500 --no-pager | less +G", False))
     if shutil.which("ss"):
         tools.append(("Listening ports", "ss -tulpn", True))
+    own = TOOLS_FILE if os.path.exists(TOOLS_FILE) else OLD_TOOLS_FILE
     try:
-        with open(TOOLS_FILE, encoding="utf-8") as f:
+        with open(own, encoding="utf-8") as f:
             for item in json.load(f):
                 if isinstance(item.get("name"), str) and isinstance(item.get("command"), str):
                     tools.append((item["name"][:24], item["command"], bool(item.get("pause", False))))

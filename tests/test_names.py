@@ -14,7 +14,7 @@ LEGACY = re.compile(
 )
 PREFIX = "tovar-"
 # Plugins that keep their own name on purpose.
-UNPREFIXED = {"answer-styles", "architect-mode", "customize", "memory-snippets", "sidekick-summary"}
+UNPREFIXED = {"answer-styles", "architect-mode", "customize", "memory-snippets", "sidekick-summary", "tmux-skins"}
 
 
 def checked(path):

@@ -1,6 +1,6 @@
 # claude-plugins
 
-Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, shell tools and architect mode. Six plugins in one marketplace.
+Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins and architect mode. Six plugins in one marketplace.
 
 ## Install
 
@@ -12,7 +12,7 @@ claude plugin install customize@tovar
 claude plugin install answer-styles@tovar
 claude plugin install memory-snippets@tovar
 claude plugin install sidekick-summary@tovar
-claude plugin install tovar-shell@tovar
+claude plugin install tmux-skins@tovar
 claude plugin install architect-mode@tovar
 ```
 
@@ -23,6 +23,8 @@ To work on the plugins from a local copy, use `claude plugin marketplace add <pa
 `sidekick-summary` used to be called `tovar-mods`. If you had it, run `claude plugin marketplace update tovar`, then `claude plugin install sidekick-summary@tovar` once.
 
 `customize` used to be called `tovar-core`. If you had it, run `claude plugin marketplace update tovar`, then `claude plugin install customize@tovar` once. Your files are moved on the first command. Output styles and `CLAUDE.md` snippets are now their own plugins: also install `answer-styles@tovar` and `memory-snippets@tovar` if you use them.
+
+`tmux-skins` used to be called `tovar-shell`. If you had it, run `claude plugin marketplace update tovar`, then `claude plugin install tmux-skins@tovar` once. Your skins and the saved copy of your earlier tmux config are copied on the first command. Do not delete the old plugin's data before that.
 
 ## customize
 
@@ -97,9 +99,9 @@ python3 tools/bars.py register clock "What it does"     # list another plugin
 
 A new bar is only data, so it shares the one engine. Pick it with the Bar setting, then run `/reload-plugins`.
 
-## tovar-shell
+## tmux-skins
 
-Shell tools that take their look from your active set. The first one is tmux: a clean config (clear active pane, status bar that lights up on the prefix) and a game-style menu.
+Skins for tmux that can follow your active set: a clean config (clear active pane, status bar that lights up on the prefix) and a game-style menu.
 
 `Ctrl+b` is the normal tmux prefix. A second `Ctrl+b` opens the menu, drawn in a popup:
 
@@ -109,10 +111,10 @@ Shell tools that take their look from your active set. The first one is tmux: a 
 | Panes | The real layout of the current window. Arrow keys move to the neighbouring pane, `Enter` makes it active, `\|` and `-` split, `z` zoom, `x` close. |
 | Sessions | Tiles of every session with a miniature of its current window. `Enter` switches, `n` new, `r` rename, `x` close (asks first). |
 | Layouts | A preview of each layout for this window's panes: side by side, stacked, big left, big top, tiled. `Enter` applies it, `r` rotates the panes. |
-| Tools | Scratch terminal, system monitor, disk space, system log and listening ports, each in a popup over your work. Add your own in `~/.config/tmux/tovar-tools.json`. |
+| Tools | Scratch terminal, system monitor, disk space, system log and listening ports, each in a popup over your work. Add your own in `~/.config/tmux/tmux-skins-tools.json`. |
 | System | Copy mode, reload config, send `Ctrl+b`, detach. |
 
-Run `/tovar-shell:tmux` to apply a **skin**. A skin sets the colors, border, cursor and layout of the status bar and menu. A skin named like a set is picked when that set is active (the one your spinner verbs come from):
+Run `/tmux-skins:tmux` to apply a **skin**. A skin sets the colors, border, cursor and layout of the status bar and menu. A skin named like a set is picked when that set is active (the one your spinner verbs come from):
 
 | Skin | Look |
 |---|---|
@@ -123,12 +125,12 @@ Run `/tovar-shell:tmux` to apply a **skin**. A skin sets the colors, border, cur
 | `street-fighter` | Arcade black, yellow and red, boxed buttons. |
 | `movies`, `memes`, `pop-culture`, `default` | Palettes for the other example sets and a neutral fallback. |
 
-Applying a skin saves your existing `~/.tmux.conf` first, and `off` puts it back. The menu files live in `~/.config/tmux/tovar`. Your own tools file sits next to it and is never overwritten. For a set without a skin, ask for one ("make a skin for my Star Wars set"). Needs `python3` and `tmux` 3.2 or newer (for the popup).
+Applying a skin saves your existing `~/.tmux.conf` first, in the plugin data folder and as `~/.tmux.conf.before-tmux-skins`, and `off` puts it back. If neither copy can be found, `off` leaves your config alone and says what to do. The menu files live in `~/.config/tmux/tmux-skins`. Your own tools file sits next to it and is never overwritten. For a set without a skin, ask for one ("make a skin for my Star Wars set"). Needs `python3` and `tmux` 3.2 or newer (for the popup).
 
 ```
-python3 plugins/tovar-shell/scripts/tovar_shell.py tmux list                  # skins, the applied one and the set match
-python3 plugins/tovar-shell/scripts/tovar_shell.py tmux apply --dry-run       # follow the active set, show the change
-python3 plugins/tovar-shell/scripts/tovar_shell.py tmux create zelda2 --file draft.json
+python3 plugins/tmux-skins/scripts/tmux_skins.py tmux list                  # skins, the applied one and the set match
+python3 plugins/tmux-skins/scripts/tmux_skins.py tmux apply --dry-run --data <folder>   # follow the active set, show the change
+python3 plugins/tmux-skins/scripts/tmux_skins.py tmux create zelda2 --file draft.json --data <folder>
 ```
 
 ## architect-mode

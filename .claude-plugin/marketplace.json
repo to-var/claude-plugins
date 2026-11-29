@@ -3,10 +3,11 @@
   "owner": {
     "name": "Jose Tovar"
   },
-  "description": "tovar: Claude Code themes, output styles, CLAUDE.md snippets, character bars, shell tools and architect mode.",
+  "description": "Claude Code spinner wording, output styles, CLAUDE.md snippets, character bars, tmux skins and architect mode.",
   "renames": {
     "tovar-mods": "sidekick-summary",
-    "tovar-core": "customize"
+    "tovar-core": "customize",
+    "tovar-shell": "tmux-skins"
   },
   "plugins": [
     {
@@ -30,9 +31,9 @@
       "description": "Character bars above the prompt: a character for what Claude is doing, then a narration of each turn in their own voice and color."
     },
     {
-      "name": "tovar-shell",
-      "source": "./plugins/tovar-shell",
-      "description": "Shell tools styled by your tovar theme: a tmux config and a game-style menu whose colors and look follow the active theme."
+      "name": "tmux-skins",
+      "source": "./plugins/tmux-skins",
+      "description": "Skins for tmux: a clean config and a game-style menu whose colors and look can follow your active set."
     },
     {
       "name": "architect-mode",

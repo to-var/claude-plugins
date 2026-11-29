@@ -17,9 +17,9 @@ from tovar_helpers import (ANSWER_STYLES, CUSTOMIZE, MEMORY_SNIPPETS, REPO, copy
 
 from engine import files, memory, sets
 
-SHELL_SCRIPT = REPO / "plugins" / "tovar-shell" / "scripts" / "tovar_shell.py"
-sys.path.insert(0, str(SHELL_SCRIPT.parent))
-import tovar_shell  # noqa: E402
+SKINS_SCRIPT = REPO / "plugins" / "tmux-skins" / "scripts" / "tmux_skins.py"
+sys.path.insert(0, str(SKINS_SCRIPT.parent))
+import tmux_skins  # noqa: E402
 
 EXAMPLES = ["memes", "movies", "pokemon", "pop-culture", "smash-bros", "videogames"]
 
@@ -34,13 +34,14 @@ class OldUserCase(unittest.TestCase):
         copy_fixture(self.tmp)
         self.config, self.home = self.tmp / "config", self.tmp / "home"
         self.core = self.config / "plugins" / "data" / "tovar-core-tovar"
-        self.shell = self.config / "plugins" / "data" / "tovar-shell-tovar"
+        self.shell = self.config / "plugins" / "data" / "tovar-shell-tovar"  # of the earlier name
+        self.skins = self.config / "plugins" / "data" / "tmux-skins-tovar"
         patch = mock.patch.dict(os.environ, {
             "HOME": str(self.home), "USERPROFILE": str(self.home),  # Windows reads USERPROFILE
             "CLAUDE_CONFIG_DIR": str(self.config)})
         patch.start()
         self.addCleanup(patch.stop)
-        for key in ("CLAUDE_PLUGIN_DATA", "TOVAR_EXAMPLES", "TOVAR_STATE"):
+        for key in ("CLAUDE_PLUGIN_DATA", "TOVAR_EXAMPLES", "TMUX_SKINS_STATE"):
             os.environ.pop(key, None)
 
     def run_script(self, script, *args):
@@ -58,7 +59,7 @@ class OldUserCase(unittest.TestCase):
 
     def shell_run(self, *args):
         # --data comes after the area and action, and no --reload, so tmux is never called.
-        done = subprocess.run([sys.executable, str(SHELL_SCRIPT), *args, "--data", str(self.shell)],
+        done = subprocess.run([sys.executable, str(SKINS_SCRIPT), *args, "--data", str(self.skins)],
                               capture_output=True, text=True, encoding="utf-8", env=os.environ)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done.stdout
@@ -83,7 +84,7 @@ class FixtureTest(OldUserCase):
         self.assertEqual(memory.merge(text, block), text.replace("<!-- tovar:", "<!-- customize:"))
 
     def test_the_tmux_config_has_the_managed_header(self):
-        self.assertTrue(tovar_shell.is_managed(files.read_text(self.home / ".tmux.conf")))
+        self.assertTrue(tmux_skins.is_managed((self.home / ".tmux.conf").read_bytes()))
 
 
 class SetUpgradeTest(OldUserCase):
@@ -247,7 +248,7 @@ class FirstCommandUpgradeTest(OldUserCase):
 
 class TmuxUpgradeTest(OldUserCase):
     def active_set(self):
-        return json.loads(self.shell_run("tmux", "status", "--json"))["active_theme"]
+        return json.loads(self.shell_run("tmux", "status", "--json"))["active_set"]
 
     def test_after_the_move_the_master_decides_and_the_old_state_is_ignored(self):
         self.core_run("status")
@@ -258,17 +259,22 @@ class TmuxUpgradeTest(OldUserCase):
 
     def test_status_knows_the_applied_skin_and_the_active_theme(self):
         info = json.loads(self.shell_run("tmux", "status", "--json"))
-        self.assertEqual((info["applied_skin"], info["managed"], info["active_theme"]),
+        self.assertEqual((info["applied_skin"], info["managed"], info["active_set"]),
                          ("my-skin", True, "star-wars"))
 
+    def old_files(self):
+        return {p.relative_to(self.shell).as_posix(): p.read_bytes() for p in self.shell.rglob("*") if p.is_file()}
+
     def test_off_restores_the_original_config_and_keeps_your_files(self):
+        before = self.old_files()
         self.shell_run("tmux", "off")
         self.assertEqual((self.home / ".tmux.conf").read_text(encoding="utf-8"),
                          "# my own tmux config\nset -g mouse off\nset -g prefix C-a\n")
         self.assertFalse((self.home / ".config" / "tmux" / "tovar").exists())
         self.assertTrue((self.home / ".config" / "tmux" / "tovar-tools.json").is_file())
-        self.assertTrue((self.shell / "skins" / "my-skin.json").is_file())
-        self.assertNotIn("tmux", json.loads((self.shell / "state.json").read_text(encoding="utf-8")))
+        self.assertTrue((self.skins / "skins" / "my-skin.json").is_file())
+        self.assertNotIn("tmux", json.loads((self.skins / "state.json").read_text(encoding="utf-8")))
+        self.assertEqual(self.old_files(), before)
 
 
 if __name__ == "__main__":

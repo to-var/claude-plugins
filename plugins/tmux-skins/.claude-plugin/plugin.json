@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tmux-skins",
+  "version": "2.0.0",
+  "description": "Skins for tmux: a clean config and a game-style menu whose colors and look can follow your active set. Your earlier tmux config is saved and can be put back.",
+  "author": { "name": "Jose Tovar" },
+  "repository": "https://github.com/to-var/claude-plugins",
+  "keywords": ["tmux", "shell", "skins", "terminal"]
+}

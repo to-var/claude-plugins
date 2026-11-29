@@ -35,7 +35,8 @@ class ReleaseTest(unittest.TestCase):
 
     def test_renamed_plugins_point_at_a_listed_one(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-        self.assertEqual(market["renames"], {"tovar-mods": "sidekick-summary", "tovar-core": "customize"})
+        self.assertEqual(market["renames"], {"tovar-mods": "sidekick-summary", "tovar-core": "customize",
+                                             "tovar-shell": "tmux-skins"})
         listed = {p["name"] for p in market["plugins"]}
         self.assertLessEqual(set(market["renames"].values()), listed)
         self.assertFalse(set(market["renames"]) & listed)
