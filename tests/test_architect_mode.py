@@ -71,6 +71,7 @@ class PluginTest(unittest.TestCase):
         head = frontmatter(SKILL / "SKILL.md")
         self.assertEqual(head["name"], "architect")
         self.assertIn("only when the user", head["description"])
+        self.assertIn("superpowers:brainstorming", head["description"])
         self.assertLessEqual(len(read(SKILL / "SKILL.md").splitlines()), 80)
         for name in LINKED:
             self.has("SKILL", f"${{CLAUDE_PLUGIN_ROOT}}/skills/architect/{name}.md")

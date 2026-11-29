@@ -1,6 +1,6 @@
 ---
 name: architect
-description: A pre-building assistant for design talks, audits, refactors and builds. Use only when the user invokes /architect-mode:architect or asks for architect mode.
+description: A pre-building assistant for design talks, audits, refactors and builds. Use only when the user invokes /architect-mode:architect or asks for architect mode. For that task it replaces superpowers:brainstorming, so the user is not asked twice.
 ---
 
 # architect
