@@ -22,6 +22,11 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 ### Added
 - First release. Make, change and apply output styles (how Claude words its answers) through a skill. Installs customize too.
 
+## memory-snippets 0.1.0 (2026-11-29)
+
+### Changed
+- A set can now have any number of spinner verbs, startup lines, tips and subagent names, from 1 up. Line lengths keep their maximum.
+
 ## memory-snippets 0.0.1 (2026-11-29)
 
 ### Added
