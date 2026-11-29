@@ -44,6 +44,16 @@ First release. `CLAUDE.md` snippets used to be part of `tovar-core`.
 ### Changed
 - The command was `/tovar-core:memory`. Your saved and enabled snippets are kept. It needs `customize`, which is installed with it.
 
+## status-bar 1.1.0 (2026-11-28)
+
+### Changed
+
+- The Context, Usage and Weekly bars now share one row, with shorter bars.
+- The note after a limit is only the time to its reset. A limit ahead of pace shows by color.
+- Each label and its bar or text make one group between two edges, and the figures are bold.
+- The `smash-bros` set gives each group its own color, from the Super Smash Bros. Ultimate menu.
+- When the row is wider than the terminal, the figures show without bars.
+
 ## status-bar 1.0.0 (2026-11-28)
 
 ### Added
