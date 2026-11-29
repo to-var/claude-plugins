@@ -125,7 +125,7 @@ class CliTest(Case):
         path.write_text(json.dumps({**self.read_json(path), "agentNames": []}), encoding="utf-8")
         r = self.run_cli("set", "check")
         self.assertEqual(r.returncode, 1)
-        self.assertIn("names: needs at least 100", r.stdout)
+        self.assertIn("names: needs at least 1 item", r.stdout)
 
     def test_items_are_saved_in_the_customize_folder_and_there_is_no_data_flag(self):
         style = self.tmp / "style.md"

@@ -34,12 +34,18 @@ class RulesTest(Case):
             tipsLabel=" ", verbs=["a" * 31] + ["v"] * 38, names=["Neo", "Neo"], announcements=[""] * 20))
         text = "\n".join(sets.problems(broken))
         self.assertIn("tipsLabel is empty", text)
-        self.assertIn("verbs: needs 40, has 39", text)
+        self.assertIn("verbs: repeated: v", text)
         self.assertIn("verbs: longer than 30", text)
         self.assertIn("verbs: repeated: v", text)
-        self.assertIn("names: needs at least 100, has 2", text)
         self.assertIn("names: repeated: Neo", text)
         self.assertIn("announcements: every item must be non-empty text", text)
+
+
+    def test_any_number_of_items_from_one_is_fine(self):
+        for count in (1, 101):
+            many = [f"Item {i}" for i in range(count)]
+            theme = sample_theme(verbs=many, announcements=many, tips=many, names=many)
+            self.assertEqual(sets.problems(sets.normalize(theme)), [], count)
 
 
 class CreateTest(Case):
@@ -66,10 +72,10 @@ class CreateTest(Case):
             self.create("Bad Name")
 
     def test_create_with_problems_saves_nothing_and_lists_them(self):
-        path = self.draft(sample_theme(names=["Neo"]), name="short.json")
+        path = self.draft(sample_theme(names=[]), name="short.json")
         with self.assertRaises(CustomizeError) as caught:
             sets.run(ns("create", "thin", file=str(path)))
-        self.assertIn("names: needs at least 100, has 1", str(caught.exception))
+        self.assertIn("names: needs at least 1 item", str(caught.exception))
         self.assertFalse(saved(self, "thin").exists())
 
     def test_create_needs_a_source_and_refuses_two(self):
@@ -177,11 +183,11 @@ class ReadShowCheckExportTest(Case):
     def test_check_passes_and_fails(self):
         self.assertTrue(sets.run(ns("check")).ok)
         path = saved(self, "mine") / "set.json"
-        path.write_text(json.dumps({**self.read_json(path), "display": "X", "agentNames": ["a"]}),
+        path.write_text(json.dumps({**self.read_json(path), "display": "X", "agentNames": []}),
                         encoding="utf-8")
         result = sets.run(ns("check", "mine"))
         self.assertFalse(result.ok)
-        self.assertIn("names: needs at least 100, has 1", "\n".join(result.lines))
+        self.assertIn("names: needs at least 1 item", "\n".join(result.lines))
 
     def test_export_writes_a_portable_folder_and_refuses_a_full_one(self):
         sets.run(ns("export", "mine", to=str(self.tmp / "out")))

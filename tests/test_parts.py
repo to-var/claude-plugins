@@ -72,10 +72,10 @@ class MixTest(PartsCase):
     def test_use_of_a_broken_part_is_refused_and_other_parts_are_not_checked(self):
         path = self.home / "sets" / "one" / "set.json"
         path.write_text(json.dumps({**self.read_json(path), "agentNames": []}), encoding="utf-8")
-        with self.assertRaisesRegex(CustomizeError, "names: needs at least 100"):
+        with self.assertRaisesRegex(CustomizeError, "names: needs at least 1 item"):
             run_part("agent-names", "use", "one")
         run_part("spinner", "use", "one")
-        with self.assertRaisesRegex(CustomizeError, "names: needs at least 100"):
+        with self.assertRaisesRegex(CustomizeError, "names: needs at least 1 item"):
             run_part("all", "apply", "one")
         self.assertEqual(list(self.settings()), ["spinnerVerbs"])
 
