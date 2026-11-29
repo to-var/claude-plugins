@@ -1,6 +1,6 @@
 {
   "name": "status-bar",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A status line with context and usage limits, codegraph state and exact token use per agent.",
   "author": { "name": "Jose Tovar" },
   "repository": "https://github.com/to-var/claude-plugins",

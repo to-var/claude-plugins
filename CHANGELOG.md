@@ -44,6 +44,16 @@ First release. `CLAUDE.md` snippets used to be part of `tovar-core`.
 ### Changed
 - The command was `/tovar-core:memory`. Your saved and enabled snippets are kept. It needs `customize`, which is installed with it.
 
+## status-bar 1.2.0 (2026-11-29)
+
+### Changed
+
+- The progress bars and the colors are gone. Each group shows a bold label, its figure and an italic reset time in brackets, in your terminal's default colors.
+- The status line no longer follows the colors of your set.
+- A figure ends in `!` when a limit is ahead of pace, or the context is at 80% or more.
+- `Weekly` is now `Weekly Usage`.
+- A narrow terminal leaves the reset times out.
+
 ## status-bar 1.1.0 (2026-11-28)
 
 ### Changed
