@@ -11,7 +11,6 @@ How to run everything:
 python3 -m unittest discover -s tests
 claude plugin test plugins/customize
 claude plugin test plugins/sidekick-summary
-claude plugin test plugins/architect-mode
 claude plugin validate .
 python3 tools/bars.py check
 ```
@@ -215,6 +214,19 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 | `register <plugin> <description>` | Listed once; name starting with `tovar-` and folder without a manifest refused | test_bars > RegisterPluginTest (all three tests) |
 | `overlap <bar> <set>` | Verbs equal to a thinking action (own or generic) or naming a character flagged; unknown bar or set fails; quoted brackets parsed; no data folder argument | test_bars > OverlapTest (all tests), RosterParsingTest.test_a_bracket_inside_a_quoted_thinking_action_does_not_cut_the_list |
 | No command, unknown command, wrong arguments | Usage printed, non-zero exit | test_bars > ScriptUsageTest.test_no_command_or_an_unknown_one_prints_the_usage, ScriptUsageTest.test_each_command_explains_wrong_arguments (added) |
+
+## architect-mode
+
+| User does | Must happen | Tests |
+|---|---|---|
+| Installs it | No lock, pane, popup or settings | test_architect_mode > PluginTest.test_it_is_not_a_gate |
+| Starts a run | Picks jobs and checklists; the skill loads small files only when needed | test_architect_mode > PluginTest.test_skill_is_small_and_links_every_file, PluginTest.test_skill_picks_jobs_and_checklists |
+| Reaches a decision | A pros and cons table, then a question | test_architect_mode > PluginTest.test_every_decision_shows_a_table_then_asks |
+| Picks a design talk | One teacher per topic, closed by the user | test_architect_mode > PluginTest.test_design_talk_uses_one_teacher_per_topic, PluginTest.test_teacher_closes_with_the_notification, PluginTest.test_teacher_is_the_only_agent_and_cannot_write |
+| Says go | Nothing changes before it; drift is recorded and reported | test_architect_mode > PluginTest.test_run_waits_records_drift_and_reports |
+| Audits or refactors | Backlog kept, tests and proof required | test_architect_mode > PluginTest.test_audit_and_refactor_keep_their_safety |
+| Learns something | Saved as general data in the memory folder | test_architect_mode > PluginTest.test_memory_is_general_data |
+| Needs a library | Official MCP, plugin and docs first, nothing installed without a yes | test_architect_mode > PluginTest.test_libraries_prefer_official_sources |
 
 ## Repo rules
 

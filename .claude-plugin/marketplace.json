@@ -38,7 +38,7 @@
     {
       "name": "architect-mode",
       "source": "./plugins/architect-mode",
-      "description": "Experts judge, you decide, and code changes only after your approval."
+      "description": "A pre-building assistant: it teaches while you decide, plans the run, and reports plan against reality."
     }
   ]
 }

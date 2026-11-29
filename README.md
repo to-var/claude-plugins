@@ -9,7 +9,7 @@ Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars
 | [memory-snippets](plugins/memory-snippets/README.md) | Snippets of your global `CLAUDE.md`. |
 | [sidekick-summary](plugins/sidekick-summary/README.md) | Character bars that narrate each turn. |
 | [tmux-skins](plugins/tmux-skins/README.md) | A tmux config and menu with skins. |
-| [architect-mode](plugins/architect-mode/README.md) | Code changes only after your approval. |
+| [architect-mode](plugins/architect-mode/README.md) | Teaches while you decide, plans the run, and reports how it went. |
 
 ## Install
 
@@ -168,7 +168,7 @@ python3 plugins/tmux-skins/scripts/tmux_skins.py tmux create zelda2 --file draft
 
 ## architect-mode
 
-Experts judge the work, you decide, and code changes only after your approval. The plugin blocks unapproved edits itself. Start it with `/architect-mode:architect`.
+A pre-building assistant: it teaches while you decide, plans the run, and reports plan against reality. Start it with `/architect-mode:architect`.
 
 Details are in [plugins/architect-mode/README.md](plugins/architect-mode/README.md).
 
