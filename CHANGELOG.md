@@ -2,6 +2,11 @@
 
 Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entries are newest first, grouped by plugin. Versions follow [semantic versioning](https://semver.org). Releases are tagged `<plugin>-v<version>`, for example `tmux-skins-v0.0.1`.
 
+## customize 0.1.0 (2026-11-29)
+
+### Changed
+- A set can now have any number of spinner verbs, startup lines, tips and subagent names, from 1 up. Line lengths keep their maximum.
+
 ## customize 0.0.1 (2026-11-29)
 
 ### Added
