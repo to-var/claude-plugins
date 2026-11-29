@@ -16,7 +16,7 @@ const bar = (maxRows = 5) => ({
 
 type Setup = { limits?: unknown[]; run?: (argv: readonly string[]) => unknown }
 
-// The hooks a test registers stand for the engine beneath the plugin.
+// The hooks a test registers play the engine beneath the plugin.
 function engine(on: any, { limits = LIMITS, run }: Setup = {}) {
   const calls: string[] = []
   on('clock.now', () => ({ value: NOW }))

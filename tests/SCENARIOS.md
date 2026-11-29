@@ -11,6 +11,7 @@ How to run everything:
 python3 -m unittest discover -s tests
 claude plugin test plugins/customize
 claude plugin test plugins/sidekick-summary
+claude plugin test plugins/status-bar
 claude plugin validate .
 python3 tools/bars.py check
 ```
@@ -227,6 +228,19 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 | Audits or refactors | Backlog kept, tests and proof required | test_architect_mode > PluginTest.test_audit_and_refactor_keep_their_safety |
 | Learns something | Saved as general data in the memory folder | test_architect_mode > PluginTest.test_memory_is_general_data |
 | Needs a library | Official MCP, plugin and docs first, nothing installed without a yes | test_architect_mode > PluginTest.test_libraries_prefer_official_sources |
+
+## status-bar
+
+| User does | Must happen | Tests |
+|---|---|---|
+| Finishes a turn | Usage, codegraph and token rows are drawn | bar.test.tsx > three rows after a turn |
+| Runs a subagent | Its tokens are listed apart and add up | bar.test.tsx > subagent tokens are listed apart from main |
+| Interrupts a turn | Nothing is added | bar.test.tsx > a turn without usage adds nothing |
+| Runs /clear | The token list is empty | bar.test.tsx > clear empties the token list |
+| Uses Windows | codegraph is started through cmd | bar.test.tsx > codegraph falls back to cmd |
+| Has no codegraph or git | A plain message, no error | bar.test.tsx > no codegraph says not installed; failed git leaves not indexed out |
+| Has no limits or little room | Missing parts and rows are left out | bar.test.tsx > no rate limits leaves usage and weekly out; one row draws only the context row |
+| Types or scrolls | Drawing starts no process | bar.test.tsx > drawing runs no process |
 
 ## Repo rules
 

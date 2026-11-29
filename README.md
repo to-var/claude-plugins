@@ -1,6 +1,6 @@
 # claude-plugins
 
-Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins and architect mode. Six plugins in one marketplace.
+Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins, a status bar and architect mode. Seven plugins in one marketplace.
 
 | Plugin | What it does |
 |---|---|
@@ -9,6 +9,7 @@ Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars
 | [memory-snippets](plugins/memory-snippets/README.md) | Snippets of your global `CLAUDE.md`. |
 | [sidekick-summary](plugins/sidekick-summary/README.md) | Character bars that narrate each turn. |
 | [tmux-skins](plugins/tmux-skins/README.md) | A tmux config and menu with skins. |
+| [status-bar](plugins/status-bar/README.md) | A status line with usage limits, codegraph state and token use. |
 | [architect-mode](plugins/architect-mode/README.md) | Teaches while you decide, plans the run, and reports how it went. |
 
 ## Install
@@ -22,6 +23,7 @@ claude plugin install answer-styles@tovar
 claude plugin install memory-snippets@tovar
 claude plugin install sidekick-summary@tovar
 claude plugin install tmux-skins@tovar
+claude plugin install status-bar@tovar
 claude plugin install architect-mode@tovar
 ```
 
@@ -165,6 +167,10 @@ python3 plugins/tmux-skins/scripts/tmux_skins.py tmux list                  # sk
 python3 plugins/tmux-skins/scripts/tmux_skins.py tmux apply --dry-run --data <folder>   # follow the active set, show the change
 python3 plugins/tmux-skins/scripts/tmux_skins.py tmux create zelda2 --file draft.json --data <folder>
 ```
+
+## status-bar
+
+A status line with context and usage limits, codegraph state and exact token use per agent. Details are in [plugins/status-bar/README.md](plugins/status-bar/README.md).
 
 ## architect-mode
 
