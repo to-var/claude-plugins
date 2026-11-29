@@ -33,6 +33,13 @@ class PluginTest(unittest.TestCase):
         self.assertEqual(manifest["version"], "0.4.0")
         self.assertEqual(manifest["author"]["name"], "Jose Tovar")
 
+    def test_it_is_not_a_gate(self):
+        manifest = load(PLUGIN / ".claude-plugin" / "plugin.json")
+        self.assertNotIn("userConfig", manifest)
+        self.assertNotIn("types", manifest)
+        for name in ("hooks", "types", "tests"):
+            self.assertFalse((PLUGIN / name).exists(), name)
+
     def test_marketplace_lists_it(self):
         market = load(REPO / ".claude-plugin" / "marketplace.json")
         self.assertEqual(market["name"], "tovar")
@@ -78,12 +85,6 @@ class PluginTest(unittest.TestCase):
         for name in EXPERTS:
             self.assertIn(f"`{name}`", text)
 
-    def test_skill_uses_lock_tools(self):
-        text = read(SKILL / "SKILL.md")
-        for tool in ("start", "plan", "finish", "note"):
-            self.assertIn(f"`mcp__architect-mode__{tool}`", text)
-        self.assertIn("/architect-off", text)
-
     def test_skill_names_run_types_and_links_their_files(self):
         text = read(SKILL / "SKILL.md")
         for kind in ("build", "refactor", "both", "audit"):
@@ -119,11 +120,6 @@ class PluginTest(unittest.TestCase):
         self.assertIn("`${CLAUDE_PLUGIN_DATA}`", read(SKILL / "SKILL.md"))
         for name in ("audit.md", "refactor.md", "frameworks.md"):
             self.assertNotIn("${CLAUDE_", read(SKILL / name), name)
-
-    def test_refactor_and_audit_follow_the_lock(self):
-        refactor = read(SKILL / "refactor.md")
-        self.assertLess(refactor.index("mcp__architect-mode__start"), refactor.index("write them"))
-        self.assertIn("holds only the backlog file", read(SKILL / "audit.md"))
 
     def test_no_em_or_en_dashes(self):
         for path in PLUGIN.rglob("*"):
