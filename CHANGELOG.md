@@ -7,15 +7,20 @@ History before this file is in `git log`.
 ## customize 3.0.0 (2026-11-28)
 
 ### Added
-- Each part (spinner verbs, tips, startup lines, subagent names) can come from its own set or hold custom content.
+- `/customize:all` builds one set on one subject, applies all four parts with one backup, and turns them all off.
+- A skill for each part: `/customize:spinner`, `/customize:tips`, `/customize:startup` and `/customize:agent-names`.
+- Mixing: each part (spinner verbs, tips, startup lines, subagent names) can come from its own set.
+- Custom overrides: a part can hold your own content, which wins over its set until you clear it.
 - A status that says when a file was changed outside customize.
 
 ### Changed
-- `tovar-core` is now `customize`. The commands are `/customize:all`, `/customize:spinner`, `/customize:tips`, `/customize:startup`, `/customize:agent-names` and `/customize:undo`.
+- `tovar-core` is now `customize`. Install it once with `claude plugin install customize@tovar`. The commands are `/customize:all`, `/customize:spinner`, `/customize:tips`, `/customize:startup`, `/customize:agent-names` and `/customize:undo`.
+- Themes are now called sets.
+- Your files and the record of what is on live in `customize` inside your Claude config folder, in one master settings file.
+- One time migration: the first command after the update copies your earlier sets, styles, snippets and backups there, and renames the applied files in one backup. The old data folder is left as it was.
+- One undo timeline: every change of `customize`, `answer-styles` and `memory-snippets` is in the same list of backups. Undo puts back only what a change wrote, so later edits elsewhere stay.
+- Export format: a set is saved and exported as one `set.json` file instead of three files. Folders in the old format can still be imported.
 - Output styles moved to the `answer-styles` plugin and `CLAUDE.md` snippets to the `memory-snippets` plugin. Install the ones you use.
-- Themes are now called sets. Your files live in `customize` inside your Claude config folder.
-- The first command after the update copies your earlier sets, styles, snippets and backups there, and renames the applied files in one backup. The old data folder is left as it was.
-- Undo puts back only what a change wrote, so later edits elsewhere stay.
 
 ## answer-styles 1.0.0 (2026-11-28)
 
@@ -50,6 +55,22 @@ First release. `CLAUDE.md` snippets used to be part of `tovar-core`.
 ### Changed
 - Renamed from `tovarchitect` and moved into this marketplace. The command is now `/architect-mode:architect`. Saved backlogs and framework rules do not move by themselves.
 - Architect mode is offered for big work only. An edit no longer asks.
+
+## tmux-skins 2.0.0 (2026-11-28)
+
+### Added
+- Your own `~/.tmux.conf` is also saved as `~/.tmux.conf.before-tmux-skins`. `off` restores from the backup, or else from that file.
+
+### Changed
+- `tovar-shell` is now `tmux-skins`. Install it once with `claude plugin install tmux-skins@tovar`. The command is now `/tmux-skins:tmux`.
+- The menu files live in `~/.config/tmux/tmux-skins`. A config applied by the earlier version keeps working until you apply again, and `off` removes both folders.
+- Your own tools now go in `~/.config/tmux/tmux-skins-tools.json`. The earlier `tovar-tools.json` is still read while the new file does not exist, and is never deleted.
+- The first command copies your skins, backups and record from the earlier data folder, without overwriting anything. The old folder is left as it was.
+- The environment variable `TOVAR_STATE` is now `TMUX_SKINS_STATE`. The JSON output says `active_set` and `matches_set`.
+
+### Fixed
+- `off` no longer deletes `~/.tmux.conf` when your earlier config cannot be found, or when there is no record whether you had one. It says what to do instead.
+- Your earlier config comes back exactly as it was, with its line endings and encoding.
 
 ## tovar-shell 1.1.0 (2026-11-22)
 

@@ -2,9 +2,9 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "customize",
   "version": "3.0.0",
-  "description": "Personalize Claude Code with sets (spinner verbs, tips, startup lines, subagent names), output styles and global CLAUDE.md snippets, all managed through skills.",
+  "description": "Personalize Claude Code with sets of spinner verbs, tips, startup lines and subagent names, all managed through skills.",
   "author": { "name": "Jose Tovar" },
   "repository": "https://github.com/to-var/claude-plugins",
-  "keywords": ["spinner", "output-style", "personalization", "claude-md"],
+  "keywords": ["spinner", "tips", "subagent-names", "personalization"],
   "types": "./types/index.d.ts"
 }
