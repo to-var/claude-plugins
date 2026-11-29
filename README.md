@@ -154,7 +154,7 @@ Run `/tmux-skins:tmux` to apply a **skin**. A skin sets the colors, border, curs
 | Skin | Look |
 |---|---|
 | `videogames` | SNES RPG: blue window, white frame, gold highlight, `▶` cursor. |
-| `smash-bros` | Black with red and yellow, heavy frames. |
+| `smash-bros` | Black with gold, blue, pink and red, heavy frames. |
 | `pokemon` | White rounded box, black text, red trim, arrow cursor. |
 | `zelda` | Dark stone, gold frame, green highlight, triforce cursor. |
 | `street-fighter` | Arcade black, yellow and red, boxed buttons. |

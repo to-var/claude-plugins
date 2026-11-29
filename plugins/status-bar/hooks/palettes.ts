@@ -7,7 +7,7 @@ const PALETTES: Record<string, Palette> = {
   'movies': { fill: '#d7af00', hot: '#af0000', dim: '#767676' },
   'pokemon': { fill: '#ff0000', hot: '#ffff00', dim: '#808080' },
   'pop-culture': { fill: '#ff87ff', hot: '#00ffff', dim: '#af87d7' },
-  'smash-bros': { fill: '#ffff00', hot: '#ff0000', dim: '#808080' },
+  'smash-bros': { fill: '#d78700', hot: '#ff0000', dim: '#808080' },
   'street-fighter': { fill: '#ffff00', hot: '#ff0000', dim: '#585858' },
   'videogames': { fill: '#ffff00', hot: '#ffaf00', dim: '#8a8a8a' },
   'zelda': { fill: '#ffd700', hot: '#00af00', dim: '#87875f' },

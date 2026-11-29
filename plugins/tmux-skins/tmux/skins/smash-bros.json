@@ -4,12 +4,12 @@
     "bg": 233,
     "text": 231,
     "dim": 244,
-    "accent": 226,
+    "accent": 172,
     "accent2": 196,
     "ink": 16,
-    "select_bg": 160,
+    "select_bg": 26,
     "select_fg": 231,
-    "head": 214,
+    "head": 161,
     "status_bg": 233
   },
   "menu": {

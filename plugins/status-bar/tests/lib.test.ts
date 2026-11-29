@@ -109,7 +109,7 @@ test('section colors, with the fill for other sets', () => {
 })
 
 test('colors of a set, with a default', () => {
-  expect(paletteOf('smash-bros')).toEqual({ fill: '#ffff00', hot: '#ff0000', dim: '#808080' })
+  expect(paletteOf('smash-bros')).toEqual({ fill: '#d78700', hot: '#ff0000', dim: '#808080' })
   expect(paletteOf('unknown')).toEqual(paletteOf(undefined))
   expect(paletteOf('toString')).toEqual(paletteOf(undefined))
 })
