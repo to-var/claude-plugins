@@ -63,14 +63,14 @@ class FormatTest(SetsCase):
         self.run_action("apply", "mine")
         self.assertEqual(self.read_json(self.tips_file), shown["tips"])
 
-    def test_each_part_is_checked_with_todays_limits(self):
+    def test_each_part_is_checked_on_its_own(self):
         good = sets.normalize(sample_theme())
         for part in sets.PARTS:
             self.assertEqual(sets.part_problems(good, part), [], part)
-        broken = {"spinner": ({"verbs": ["v"]}, "verbs: needs 40, has 1"),
+        broken = {"spinner": ({"verbs": []}, "verbs: needs at least 1 item"),
                   "tips": ({"tipsLabel": " "}, "tipsLabel is empty"),
-                  "startup": ({"announcements": []}, "announcements: needs 20, has 0"),
-                  "agentNames": ({"names": ["Neo"]}, "names: needs at least 100, has 1")}
+                  "startup": ({"announcements": []}, "announcements: needs at least 1 item"),
+                  "agentNames": ({"names": []}, "names: needs at least 1 item")}
         for part, (change, message) in broken.items():
             bad = {**good, **change}
             self.assertIn(message, sets.part_problems(bad, part))
@@ -81,8 +81,8 @@ class FormatTest(SetsCase):
     def test_check_reports_a_broken_set(self):
         self.put(self.new / "bad", set_file(tips="no object", spinner="no list"))
         text = "\n".join(self.run_action("check", "bad").lines)
-        self.assertIn("verbs: needs 40, has 0", text)
-        self.assertIn("tips: needs 20, has 5", text)
+        self.assertIn("verbs: needs at least 1 item", text)
+        self.assertIn("tips: needs at least 1 item", text)
 
     def test_a_newer_set_is_listed_but_never_read_or_overwritten(self):
         text = '{"format": 2, "display": "Later"}'

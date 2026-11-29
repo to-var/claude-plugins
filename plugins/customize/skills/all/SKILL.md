@@ -68,16 +68,16 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" set create <name> --file <d
 
 10. **Apply** it (see below). Do not apply the four parts one by one.
 
-Content rules:
+Content rules. Every list takes any number of items from 1. The numbers below are defaults.
 
 | Key | Rule |
 |---|---|
 | `display` | The display name. |
 | `tipsLabel` | The tips label. |
-| `verbs` | Exactly 40. "-ing" phrases, at most 30 characters, about working (thinking, searching, building) in the voice of the subject. |
-| `announcements` | Exactly 20 startup lines, at most 90 characters. At least one invites the user to type a task. |
-| `tips` | Exactly 15 fun facts about the subject, at most 90 characters each. Do not write the plugin tips, customize adds them. |
-| `names` | At least 100 (about 150 is good), at most 20 characters each, no repeats. Fictional characters or mascots only, no private people. |
+| `verbs` | 40 unless the user asks for another number. "-ing" phrases, at most 30 characters, about working (thinking, searching, building) in the voice of the subject. |
+| `announcements` | 20 startup lines unless asked, at most 90 characters. At least one invites the user to type a task. |
+| `tips` | 15 fun facts unless asked, about the subject, at most 90 characters each. Do not write the plugin tips, customize adds them. |
+| `names` | About 150 unless asked (fewer names repeat more often), at most 20 characters each, no repeats. Fictional characters or mascots only, no private people. |
 
 Prefer lines most fans would recognise over deep cuts.
 

@@ -16,8 +16,6 @@ KEYS = ("display", "tipsLabel", "verbs", "announcements", "tips", "names")
 TEXT_KEYS = ("display", "tipsLabel")
 PARTS = {"spinner": ("verbs",), "startup": ("announcements",), "tips": ("tipsLabel", "tips"),
          "agentNames": ("names",)}
-COUNTS = {"verbs": 40, "announcements": 20, "tips": 20}
-MIN_NAMES = 100
 MAX_LEN = {"verbs": 30, "announcements": 90, "tips": 90, "names": 20}
 
 # The five tips that explain the plugin.
@@ -57,10 +55,11 @@ def _key_problems(theme, key):
     found = []
     value = theme.get(key)
     entries = value if isinstance(value, list) else []
-    if key in COUNTS and len(entries) != COUNTS[key]:
-        found.append(f"{key}: needs {COUNTS[key]}, has {len(entries)}")
-    if key == "names" and len(entries) < MIN_NAMES:
-        found.append(f"names: needs at least {MIN_NAMES}, has {len(entries)}")
+    own = entries
+    if key == "tips":  # the plugin tips do not count, every set gets them
+        own = [e for e in entries if not (isinstance(e, str) and PLUGIN_TIP.match(e))]
+    if not own:
+        found.append(f"{key}: needs at least 1 item")
     return found + entry_problems(key, entries, MAX_LEN[key])
 
 
