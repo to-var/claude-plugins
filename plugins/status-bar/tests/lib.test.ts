@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { compact, countFiles, countTokens, figuresOf, figuresWidth, graphLine, graphOf, tokenLine, until } from '../hooks/lib'
+import { cachePercent, compact, countFiles, countTokens, diffOf, figuresOf, figuresWidth, graphLine, graphOf, modelName, prOf, projectOf, tokenLine, until } from '../hooks/lib'
 
 const NOW = Date.parse('2026-11-28T12:00:00Z')
 const at = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString()
@@ -63,7 +63,8 @@ test('one figure per group, with a mark ahead of pace', () => {
     ['Weekly Usage', '71% !', '3d 4h'],
   ])
   expect(figuresWidth(figures)).toBe(
-    '[Context | 42%] [Usage | 18% | 2h 10m] [Weekly Usage | 71% ! | 3d 4h]'.length,
+    // Each group leads with an emoji two columns wide and a space.
+    '[Context | 42%] [Usage | 18% | 2h 10m] [Weekly Usage | 71% ! | 3d 4h]'.length + 9,
   )
   expect(figuresOf({ percent: 80, limits: [] }, NOW)[0]?.value).toBe('80% !')
   expect(figuresOf({ limits: [] }, NOW).map(f => f.value)).toEqual(['-'])
@@ -74,4 +75,58 @@ test('a limit with no or a past reset time', () => {
   expect(none?.note).toBe('')
   const [, past] = figuresOf({ limits: [{ kind: 'five_hour', percentUsed: 1, resetsAt: at(-5) }] }, NOW)
   expect(past?.note).toBe('now')
+})
+
+test('a short model name', () => {
+  expect(modelName('claude-sonnet-5-5')).toBe('Sonnet 5.5')
+  expect(modelName('claude-opus-5-20260101[1m]')).toBe('Opus 5')
+  expect(modelName('us.anthropic.claude-haiku-4-5-v1:0')).toBe('Haiku 4.5')
+  expect(modelName('other-model')).toBe('other-model')
+})
+
+test('git branch and unsaved changes', () => {
+  expect(projectOf('## main...origin/main [ahead 1]\n')).toEqual({ branch: 'main', dirty: false, ahead: 1 })
+  expect(projectOf('## feat/a.b\n M x.ts\n')).toEqual({ branch: 'feat/a.b', dirty: true })
+  expect(projectOf('## No commits yet on main\n?? a\n')).toEqual({ branch: 'main', dirty: true })
+  expect(projectOf('## HEAD (no branch)\n')).toEqual({ branch: 'HEAD', dirty: false })
+  expect(projectOf('')).toEqual({ dirty: false })
+})
+
+test('commits ahead and behind', () => {
+  expect(projectOf('## a...o/a [ahead 4, behind 2]\n')).toEqual({ branch: 'a', dirty: false, ahead: 4, behind: 2 })
+  expect(projectOf('## a...o/a [gone]\n')).toEqual({ branch: 'a', dirty: false })
+})
+
+test('changed lines', () => {
+  expect(diffOf(' 3 files changed, 120 insertions(+), 34 deletions(-)\n')).toEqual({ added: 120, removed: 34 })
+  expect(diffOf(' 1 file changed, 1 deletion(-)\n')).toEqual({ added: 0, removed: 1 })
+  expect(diffOf('')).toEqual({ added: 0, removed: 0 })
+})
+
+test('only an open pull request shows', () => {
+  const json = (more: object) => JSON.stringify({ number: 12, state: 'OPEN', isDraft: false, reviewDecision: '', ...more })
+  expect(prOf(json({}))).toEqual({ number: 12, review: 'pending' })
+  expect(prOf(json({ reviewDecision: 'APPROVED' }))).toEqual({ number: 12, review: 'approved' })
+  expect(prOf(json({ reviewDecision: 'CHANGES_REQUESTED' }))).toEqual({ number: 12, review: 'changes requested' })
+  expect(prOf(json({ isDraft: true }))).toEqual({ number: 12, review: 'draft' })
+  expect(prOf(json({ state: 'MERGED' }))).toBe(undefined)
+  expect(prOf('no pull requests found')).toBe(undefined)
+})
+
+test('the share of input read from cache', () => {
+  expect(cachePercent({ read: 92, total: 100 })).toBe(92)
+  expect(cachePercent({ read: 0, total: 0 })).toBe(undefined)
+})
+
+test('figures take traffic light colors, each with its own thresholds', () => {
+  const colors = (percent: number) =>
+    figuresOf({
+      percent,
+      limits: [{ kind: 'five_hour', percentUsed: percent }, { kind: 'seven_day', percentUsed: percent }],
+    }, NOW).map(f => f.color)
+  expect(colors(69)).toEqual(['green', 'green', 'green'])
+  expect(colors(70)).toEqual(['yellow', 'yellow', 'yellow'])
+  expect(colors(85)).toEqual(['red', 'yellow', 'yellow'])
+  expect(colors(90)).toEqual(['red', 'red', 'red'])
+  expect(figuresOf({ limits: [] }, NOW)[0]?.color).toBe(undefined)
 })

@@ -234,8 +234,12 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 
 | User does | Must happen | Tests |
 |---|---|---|
+| Opens a project | Model, folder, branch and the tools it uses, in the old colors | bar.test.tsx > python and node show only when the project uses them; an active venv shows python with its name; a folder without git shows the model and folder; the project row has the old colors |
+| Has two rows | The project and usage rows stay | bar.test.tsx > two rows keep the project and usage rows |
 | Finishes a turn | Usage, codegraph and token rows are drawn, with no progress bars | bar.test.tsx > three rows after a turn; there are no progress bars |
-| Reads the bar | Labels are bold, reset times italic, no colors | bar.test.tsx > labels are bold, times italic, with no colors |
+| Reads the bar | Labels bold and plain, figures in traffic light colors, no backgrounds | bar.test.tsx > labels are bold and plain, figures take their level color; lib.test.ts > figures take traffic light colors, each with its own thresholds |
+| Works on a branch | Commits ahead and behind, changed lines and the open pull request | bar.test.tsx > commits, changed lines and the pull request show; lib.test.ts > commits ahead and behind; changed lines; only an open pull request shows |
+| Reads the cache figure | The share of input from cache, empty after /clear | bar.test.tsx > the cache share adds up over main turns and clears; lib.test.ts > the share of input read from cache |
 | Has a narrow terminal | Reset times are left out | bar.test.tsx > a narrow terminal leaves the reset times out |
 | Is ahead of pace | Only that figure is marked | bar.test.tsx > only a figure ahead of pace is marked |
 | Runs a subagent | Its tokens are listed apart and add up | bar.test.tsx > subagent tokens are listed apart from main; the token row folds agents inside the width |
@@ -243,7 +247,7 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 | Runs /clear | The token list is empty | bar.test.tsx > clear empties the token list |
 | Uses Windows | codegraph is started through cmd | bar.test.tsx > codegraph falls back to cmd |
 | Has no codegraph or git | A plain message, no error | bar.test.tsx > no codegraph says not installed; failed git leaves not indexed out |
-| Has no limits or little room | Missing parts and rows are left out | bar.test.tsx > no rate limits leaves usage and weekly out; one row draws only the first row |
+| Has no limits or little room | Missing parts and rows are left out | bar.test.tsx > no rate limits leaves usage and weekly out; one row draws only the usage row |
 | Types or scrolls | Drawing starts no process | bar.test.tsx > drawing runs no process |
 
 ## Repo rules

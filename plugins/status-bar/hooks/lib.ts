@@ -65,9 +65,16 @@ export function tokenLine(spenders: Spender[], columns: number): string {
 }
 
 const WINDOWS: Record<string, number> = { five_hour: 5 * 3_600_000, seven_day: 7 * 86_400_000 }
-const LABELS: Record<string, string> = { five_hour: 'Usage', seven_day: 'Weekly Usage' }
+const LABELS: Record<string, [string, string]> = { five_hour: ['⚡', 'Usage'], seven_day: ['📅', 'Weekly Usage'] }
 
-export type Figure = { label: string; value: string; note: string }
+export type Figure = { icon: string; label: string; value: string; note: string; color?: string }
+
+// Traffic light colors: the percent where each figure turns yellow, then red.
+const THRESHOLDS: Record<string, [number, number]> = { context: [70, 85], five_hour: [70, 90], seven_day: [70, 90] }
+const light = (kind: string, percent: number) => {
+  const [yellow, red] = THRESHOLDS[kind]!
+  return percent >= red ? 'red' : percent >= yellow ? 'yellow' : 'green'
+}
 
 // A figure that needs attention ends in "!".
 const shown = (percent: number | undefined, isHot: boolean) =>
@@ -78,25 +85,79 @@ const shown = (percent: number | undefined, isHot: boolean) =>
 export function figuresOf(usage: Usage, now: number): Figure[] {
   const context = usage.percent
   const figures: Figure[] = [
-    { label: 'Context', value: shown(context, (context ?? 0) >= 80), note: '' },
+    { icon: '🧠', label: 'Context', value: shown(context, (context ?? 0) >= 80), note: '',
+      color: context === undefined ? undefined : light('context', context) },
   ]
-  for (const [kind, label] of Object.entries(LABELS)) {
+  for (const [kind, [icon, label]] of Object.entries(LABELS)) {
     const limit = usage.limits.find(l => l.kind === kind)
     if (!limit) continue
     const left = limit.resetsAt ? Date.parse(limit.resetsAt) - now : NaN
     const pace = Number.isNaN(left) ? undefined : Math.min(1, Math.max(0, 1 - left / WINDOWS[kind]!))
     figures.push({
+      icon,
       label,
       value: shown(limit.percentUsed, pace !== undefined && limit.percentUsed > pace * 100),
       note: limit.resetsAt ? until(limit.resetsAt, now) : '',
+      color: light(kind, limit.percentUsed),
     })
   }
   return figures
 }
 
 // The length of the row that draws every group, one space apart. A group is its
-// two brackets, and the label and the value with " | " between.
+// an emoji two columns wide and a space, two brackets, and the label and the
+// value with " | " between.
 export function figuresWidth(figures: Figure[]): number {
-  const widths = figures.map(f => f.label.length + f.value.length + 5 + (f.note ? f.note.length + 3 : 0))
+  const widths = figures.map(f => f.label.length + f.value.length + 8 + (f.note ? f.note.length + 3 : 0))
   return widths.reduce((sum, width) => sum + width, figures.length - 1)
+}
+
+// "claude-sonnet-5-5" reads as "Sonnet 5.5"; another id stays as it is.
+export function modelName(id: string): string {
+  const found = /claude-([a-z]+)-(\d)(?:-(\d{1,2})(?!\d))?/.exec(id)
+  if (!found) return id
+  const [, family, major, minor] = found
+  return `${family![0]!.toUpperCase()}${family!.slice(1)} ${major}${minor ? `.${minor}` : ''}`
+}
+
+// The branch, whether anything is unsaved, and the commits ahead of and behind
+// the server, from "git status --porcelain --branch".
+export function projectOf(status: string): { branch?: string; dirty: boolean; ahead?: number; behind?: number } {
+  const [head = '', ...changes] = status.split('\n').filter(Boolean)
+  if (!head.startsWith('## ')) return { dirty: false }
+  const name = head.slice(3).replace(/^No commits yet on /, '')
+  const ahead = /[[ ]ahead (\d+)/.exec(head)?.[1]
+  const behind = /[[ ]behind (\d+)/.exec(head)?.[1]
+  return {
+    branch: name.split('...')[0]!.split(' ')[0]!,
+    dirty: changes.length > 0,
+    ...(ahead ? { ahead: Number(ahead) } : {}),
+    ...(behind ? { behind: Number(behind) } : {}),
+  }
+}
+
+// The unsaved changed lines, from "git diff --shortstat HEAD".
+export function diffOf(shortstat: string): { added: number; removed: number } {
+  const count = (word: string) => Number(new RegExp(`(\\d+) ${word}`).exec(shortstat)?.[1] ?? 0)
+  return { added: count('insertion'), removed: count('deletion') }
+}
+
+// The open pull request in the output of "gh pr view".
+export function prOf(json: string): { number: number; review: string } | undefined {
+  const found = parsed(json)
+  if (found?.state !== 'OPEN' || typeof found.number !== 'number') return undefined
+  const decided: Record<string, string> = { APPROVED: 'approved', CHANGES_REQUESTED: 'changes requested' }
+  return { number: found.number, review: found.isDraft ? 'draft' : (decided[found.reviewDecision] ?? 'pending') }
+}
+
+function parsed(text: string): any {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+export function cachePercent(cache: { read: number; total: number }): number | undefined {
+  return cache.total ? Math.round((cache.read / cache.total) * 100) : undefined
 }
