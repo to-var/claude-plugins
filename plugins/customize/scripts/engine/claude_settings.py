@@ -1,5 +1,5 @@
 """Reading the user's Claude settings.json without ever clobbering it."""
-from . import TovarError, files, paths
+from . import CustomizeError, files, paths
 
 
 def as_dict(value):
@@ -13,5 +13,5 @@ def load():
         return {}
     settings = files.read_json_file(paths.settings_path())
     if not isinstance(settings, dict):
-        raise TovarError(f"{paths.settings_path()} is not a JSON object, so nothing was changed.")
+        raise CustomizeError(f"{paths.settings_path()} is not a JSON object, so nothing was changed.")
     return settings

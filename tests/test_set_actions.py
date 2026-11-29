@@ -2,8 +2,8 @@
 import json
 import unittest
 
-from tovar_helpers import TovarCase, ns, run_part, sample_theme, write_old_theme
-from engine import TovarError, sets
+from helpers import Case, ns, run_part, sample_theme, write_old_theme
+from engine import CustomizeError, sets
 
 
 def add_example(case, name, display="Example Theme"):
@@ -18,7 +18,7 @@ def saved(case, name=""):
     return case.config / "customize" / "sets" / name
 
 
-class RulesTest(TovarCase):
+class RulesTest(Case):
     def test_a_valid_draft_has_no_problems_once_normalized(self):
         self.assertEqual(sets.problems(sets.normalize(sample_theme())), [])
 
@@ -53,7 +53,7 @@ class RulesTest(TovarCase):
         self.assertIn("announcements: every item must be non-empty text", text)
 
 
-class CreateTest(TovarCase):
+class CreateTest(Case):
     def create(self, name="star-wars", **options):
         return sets.run(ns("create", name, file=str(self.draft()), **options))
 
@@ -71,22 +71,22 @@ class CreateTest(TovarCase):
 
     def test_create_refuses_a_taken_name_and_bad_names(self):
         self.create()
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             self.create()
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             self.create("Bad Name")
 
     def test_create_with_problems_saves_nothing_and_lists_them(self):
         path = self.draft(sample_theme(names=["Neo"]), name="short.json")
-        with self.assertRaises(TovarError) as caught:
+        with self.assertRaises(CustomizeError) as caught:
             sets.run(ns("create", "thin", file=str(path)))
         self.assertIn("names: needs at least 100, has 1", str(caught.exception))
         self.assertFalse(saved(self, "thin").exists())
 
     def test_create_needs_a_source_and_refuses_two(self):
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             sets.run(ns("create", "x"))
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             sets.run(ns("create", "x", file=str(self.draft()), from_="star-wars"))
 
     def test_create_from_an_example_copies_it(self):
@@ -117,7 +117,7 @@ class CreateTest(TovarCase):
         lone = self.tmp / "lone"
         write_old_theme(lone, sets.normalize(sample_theme()))
         (lone / "extras.json").unlink()
-        with self.assertRaises(TovarError) as caught:
+        with self.assertRaises(CustomizeError) as caught:
             sets.run(ns("create", "no-names", file=str(lone)))
         self.assertIn("names: needs at least 100, has 0", str(caught.exception))
         self.assertFalse(saved(self, "no-names").exists())
@@ -131,7 +131,7 @@ class CreateTest(TovarCase):
         self.assertIn("Pokémon", (self.tmp / "out" / "set.json").read_text(encoding="utf-8"))
 
 
-class ChangeTest(TovarCase):
+class ChangeTest(Case):
     def setUp(self):
         super().setUp()
         sets.run(ns("create", "mine", file=str(self.draft())))
@@ -144,7 +144,7 @@ class ChangeTest(TovarCase):
         self.assertIn("Backup:", result.lines[-1])
 
     def test_update_refuses_examples(self):
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             sets.run(ns("update", "movies", file=str(self.draft())))
 
     def test_update_of_a_set_in_use_says_to_use_it_again(self):
@@ -155,12 +155,12 @@ class ChangeTest(TovarCase):
     def test_delete_removes_yours_and_refuses_examples(self):
         sets.run(ns("delete", "mine"))
         self.assertFalse(saved(self, "mine").exists())
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             sets.run(ns("delete", "movies"))
 
     def test_delete_of_a_set_in_use_is_refused(self):
         run_part("startup", "use", "mine")
-        with self.assertRaises(TovarError) as caught:
+        with self.assertRaises(CustomizeError) as caught:
             sets.run(ns("delete", "mine"))
         self.assertIn("in use (startup)", str(caught.exception))
         self.assertIn("turn it off", str(caught.exception))
@@ -172,11 +172,11 @@ class ChangeTest(TovarCase):
     def test_delete_of_a_set_behind_custom_content_is_refused(self):
         run_part("startup", "use", "mine")
         run_part("startup", "custom", file=str(self.draft(["Hello"], name="c.json")))
-        with self.assertRaisesRegex(TovarError, "in use"):
+        with self.assertRaisesRegex(CustomizeError, "in use"):
             sets.run(ns("delete", "mine"))
 
 
-class ReadShowCheckExportTest(TovarCase):
+class ReadShowCheckExportTest(Case):
     def setUp(self):
         super().setUp()
         sets.run(ns("create", "mine", file=str(self.draft())))
@@ -187,11 +187,11 @@ class ReadShowCheckExportTest(TovarCase):
         self.assertEqual(json.loads(result.lines[0])["tipsLabel"], "Holocron")
 
     def test_read_of_a_bad_source_explains(self):
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             sets.run(ns("read", str(self.tmp / "missing")))
         junk = self.tmp / "junk.json"
         junk.write_text('{"a": 1}', encoding="utf-8")
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             sets.run(ns("read", str(junk)))
 
     def test_show_summarises(self):
@@ -211,9 +211,9 @@ class ReadShowCheckExportTest(TovarCase):
     def test_export_writes_a_portable_folder_and_refuses_a_full_one(self):
         sets.run(ns("export", "mine", to=str(self.tmp / "out")))
         self.assertEqual(sets.read_item(self.tmp / "out")["display"], "Star Wars")
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             sets.run(ns("export", "mine", to=str(self.tmp / "out")))
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             sets.run(ns("export", "mine"))
 
     def test_list_marks_yours_and_examples(self):
@@ -225,10 +225,10 @@ class ReadShowCheckExportTest(TovarCase):
         self.assertEqual([r["name"] for r in rows if r["active"]], ["movies"])
 
     def test_unknown_action_is_a_clear_error(self):
-        with self.assertRaises(TovarError) as caught:
+        with self.assertRaises(CustomizeError) as caught:
             sets.run(ns("explode", "x"))
         self.assertIn("Unknown set action", str(caught.exception))
-        with self.assertRaisesRegex(TovarError, "Unknown set action"):
+        with self.assertRaisesRegex(CustomizeError, "Unknown set action"):
             sets.run(ns("apply", "mine"))
 
 

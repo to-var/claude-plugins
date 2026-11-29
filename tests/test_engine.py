@@ -1,11 +1,11 @@
 import unittest
 
-from tovar_helpers import TovarCase
-from engine import TovarError, files, paths
+from helpers import Case
+from engine import CustomizeError, files, paths
 from engine.files import Change
 
 
-class PathsTest(TovarCase):
+class PathsTest(Case):
     def test_folders_follow_the_environment(self):
         self.assertEqual(paths.old_data_dir(), self.data)
         self.assertEqual(paths.config_dir(), self.config)
@@ -17,7 +17,7 @@ class PathsTest(TovarCase):
         self.assertEqual(paths.memory_path(), self.config / "customize" / "memory.md")
 
 
-class ApplyChangesTest(TovarCase):
+class ApplyChangesTest(Case):
     def test_writes_and_backs_up_a_changed_file(self):
         target = self.config / "settings.json"
         target.write_text('{"a": 1}\n', encoding="utf-8")
@@ -85,9 +85,9 @@ class ApplyChangesTest(TovarCase):
         self.assertFalse((self.config / "customize" / "backups").exists())
 
     def test_restore_rejects_path_tricks_and_unknown_names(self):
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             files.restore("../x")
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             files.restore("20200101-000000")
 
     def test_line_endings_survive_a_round_trip(self):
@@ -101,7 +101,7 @@ class ApplyChangesTest(TovarCase):
     def test_invalid_json_names_the_file(self):
         target = self.config / "settings.json"
         target.write_text("{oops", encoding="utf-8")
-        with self.assertRaises(TovarError) as caught:
+        with self.assertRaises(CustomizeError) as caught:
             files.read_json_file(target)
         self.assertIn(str(target), str(caught.exception))
         self.assertIsNone(files.read_json_file(self.config / "missing.json"))

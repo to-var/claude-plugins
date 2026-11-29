@@ -1,30 +1,35 @@
-# tovar skill smoke tests
+# Skill smoke tests
 
 Skills cannot be tested by a script. Run these by hand after a change to a skill.
 Use a scratch config folder so nothing real changes:
-`CLAUDE_CONFIG_DIR=/tmp/tovar-try claude --plugin-dir plugins/tovar-core`
+`CLAUDE_CONFIG_DIR=/tmp/customize-try claude --plugin-dir plugins/customize --plugin-dir plugins/answer-styles --plugin-dir plugins/memory-snippets`
 
-## /tovar-core:themes
-1. Say "make a Pokemon-lite theme". Expect one question per step, each with a recommended option and a context question for verbs, lines, tips and names.
+## /customize:all
+1. Say "make a Pokemon-lite set". Expect one question per step, each with a recommended option and one context question for tone and topics.
 2. Reach the preview and ask for one change. Expect only that part to change.
-3. Expect the draft to be saved with `theme create`. Run `/tovar-core:themes` and list: the new theme shows as `yours`.
+3. Expect the draft to be saved with `set create`. Run `/customize:all` and list: the new set shows as `yours`.
 4. Apply it. Expect a dry run first, then a yes prompt, then a restart reminder.
-5. Turn it off. Expect the same dry run and yes prompt.
+5. Turn everything off. Expect the same dry run and yes prompt.
 
-## /tovar-core:styles
+## /customize:spinner, :tips, :startup, :agent-names
+1. In each, pick a set for that part only. Expect a dry run, a yes prompt, and the other parts unchanged in `status`.
+2. Give the part your own content, then clear it. Expect your content to win until it is cleared.
+3. Turn the part off. Expect your earlier value back.
+
+## /answer-styles:manage
 1. Create a style. Expect purpose, voice and rules questions, and a preview.
 2. Apply and turn off. Expect the dry run, the yes prompt and a restart reminder.
 
-## /tovar-core:memory
+## /memory-snippets:manage
 1. Create a snippet, then enable it. Expect the dry run to show a diff of `CLAUDE.md` before anything is written.
 2. Put your own text above the block in `CLAUDE.md`, then disable the snippet. Expect your text to stay.
 
-## /tovar-core:undo
-1. Run status. Expect the theme, style and snippets to match the steps above.
-2. Restore the backup from step 4 of the theme test. Expect a dry run, a yes prompt, and status to show no theme.
+## /customize:undo
+1. Run status. Expect the parts, style and snippets to match the steps above.
+2. Restore the backup from step 4 of the set test. Expect a dry run, a yes prompt, and status to match the state before that apply.
 
 ## Sub-agent names
-1. Apply a theme, restart, then ask Claude to start two sub-agents. Expect each to show a different name from the theme.
+1. Apply a set, restart, then ask Claude to start two sub-agents. Expect each to show a different name from the set.
 
 ## sidekick-summary
 1. Install it, open `/config`, set Bar to `legendary-birds`, run `/reload-plugins`. Expect two lines above the prompt with a bird.
@@ -33,18 +38,30 @@ Use a scratch config folder so nothing real changes:
 4. Ask Claude to ask you a question with a recommended option. Expect the character above the dialog, "is reading the question", then a short take on why the recommended option fits. With no recommended option, expect a short line for the moment instead.
 5. Set Narrate off. Expect no narration after the next turn. Set Bar to off. Expect the lines to go away.
 
-## tovar-shell
-Use a scratch home so nothing real changes: `HOME=/tmp/tovar-shell-try claude --plugin-dir plugins/tovar-shell`.
-1. Run `/tovar-shell:tmux` with a theme active. Expect the matching skin suggested first, a dry run, a yes prompt, then a "saved your old ~/.tmux.conf" note if one existed.
+## tmux-skins
+Use a scratch home so nothing real changes: `HOME=/tmp/tmux-skins-try claude --plugin-dir plugins/tmux-skins`. Put a `~/.tmux.conf` of your own there first.
+1. Run `/tmux-skins:tmux` with a set active. Expect the matching skin suggested first, a dry run, a yes prompt, then a note that your config was saved. Check that `~/.tmux.conf.before-tmux-skins` holds it.
 2. In tmux press `Ctrl+b`, then `Ctrl+b` again. Expect the menu in the skin's colors. Open Windows and Panes: expect a visual map, arrow keys moving the highlight, `Enter` switching to it.
-3. Ask for a skin for a theme with none. Expect questions about colors, frame and layout, then a saved skin that `tmux list` shows as `yours`.
+3. Ask for a skin for a set with none. Expect questions about colors, frame and layout, then a saved skin that `tmux list` shows as `yours`.
 4. Open Layouts with 3 panes. Expect five previews. Apply one: the real panes rearrange. Press `r` for Rotate.
 5. Open Sessions with two sessions. Expect a tile for each, the current one marked. Switch, create (`n`), rename (`r`) and close (`x`, it asks first).
-6. Open Tools and pick the scratch terminal and disk space. Expect a popup over your work with the skin's border. Add `~/.config/tmux/tovar-tools.json` with one command and expect it in the list.
-7. Turn it off. Expect your earlier tmux config back, and tovar-tools.json untouched.
+6. Open Tools and pick the scratch terminal and disk space. Expect a popup over your work with the skin's border. Add `~/.config/tmux/tmux-skins-tools.json` with one command and expect it in the list.
+7. Turn it off. Expect your earlier tmux config back, and the tools file untouched.
+8. Apply again, delete the plugin data folder and `~/.tmux.conf.before-tmux-skins`, then turn it off. Expect a refusal that says what to do, and `~/.tmux.conf` unchanged.
+
+## Upgrade from the earlier names
+Do old data folders survive the rename? Use a scratch `CLAUDE_CONFIG_DIR` and `HOME`.
+
+| Step | Expect |
+|---|---|
+| Clone this repo to a temp folder at commit `ca0ee71`, add it with `claude plugin marketplace add <folder>`, install `tovar-core@tovar` and `tovar-shell@tovar`. Create a set and apply a tmux skin, so both data folders hold files. | Both folders exist under `<config>/plugins/data`. |
+| Check out the release in that clone, then run `claude plugin marketplace update tovar`. | `tovar-core-tovar` and `tovar-shell-tovar` still hold every file. |
+| Install `customize@tovar` and `tmux-skins@tovar`. Do not uninstall anything. | Both old data folders still hold every file. |
+| Restart, run `/customize:undo` and `/tmux-skins:tmux`. | The set and the skin are found. The files are copied. The old folders are unchanged. |
+| Turn both off. | Your earlier settings and tmux config come back. |
 
 ## Desktop app
 1. Open a local Code session in the Claude desktop app. Expect the bar above the prompt.
 2. Finish a turn. Expect a narration after it.
-3. Start a sub-agent. Expect a theme name.
-4. Note whether the theme's spinner verbs show.
+3. Start a sub-agent. Expect a name from the set.
+4. Note whether the set's spinner verbs show.

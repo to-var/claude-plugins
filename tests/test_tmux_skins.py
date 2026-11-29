@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tovar_helpers import REPO
+from helpers import REPO
 
 PLUGIN = REPO / "plugins" / "tmux-skins"
 sys.path.insert(0, str(PLUGIN / "scripts"))

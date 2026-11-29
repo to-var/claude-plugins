@@ -3,9 +3,9 @@ import json
 import unittest
 from unittest import mock
 
-from tovar_helpers import TovarCase, run_part, run_set, sample_theme
+from helpers import Case, run_part, run_set, sample_theme
 
-from engine import TovarError, files, lock, parts, sets
+from engine import CustomizeError, files, lock, parts, sets
 
 PARTS = ("spinner", "tips", "startup", "agentNames")
 MINE = {"model": "opus",
@@ -18,7 +18,7 @@ def verbs(prefix):
     return [f"{prefix} {i}" for i in range(40)]
 
 
-class PartsCase(TovarCase):
+class PartsCase(Case):
     def setUp(self):
         super().setUp()
         run_set("create", "one", file=str(self.draft(sample_theme("One"))))
@@ -72,10 +72,10 @@ class MixTest(PartsCase):
     def test_use_of_a_broken_part_is_refused_and_other_parts_are_not_checked(self):
         path = self.home / "sets" / "one" / "set.json"
         path.write_text(json.dumps({**self.read_json(path), "agentNames": []}), encoding="utf-8")
-        with self.assertRaisesRegex(TovarError, "names: needs at least 100"):
+        with self.assertRaisesRegex(CustomizeError, "names: needs at least 100"):
             run_part("agent-names", "use", "one")
         run_part("spinner", "use", "one")
-        with self.assertRaisesRegex(TovarError, "names: needs at least 100"):
+        with self.assertRaisesRegex(CustomizeError, "names: needs at least 100"):
             run_part("all", "apply", "one")
         self.assertEqual(list(self.settings()), ["spinnerVerbs"])
 
@@ -86,7 +86,7 @@ class MixTest(PartsCase):
                               (("all", "use", "one"), "Unknown all action"),
                               (("tips", "active"), "Unknown tips action")):
             with self.subTest(args=args):
-                with self.assertRaisesRegex(TovarError, message):
+                with self.assertRaisesRegex(CustomizeError, message):
                     run_part(*args)
         self.assertFalse(self.path.exists())
 
@@ -123,7 +123,7 @@ class AllTest(PartsCase):
         real = lock.locked
         with real():
             with mock.patch.object(lock, "locked", lambda: real(timeout=0.1)):
-                with self.assertRaisesRegex(TovarError, "Another customize command"):
+                with self.assertRaisesRegex(CustomizeError, "Another customize command"):
                     run_part("all", "apply", "one")
         self.assertFalse(self.path.exists())
 
@@ -223,11 +223,11 @@ class ActiveNamesTest(PartsCase):
         self.assertEqual(self.active(), {"set": None, "names": ["Ann"]})
 
     def test_nothing_active_is_an_error(self):
-        with self.assertRaisesRegex(TovarError, "No agent names are active"):
+        with self.assertRaisesRegex(CustomizeError, "No agent names are active"):
             self.active()
         run_part("agent-names", "use", "one")
         run_part("agent-names", "off")
-        with self.assertRaisesRegex(TovarError, "No agent names are active"):
+        with self.assertRaisesRegex(CustomizeError, "No agent names are active"):
             self.active()
 
     def test_junk_entries_are_dropped(self):
@@ -262,7 +262,7 @@ class OldThemeUserTest(PartsCase):
         run_part("all", "off")
         self.assertEqual(self.settings(), {"model": "opus"})
         self.assertTrue((self.folder / "names.json").is_file())
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             self.active()
 
     def test_changing_tips_keeps_the_other_old_parts_working(self):
@@ -273,7 +273,7 @@ class OldThemeUserTest(PartsCase):
         self.assertEqual(self.settings()["companyAnnouncements"], ["Old line"])
         run_part("all", "off")
         self.assertEqual(self.settings(), {"model": "opus"})
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             self.active()
 
     def test_old_values_are_never_recorded_as_your_own(self):
@@ -286,7 +286,7 @@ class OldThemeUserTest(PartsCase):
 
     def test_names_off_stays_off_while_the_old_tips_file_is_still_there(self):
         run_part("agent-names", "off")
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             self.active()
         self.assertEqual(self.settings()["spinnerVerbs"]["verbs"], ["Old verb"])
 
@@ -299,7 +299,7 @@ class OldThemeUserTest(PartsCase):
     def test_the_old_set_counts_as_in_use(self):
         run_set("create", "old", from_="one")
         self.assertEqual(parts.users("old"), list(PARTS))
-        with self.assertRaisesRegex(TovarError, "in use"):
+        with self.assertRaisesRegex(CustomizeError, "in use"):
             run_set("delete", "old")
         run_part("all", "off")
         run_set("delete", "old")
@@ -310,10 +310,10 @@ class NewerMasterTest(PartsCase):
         self.home.mkdir(exist_ok=True)
         (self.home / "settings.json").write_text('{"format": 2}', encoding="utf-8")
         for args in (("all", "apply", "one"), ("spinner", "off"), ("agent-names", "active")):
-            with self.assertRaisesRegex(TovarError, "update all customize plugins"):
+            with self.assertRaisesRegex(CustomizeError, "update all customize plugins"):
                 run_part(*args)
         self.assertFalse(self.path.exists())
-        with self.assertRaisesRegex(TovarError, "update all customize plugins"):
+        with self.assertRaisesRegex(CustomizeError, "update all customize plugins"):
             run_set("delete", "one")
         self.assertTrue((self.home / "sets" / "one" / "set.json").is_file())
         done = self.run_cli("status")

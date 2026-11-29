@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 
-from . import TovarError, drift, files, items, memory, migrate, parts, paths, sets, style
+from . import CustomizeError, drift, files, items, memory, migrate, parts, paths, sets, style
 from .result import Result
 
 RESTORE_WARNING = ("Restore replaces the whole file(s) below, so edits made to them after the backup "
@@ -74,7 +74,7 @@ def dispatch(args):
     if args.area == "restore":
         return restore_command(args)
     if not args.action:
-        raise TovarError(f"Say what to do with {args.area}. Use one of: {', '.join(items.ACTIONS[args.area])}.")
+        raise CustomizeError(f"Say what to do with {args.area}. Use one of: {', '.join(items.ACTIONS[args.area])}.")
     return RUNNERS[args.area](args)
 
 
@@ -101,7 +101,7 @@ def main(argv=None, areas=AREAS):
         for line in migrate.ensure_migrated():
             print(f"customize: {line}", file=sys.stderr)  # stdout stays clean for --json
         result = dispatch(args)
-    except (TovarError, OSError) as e:
+    except (CustomizeError, OSError) as e:
         print(f"customize: {e}", file=sys.stderr)
         return 1
     emit(result, args.json)

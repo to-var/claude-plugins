@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tovar_helpers import REPO, write_old_theme
+from helpers import REPO, write_old_theme
 
 ROSTER = """import type { Roster } from '../../hooks/character'
 

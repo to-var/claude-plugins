@@ -14,12 +14,12 @@ import os
 import shutil
 from pathlib import Path
 
-from . import TovarError, claude_settings, drift, files, lock, master, memory, parts, paths, sets, style
+from . import CustomizeError, claude_settings, drift, files, lock, master, memory, parts, paths, sets, style
 from .files import Block, Change, Keys, dump_json
 
 AREAS = ("parts", "style", "memory")
 MARKER_FORMAT = 1  # <home>/migrated.json
-PROBLEMS = (TovarError, OSError, ValueError, TypeError)
+PROBLEMS = (CustomizeError, OSError, ValueError, TypeError)
 WAIT = 60  # seconds to wait for another command that is moving the files
 
 
@@ -31,7 +31,7 @@ def _record():
     """The marker as a dict. {} when it is missing or unreadable."""
     try:
         data = files.read_json_file(marker_path())
-    except (TovarError, ValueError):
+    except (CustomizeError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -71,14 +71,14 @@ def _copy_set(source, name):
     # Earlier versions always wrote all three files, so a missing one means lost content.
     for file in sets.OLD_FILES:
         if files.read_json_file(source / file) is None:
-            raise TovarError(f"{source / file} is missing")
+            raise CustomizeError(f"{source / file} is missing")
     return _put_new(paths.home() / "sets" / name / sets.SET_FILE, sets.set_text(sets.read_item(source)))
 
 
 def _copy_text(source, target):
     text = files.read_text(source)
     if text is None:
-        raise TovarError(f"{source} is not a file")
+        raise CustomizeError(f"{source} is not a file")
     return _put_new(target, text)
 
 
@@ -151,7 +151,7 @@ def _old_texts(path):
     """The text entries of an old active file, or None when it cannot be read."""
     try:
         data = files.read_json_file(path)
-    except (TovarError, OSError, ValueError):
+    except (CustomizeError, OSError, ValueError):
         return None
     return parts.texts(data) if isinstance(data, list) else None
 
@@ -265,7 +265,7 @@ def _memory(plan):
     body = inside + "\n" if inside else ""
     current = files.read_text(paths.memory_path())
     if current is not None and current != body:
-        raise TovarError(f"{paths.memory_path()} already holds other snippets, so CLAUDE.md was left as it is")
+        raise CustomizeError(f"{paths.memory_path()} already holds other snippets, so CLAUDE.md was left as it is")
     plan.new_files.append(Change(paths.memory_path(), body))
     plan.notes_change.append(Change(paths.claude_md_path(), text[:start] + block + text[end:],
                                     slices=(Block(memory.START, memory.END,

@@ -6,7 +6,7 @@ is still read, and the next write replaces it where it is.
 """
 import re
 
-from . import TovarError, drift, files, items, paths
+from . import CustomizeError, drift, files, items, paths
 from .files import Block, Change
 from .result import Result
 
@@ -51,11 +51,11 @@ def find(text):
     for start, end in PAIRS:
         starts, ends = text.count(start), text.count(end)
         if starts != ends or starts > 1 or (starts == 1 and text.find(end) < text.find(start)):
-            raise TovarError(BROKEN)
+            raise CustomizeError(BROKEN)
         if starts:
             found.append((text.find(start), text.find(end) + len(end)))
     if len(found) > 1:
-        raise TovarError(BROKEN)
+        raise CustomizeError(BROKEN)
     return found[0] if found else None
 
 
@@ -116,7 +116,7 @@ def drifted():
         return False
     try:
         return real_block(files.read_text(paths.claude_md_path())) != master_block(body)
-    except TovarError:
+    except CustomizeError:
         return True
 
 
@@ -134,7 +134,7 @@ def sync(pick, dry_run, message):
             text = files.read_text(MEMORY.resolve(name).path)
             bad = problems(text)
             if bad:
-                raise TovarError(f"'{name}' has problems, so nothing was changed:\n"
+                raise CustomizeError(f"'{name}' has problems, so nothing was changed:\n"
                                  + "\n".join(f"  - {b}" for b in bad))
             snippets.append((name, text))
         current = files.read_text(paths.claude_md_path())
@@ -155,28 +155,28 @@ def sync(pick, dry_run, message):
 
 def read_draft(args):
     if args.file and args.from_:
-        raise TovarError("Use --file or --from, not both.")
+        raise CustomizeError("Use --file or --from, not both.")
     if args.from_:
         return files.read_text(MEMORY.resolve(args.from_).path)
     if args.file:
         text = files.read_text(args.file)
         if text is None:
-            raise TovarError(f"{args.file}: not found.")
+            raise CustomizeError(f"{args.file}: not found.")
         return text
-    raise TovarError("Give a draft with --file <path>, or copy one with --from <name>.")
+    raise CustomizeError("Give a draft with --file <path>, or copy one with --from <name>.")
 
 
 def checked(text):
     bad = problems(text)
     if bad:
-        raise TovarError("The snippet has problems, so nothing was saved:\n"
+        raise CustomizeError("The snippet has problems, so nothing was saved:\n"
                          + "\n".join(f"  - {b}" for b in bad))
     return text
 
 
 def create(name, args):
     if name in RESERVED:
-        raise TovarError(f"'{name}' is reserved (it clashes with the block markers). Pick another name.")
+        raise CustomizeError(f"'{name}' is reserved (it clashes with the block markers). Pick another name.")
     MEMORY.check_new_name(name)
     text = checked(read_draft(args))
     stamp, lines = files.apply_changes([Change(MEMORY.path_for("yours", name), text, backup=False)], args.dry_run)
@@ -186,7 +186,7 @@ def create(name, args):
 def update(name, args):
     entry = MEMORY.require_yours(name)
     if args.from_:
-        raise TovarError("update takes --file only.")
+        raise CustomizeError("update takes --file only.")
     text = checked(read_draft(args))
     stamp, lines = files.apply_changes([Change(entry.path, text)], args.dry_run)
     message = f"Updated snippet '{name}'."
@@ -197,7 +197,7 @@ def update(name, args):
 
 def delete(name, dry_run):
     if name in enabled():
-        raise TovarError(f"'{name}' is enabled, so disable it first: {items.command('memory')} disable {name}")
+        raise CustomizeError(f"'{name}' is enabled, so disable it first: {items.command('memory')} disable {name}")
     stamp, lines = MEMORY.delete(name, dry_run)
     return items.write_result(f"Deleted snippet '{name}'.", stamp, lines, dry_run)
 
@@ -245,7 +245,7 @@ def disable(name, dry_run):
 def order(names, dry_run):
     def pick(now):
         if sorted(names) != sorted(now):
-            raise TovarError("List exactly the enabled snippets, each once. Enabled now: "
+            raise CustomizeError("List exactly the enabled snippets, each once. Enabled now: "
                              + (", ".join(now) or "none"))
         return names
 
@@ -274,4 +274,4 @@ def run(args):
         return order(names, args.dry_run)
     if action == "apply":
         return sync(lambda now: now, args.dry_run, "Wrote the enabled snippets into CLAUDE.md.")
-    raise TovarError(items.unknown_action("memory", action))
+    raise CustomizeError(items.unknown_action("memory", action))

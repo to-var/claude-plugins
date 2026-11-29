@@ -4,9 +4,9 @@ import subprocess
 import sys
 import unittest
 
-from tovar_helpers import SCRIPTS, TovarCase
+from helpers import SCRIPTS, Case
 
-from engine import TovarError, formats, lock, master, paths
+from engine import CustomizeError, formats, lock, master, paths
 
 DEFAULTS = {
     "format": 1,
@@ -25,7 +25,7 @@ for i in range(25):
 """
 
 
-class MasterTest(TovarCase):
+class MasterTest(Case):
     def file(self):
         return self.config / "customize" / "settings.json"
 
@@ -39,9 +39,9 @@ class MasterTest(TovarCase):
     def assert_refused(self, text, message):
         """Both reading and writing stop with the message, and the file keeps its bytes."""
         self.put(text)
-        with self.assertRaisesRegex(TovarError, message):
+        with self.assertRaisesRegex(CustomizeError, message):
             master.load()
-        with self.assertRaisesRegex(TovarError, message):
+        with self.assertRaisesRegex(CustomizeError, message):
             master.write_section("style", {"name": "eli5"})
         self.assertEqual(self.file().read_bytes(), text.encode("utf-8"))
 
@@ -95,7 +95,7 @@ class MasterTest(TovarCase):
     def test_a_higher_format_refuses_a_write(self):
         text = json.dumps({"format": 2, "spinner": "a new shape"})
         self.put(text)
-        with self.assertRaisesRegex(TovarError, "update all customize plugins"):
+        with self.assertRaisesRegex(CustomizeError, "update all customize plugins"):
             master.write_section("style", {"name": "eli5"})
         self.assertEqual(self.file().read_text(encoding="utf-8"), text)
 
@@ -108,7 +108,7 @@ class MasterTest(TovarCase):
     def test_bytes_that_are_not_utf8_stop_and_change_nothing(self):
         self.file().parent.mkdir()
         self.file().write_bytes(b"\xff\xfe{}")
-        with self.assertRaisesRegex(TovarError, "nothing was changed"):
+        with self.assertRaisesRegex(CustomizeError, "nothing was changed"):
             master.write_section("style", {"name": "eli5"})
         self.assertEqual(self.file().read_bytes(), b"\xff\xfe{}")
 
@@ -120,13 +120,13 @@ class MasterTest(TovarCase):
 
     def test_an_unknown_section_is_refused(self):
         for name in ("theme", "format"):
-            with self.assertRaisesRegex(TovarError, "No section"):
+            with self.assertRaisesRegex(CustomizeError, "No section"):
                 master.write_section(name, {"set": "x"})
         self.assertFalse(self.file().exists())
 
     def test_a_write_waits_for_the_lock(self):
         with lock.locked():
-            with self.assertRaisesRegex(TovarError, "Another customize command"):
+            with self.assertRaisesRegex(CustomizeError, "Another customize command"):
                 master.write_section("style", {"name": "eli5"}, timeout=0.2)
         self.assertFalse(self.file().exists())
 

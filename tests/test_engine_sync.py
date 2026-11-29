@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tovar_helpers import REPO
+from helpers import REPO
 
 TOOL = REPO / "tools" / "sync_engine.py"
 

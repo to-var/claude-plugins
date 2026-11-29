@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tovar_helpers import SCRIPTS, copy_fixture, write_old_theme, sample_theme
+from helpers import SCRIPTS, copy_fixture, write_old_theme, sample_theme
 
 from engine import files, memory, migrate, parts, sets, style
 
@@ -50,7 +50,7 @@ class MigrateCase(unittest.TestCase):
     def point_at(self, root):
         os.environ.update({"HOME": str(root / "home"), "USERPROFILE": str(root / "home"),
                            "CLAUDE_CONFIG_DIR": str(root / "config"),
-                           "TOVAR_EXAMPLES": str(SCRIPTS.parent / "examples")})
+                           "CUSTOMIZE_EXAMPLES": str(SCRIPTS.parent / "examples")})
         for key in ("CLAUDE_PLUGIN_DATA", "TOVAR_STATE"):
             os.environ.pop(key, None)
 

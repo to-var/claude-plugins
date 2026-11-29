@@ -21,7 +21,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import TovarError, formats, lock, paths
+from . import CustomizeError, formats, lock, paths
 
 STAMP = re.compile(r"(\d{8}-\d{6})(?:-(\d+))?")
 
@@ -63,7 +63,7 @@ def read_json_file(path):
     try:
         return json.loads(text)
     except json.JSONDecodeError as e:
-        raise TovarError(f"{path} is not valid JSON, so nothing was changed.\n  {e}")
+        raise CustomizeError(f"{path} is not valid JSON, so nothing was changed.\n  {e}")
 
 
 def dump_json(data, indent=2):
@@ -127,9 +127,9 @@ def _json_object(text, path):
     try:
         data = json.loads(text)
     except json.JSONDecodeError as e:
-        raise TovarError(f"{path} is not valid JSON, so nothing was changed.\n  {e}")
+        raise CustomizeError(f"{path} is not valid JSON, so nothing was changed.\n  {e}")
     if not isinstance(data, dict):
-        raise TovarError(f"{path} is not a JSON object, so nothing was changed.")
+        raise CustomizeError(f"{path} is not a JSON object, so nothing was changed.")
     return data
 
 
@@ -140,7 +140,7 @@ def _span(text, start, end, path):
         return None
     first, last = text.find(start), text.find(end)
     if starts != 1 or ends != 1 or last < first + len(start):
-        raise TovarError(f"{path} has a broken block (a missing, repeated or misordered {start} or {end} "
+        raise CustomizeError(f"{path} has a broken block (a missing, repeated or misordered {start} or {end} "
                          "marker), so nothing was changed.")
     return first, last + len(end)
 
@@ -149,7 +149,7 @@ def _find(text, pairs, path):
     """Where the one block is under any of these marker pairs, or None. Two blocks stop the command."""
     found = [span for span in (_span(text, start, end, path) for start, end in pairs) if span]
     if len(found) > 1:
-        raise TovarError(f"{path} has a broken block (two blocks, only one may be there), "
+        raise CustomizeError(f"{path} has a broken block (two blocks, only one may be there), "
                          "so nothing was changed.")
     return found[0] if found else None
 
@@ -284,7 +284,7 @@ def _valid_entry(entry):
 
 def _entries(folder, manifest):
     """The checked entries of a manifest. An old manifest becomes whole file entries."""
-    broken = TovarError(f"{folder / 'manifest.json'} is not a valid backup, so nothing was changed.")
+    broken = CustomizeError(f"{folder / 'manifest.json'} is not a valid backup, so nothing was changed.")
     if not isinstance(manifest, dict):
         raise broken
     if "format" not in manifest:
@@ -296,7 +296,7 @@ def _entries(folder, manifest):
         return ([{"type": "file", "path": path, "saved": name} for name, path in saved.items()]
                 + [{"type": "file", "path": path, "saved": None} for path in created])
     if _newer(manifest):
-        raise TovarError(f"{folder.name} was made by a newer version, so nothing was changed. "
+        raise CustomizeError(f"{folder.name} was made by a newer version, so nothing was changed. "
                          "First update all customize plugins.")
     number, entries = manifest["format"], manifest.get("entries")
     if (type(number) is not int or number < 1 or not isinstance(entries, list)
@@ -306,10 +306,10 @@ def _entries(folder, manifest):
 
 
 def check_backup(folder):
-    """A TovarError when the folder is not a backup that can be listed."""
+    """A CustomizeError when the folder is not a backup that can be listed."""
     manifest = read_json_file(Path(folder) / "manifest.json")
     if manifest is None:
-        raise TovarError(f"{folder} has no manifest.json")
+        raise CustomizeError(f"{folder} has no manifest.json")
     _entries(Path(folder), manifest)
 
 
@@ -332,11 +332,11 @@ def list_backups():
 def _load(name):
     """(folder, checked entries) of the backup with this listed name."""
     if name in ("", ".", "..") or Path(name).name != name:
-        raise TovarError(f"'{name}' is not a backup name.")
+        raise CustomizeError(f"'{name}' is not a backup name.")
     folder = _folders().get(name)
     manifest = read_json_file(folder / "manifest.json") if folder else None
     if manifest is None:
-        raise TovarError(f"No backup named '{name}'. Run: customize.py restore")
+        raise CustomizeError(f"No backup named '{name}'. Run: customize.py restore")
     return folder, _entries(folder, manifest)
 
 
@@ -352,7 +352,7 @@ def _saved_text(folder, name):
         return None
     saved = folder / name
     if saved.is_symlink() or not saved.is_file():
-        raise TovarError(f"{saved} is missing from the backup, so nothing was changed.")
+        raise CustomizeError(f"{saved} is missing from the backup, so nothing was changed.")
     return read_text(saved)
 
 
@@ -410,7 +410,7 @@ def _keep_newer_master(entries):
         return os.path.normcase(os.path.abspath(path))
 
     if any(same(e["path"]) == same(master.path()) for e in entries) and master.is_newer():
-        raise TovarError(f"{master.path()} was written by a newer version, so nothing was changed. "
+        raise CustomizeError(f"{master.path()} was written by a newer version, so nothing was changed. "
                          "First update all customize plugins.")
 
 

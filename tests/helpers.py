@@ -25,7 +25,7 @@ def entry_script(args):
 
 
 # Tests that import the engine use its one source. There paths.PLUGIN is not the plugin,
-# so a test that needs real examples sets TOVAR_EXAMPLES or runs the shipped command.
+# so a test that needs real examples sets CUSTOMIZE_EXAMPLES or runs the shipped command.
 TOOLS = REPO / "tools"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
@@ -105,7 +105,7 @@ def copy_fixture(root):
         target.write_bytes(text.encode("utf-8"))
 
 
-class TovarCase(unittest.TestCase):
+class Case(unittest.TestCase):
     """Runs every test against fresh temp folders. Never touches real files."""
 
     def setUp(self):
@@ -124,7 +124,7 @@ class TovarCase(unittest.TestCase):
         patch = mock.patch.dict(os.environ, {
             "HOME": str(self.user), "USERPROFILE": str(self.user),  # Windows reads USERPROFILE
             "CLAUDE_CONFIG_DIR": str(self.config),
-            "TOVAR_EXAMPLES": str(self.examples),
+            "CUSTOMIZE_EXAMPLES": str(self.examples),
         })
         patch.start()
         self.addCleanup(patch.stop)

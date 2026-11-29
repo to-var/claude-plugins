@@ -4,7 +4,7 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import TovarError, files, paths
+from . import CustomizeError, files, paths
 from .files import Change
 from .result import Result
 
@@ -76,18 +76,18 @@ class Area:
             if entry.name == name:
                 return entry
         what = "set" if self.command == "set" else f"{self.key} item"
-        raise TovarError(f"No {what} named '{name}'. Run: {command(self.command)} list")
+        raise CustomizeError(f"No {what} named '{name}'. Run: {command(self.command)} list")
 
     def check_new_name(self, name):
         if not NAME.match(name):
-            raise TovarError(f"'{name}' is not a valid name. Use lowercase letters, digits and hyphens.")
+            raise CustomizeError(f"'{name}' is not a valid name. Use lowercase letters, digits and hyphens.")
         if self.path_for("yours", name).exists():
-            raise TovarError(f"You already have an item named '{name}' in {self.key}.")
+            raise CustomizeError(f"You already have an item named '{name}' in {self.key}.")
 
     def require_yours(self, name):
         entry = self.resolve(name)
         if entry.source != "yours":
-            raise TovarError(
+            raise CustomizeError(
                 f"'{name}' is an example and cannot be changed. "
                 f"Copy it first: {command(self.command)} create <new-name> --from {name}"
             )
@@ -119,7 +119,7 @@ def list_result(area, is_active):
 
 def one_name(action, names):
     if len(names) != 1:
-        raise TovarError(f"'{action}' needs exactly one name.")
+        raise CustomizeError(f"'{action}' needs exactly one name.")
     return names[0]
 
 

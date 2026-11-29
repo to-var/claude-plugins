@@ -1,7 +1,7 @@
 import re
 import unittest
 
-from tovar_helpers import REPO
+from helpers import REPO
 from engine import items
 
 PLUGINS = REPO / "plugins"

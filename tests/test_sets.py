@@ -2,9 +2,9 @@
 import json
 import unittest
 
-from tovar_helpers import REPO, TovarCase, ns, run_part, sample_theme, write_old_theme
+from helpers import REPO, Case, ns, run_part, sample_theme, write_old_theme
 
-from engine import TovarError, files, formats, parts, sets
+from engine import CustomizeError, files, formats, parts, sets
 
 EXAMPLES = REPO / "plugins" / "customize" / "examples"
 NAMES = ["memes", "movies", "pokemon", "pop-culture", "smash-bros", "videogames"]
@@ -21,7 +21,7 @@ def set_file(display="Example", **override):
     return json.dumps(data, ensure_ascii=False)
 
 
-class SetsCase(TovarCase):
+class SetsCase(Case):
     def setUp(self):
         super().setUp()
         self.new = self.config / "customize" / "sets"
@@ -100,7 +100,7 @@ class FormatTest(SetsCase):
                                 ("create", {"from_": "later"})):
             with self.subTest(action=action):
                 name = "copy" if action == "create" else "later"
-                with self.assertRaisesRegex(TovarError, "update all customize plugins"):
+                with self.assertRaisesRegex(CustomizeError, "update all customize plugins"):
                     self.run_action(action, name, **options)
         self.assertEqual((self.new / "later" / "set.json").read_text(encoding="utf-8"), text)
         self.assertFalse((self.config / "settings.json").exists())
@@ -109,7 +109,7 @@ class FormatTest(SetsCase):
         for text in ("{oops", "[]", "{}", '{"format": "1"}', '{"format": 0}'):
             with self.subTest(text=text):
                 self.put(self.new / "bad", text)
-                with self.assertRaisesRegex(TovarError, "set.json"):
+                with self.assertRaisesRegex(CustomizeError, "set.json"):
                     self.run_action("show", "bad")
 
 

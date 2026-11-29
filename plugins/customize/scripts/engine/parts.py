@@ -16,7 +16,7 @@ import copy
 import json
 from pathlib import Path
 
-from . import TovarError, claude_settings, custom, drift, files, items, master, paths, sets
+from . import CustomizeError, claude_settings, custom, drift, files, items, master, paths, sets
 from .files import Change, Keys, dump_json
 from .result import Result
 
@@ -92,7 +92,7 @@ def checked_set(name, part):
     chosen = read_chosen(name)
     bad = sets.part_problems(chosen, part)
     if bad:
-        raise TovarError(f"'{name}' has problems, so nothing was changed:\n"
+        raise CustomizeError(f"'{name}' has problems, so nothing was changed:\n"
                          + "\n".join(f"  - {b}" for b in bad))
     return chosen
 
@@ -103,7 +103,7 @@ def _text_of(name, key):
         return None
     try:
         value = read_chosen(name)[key]
-    except TovarError:
+    except CustomizeError:
         return None
     return value if isinstance(value, str) and value.strip() else None
 
@@ -303,7 +303,7 @@ def off(part, dry_run):
 def apply_all(name, dry_run):
     bad = sets.problems(read_chosen(name))
     if bad:
-        raise TovarError(f"'{name}' has problems, so nothing was changed:\n"
+        raise CustomizeError(f"'{name}' has problems, so nothing was changed:\n"
                          + "\n".join(f"  - {b}" for b in bad))
     return write(PARTS, _choose(name), dry_run, f"Applied set '{name}' to all four parts." + RESTART, "")
 
@@ -333,7 +333,7 @@ def active_names():
             name, path = Path(folder).name, Path(folder) / "names.json"
     names = texts(files.read_json_file(path)) if path else []
     if not names:
-        raise TovarError("No agent names are active.")
+        raise CustomizeError("No agent names are active.")
     return {"set": name, "names": names}
 
 
@@ -369,7 +369,7 @@ def run(args):
     """spinner, tips, startup, agent-names and all."""
     area, action, names = args.area, args.action, args.names
     if action not in items.ACTIONS[area]:
-        raise TovarError(items.unknown_action(area, action))
+        raise CustomizeError(items.unknown_action(area, action))
     if area == "all":
         if action == "apply":
             return apply_all(items.one_name(action, names), args.dry_run)

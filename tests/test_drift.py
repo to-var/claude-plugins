@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from tovar_helpers import TovarCase, ns, run_part, run_set, sample_theme
+from helpers import Case, ns, run_part, run_set, sample_theme
 
 from engine import files, memory, style
 
@@ -10,7 +10,7 @@ OUTSIDE = "changed outside customize"
 STYLE = "---\nname: Plain\ndescription: short and plain\n---\n\nWrite in plain words.\n"
 
 
-class DriftCase(TovarCase):
+class DriftCase(Case):
     def setUp(self):
         super().setUp()
         run_set("create", "one", file=str(self.draft(sample_theme("One"))))

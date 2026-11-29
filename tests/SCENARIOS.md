@@ -25,29 +25,29 @@ drawing test mounts on both the `terminal` and `desktop` surfaces.
 
 | User does | Must happen | Tests |
 |---|---|---|
-| `set list` | Yours and examples listed, sorted, yours hides an example of the same name, sets in use marked | test_set_actions > ReadShowCheckExportTest.test_list_marks_yours_and_examples; test_sets > PlacesTest.test_your_set_hides_an_example_and_delete_brings_it_back; test_tovar_items > AreaTest.test_yours_hides_the_example_with_the_same_name, AreaTest.test_entries_are_sorted_by_name, HelpersTest.test_list_result_marks_active_items; test_tovar_cli > CliTest.test_json_output_is_machine_readable |
-| `set show <name>` | Display name, source, label and a sample of each list | test_set_actions > ReadShowCheckExportTest.test_show_summarises; test_tovar_cli > CliTest.test_accents_print_without_crashing |
-| `set check [names]` | Every rule broken is listed, exit 1 on failure; no names checks yours and examples | test_set_actions > RulesTest.test_problems_lists_every_broken_rule, ReadShowCheckExportTest.test_check_passes_and_fails; test_sets > FormatTest.test_each_part_is_checked_with_todays_limits, FormatTest.test_check_reports_a_broken_set; test_tovar_cli > CliTest.test_failed_check_exits_one_and_still_prints; test_tovar_scenarios > SetLifecycleTest.test_check_with_no_names_checks_yours_and_examples |
-| Shipped example sets | Six sets with 15 facts each, every one passes check and applies | test_sets > ShippedExamplesTest.test_the_six_examples_are_sets_with_fifteen_facts_each; test_tovar_scenarios > SetLifecycleTest.test_shipped_example_sets_pass_check_and_apply |
+| `set list` | Yours and examples listed, sorted, yours hides an example of the same name, sets in use marked | test_set_actions > ReadShowCheckExportTest.test_list_marks_yours_and_examples; test_sets > PlacesTest.test_your_set_hides_an_example_and_delete_brings_it_back; test_items > AreaTest.test_yours_hides_the_example_with_the_same_name, AreaTest.test_entries_are_sorted_by_name, HelpersTest.test_list_result_marks_active_items; test_cli > CliTest.test_json_output_is_machine_readable |
+| `set show <name>` | Display name, source, label and a sample of each list | test_set_actions > ReadShowCheckExportTest.test_show_summarises; test_cli > CliTest.test_accents_print_without_crashing |
+| `set check [names]` | Every rule broken is listed, exit 1 on failure; no names checks yours and examples | test_set_actions > RulesTest.test_problems_lists_every_broken_rule, ReadShowCheckExportTest.test_check_passes_and_fails; test_sets > FormatTest.test_each_part_is_checked_with_todays_limits, FormatTest.test_check_reports_a_broken_set; test_cli > CliTest.test_failed_check_exits_one_and_still_prints; test_scenarios > SetLifecycleTest.test_check_with_no_names_checks_yours_and_examples |
+| Shipped example sets | Six sets with 15 facts each, every one passes check and applies | test_sets > ShippedExamplesTest.test_the_six_examples_are_sets_with_fifteen_facts_each; test_scenarios > SetLifecycleTest.test_shipped_example_sets_pass_check_and_apply |
 | `set read <source>` (import preview) | Set folder, old folder, settings file or draft printed as JSON, nothing written; bad source explained | test_set_actions > ReadShowCheckExportTest.test_read_prints_any_source_as_json_and_writes_nothing, ReadShowCheckExportTest.test_read_of_a_bad_source_explains; test_sets > ImportExportTest.test_an_old_folder_and_its_settings_file_can_be_imported |
 | `set create --file` | One `set.json` saved, plugin tips added on read; problems save nothing | test_set_actions > CreateTest.test_create_saves_one_set_file_and_reading_adds_plugin_tips, CreateTest.test_create_takes_a_theme_folder_a_settings_file_and_a_theme_json, CreateTest.test_create_with_problems_saves_nothing_and_lists_them, CreateTest.test_a_settings_file_without_names_is_reported_not_half_saved, CreateTest.test_create_dry_run_writes_nothing; test_sets > FormatTest.test_create_writes_one_set_file_without_the_plugin_tips |
 | `set create --from <name>` | The copy becomes yours | test_set_actions > CreateTest.test_create_from_an_example_copies_it |
 | `set create` with no source or both | Clear error | test_set_actions > CreateTest.test_create_needs_a_source_and_refuses_two |
-| `set update` | Yours replaced and backed up; a set in use is told to be used again; changes reach settings only then | test_set_actions > ChangeTest.test_update_replaces_your_theme_and_backs_up, ChangeTest.test_update_of_a_set_in_use_says_to_use_it_again; test_tovar_scenarios > SetLifecycleTest.test_an_updated_set_in_use_reaches_settings_only_after_apply |
+| `set update` | Yours replaced and backed up; a set in use is told to be used again; changes reach settings only then | test_set_actions > ChangeTest.test_update_replaces_your_theme_and_backs_up, ChangeTest.test_update_of_a_set_in_use_says_to_use_it_again; test_scenarios > SetLifecycleTest.test_an_updated_set_in_use_reaches_settings_only_after_apply |
 | `set update` of an example | Refused | test_set_actions > ChangeTest.test_update_refuses_examples |
-| `set delete` | Yours removed with a backup; a set in use and examples refused | test_set_actions > ChangeTest.test_delete_removes_yours_and_refuses_examples, ChangeTest.test_delete_of_a_set_in_use_is_refused, ChangeTest.test_delete_of_a_set_behind_custom_content_is_refused; test_tovar_items > AreaTest.test_delete_backs_up_so_restore_brings_it_back |
-| `set export --to` | Portable folder written and importable; non-empty target and missing `--to` refused; dry run writes nothing | test_set_actions > ReadShowCheckExportTest.test_export_writes_a_portable_folder_and_refuses_a_full_one; test_sets > ImportExportTest.test_an_export_can_be_imported_again_from_the_folder_or_the_file; test_tovar_scenarios > SetLifecycleTest.test_export_dry_run_writes_nothing |
+| `set delete` | Yours removed with a backup; a set in use and examples refused | test_set_actions > ChangeTest.test_delete_removes_yours_and_refuses_examples, ChangeTest.test_delete_of_a_set_in_use_is_refused, ChangeTest.test_delete_of_a_set_behind_custom_content_is_refused; test_items > AreaTest.test_delete_backs_up_so_restore_brings_it_back |
+| `set export --to` | Portable folder written and importable; non-empty target and missing `--to` refused; dry run writes nothing | test_set_actions > ReadShowCheckExportTest.test_export_writes_a_portable_folder_and_refuses_a_full_one; test_sets > ImportExportTest.test_an_export_can_be_imported_again_from_the_folder_or_the_file; test_scenarios > SetLifecycleTest.test_export_dry_run_writes_nothing |
 | A set of a newer version | Listed, never read or overwritten | test_sets > FormatTest.test_a_newer_set_is_listed_but_never_read_or_overwritten |
 | Plugin tips | Five fresh tips first, every earlier wording recognised, display name follows | test_parts_apply > ApplyTest.test_the_five_plugin_tips, ApplyTest.test_the_plugin_tips_of_earlier_versions_are_still_recognised; test_set_actions > RulesTest.test_normalize_swaps_old_plugin_tips_for_fresh_ones; test_parts > MixTest.test_the_plugin_tips_name_the_agent_names_set_else_the_tips_set |
-| Accented text | Survives create, read, export and printing | test_set_actions > CreateTest.test_accents_survive_create_read_and_export; test_tovar_cli > CliTest.test_accents_print_without_crashing |
+| Accented text | Survives create, read, export and printing | test_set_actions > CreateTest.test_accents_survive_create_read_and_export; test_cli > CliTest.test_accents_print_without_crashing |
 
 ## customize engine: parts
 
 | User does | Must happen | Tests |
 |---|---|---|
-| `all apply <set> --dry-run` | Diff shown, nothing written | test_parts_apply > ApplyTest.test_apply_dry_run_changes_nothing; test_tovar_scenarios > SetLifecycleTest.test_apply_dry_run_shows_the_settings_diff |
+| `all apply <set> --dry-run` | Diff shown, nothing written | test_parts_apply > ApplyTest.test_apply_dry_run_changes_nothing; test_scenarios > SetLifecycleTest.test_apply_dry_run_shows_the_settings_diff |
 | `all apply <set>` | All four parts written under one lock with one backup, customs cleared, restart reminder | test_parts > AllTest.test_apply_writes_all_four_parts_with_one_backup_and_clears_customs, AllTest.test_the_lock_is_taken_once_per_command; test_parts_apply > ApplyTest.test_apply_writes_the_three_keys_the_tips_and_names |
-| Apply on missing, empty or other settings | Created or kept; other keys and their order untouched; undo brings the file back | test_parts_apply > ApplyTest.test_apply_creates_the_settings_file_when_missing, ApplyTest.test_apply_keeps_other_settings_and_key_order; test_tovar_scenarios > SetSettingsFileTest (all six tests) |
+| Apply on missing, empty or other settings | Created or kept; other keys and their order untouched; undo brings the file back | test_parts_apply > ApplyTest.test_apply_creates_the_settings_file_when_missing, ApplyTest.test_apply_keeps_other_settings_and_key_order; test_scenarios > SetSettingsFileTest (all six tests) |
 | Apply twice, switch set, unknown set | No change the second time; values replaced; clear error | test_parts_apply > ApplyTest.test_apply_twice_changes_nothing_the_second_time, ApplyTest.test_switching_sets_replaces_the_values, ApplyTest.test_apply_an_unknown_set_is_a_clear_error |
 | `<part> use <set>` | Only that part changes, parts from different sets mix, only the used part is checked | test_parts > MixTest (all tests) |
 | `<part> custom --file` and `clear` | Custom content wins over the set until cleared; rules checked | test_custom > CustomTest, CustomRulesTest (all tests) |
@@ -63,15 +63,15 @@ Run by the `answer-styles` plugin (`answer_styles.py`).
 
 | User does | Must happen | Tests |
 |---|---|---|
-| Uses the shipped command | The ELI5 example is read from the plugin's own folder and applies | test_tovar_style > ShippedStyleTest.test_the_command_reads_the_examples_of_its_own_plugin |
-| `style create --file / --from` | Saved when frontmatter name, description and body exist; bad drafts refused | test_tovar_style > StyleTest.test_create_saves_the_file_and_refuses_bad_ones, StyleTest.test_create_from_an_example, RulesTest.test_frontmatter_parses, RulesTest.test_problems |
-| `style update` and `delete` | Yours replaced or removed; the active one told to apply again or refused; examples refused | test_tovar_style > StyleTest.test_update_and_delete_rules, StyleTest.test_examples_cannot_be_updated_or_deleted |
-| `style apply` | `customize-<name>.md` written and `outputStyle` set; dry run and broken settings change nothing; switching removes the old file | test_tovar_style > StyleTest.test_apply_writes_the_style_file_and_the_setting, StyleTest.test_apply_dry_run_and_invalid_settings_change_nothing, StyleTest.test_apply_twice_changes_nothing_and_switching_removes_the_old_file; test_tovar_scenarios > StyleScenarioTest.test_apply_on_an_empty_settings_file |
-| `style off` | File and setting removed only when customize owns them; your own files left alone | test_tovar_style > StyleTest.test_off_removes_the_file_and_the_setting_only_if_tovar_owns_it, StyleTest.test_off_leaves_a_style_the_user_picked_later; test_tovar_scenarios > StyleScenarioTest.test_off_never_touches_the_users_own_style_files, StyleScenarioTest.test_off_dry_run_changes_nothing, StyleScenarioTest.test_off_leaves_a_broken_settings_file_untouched |
-| Active detection and undo | A managed file whose name equals `outputStyle`; follows restores; later settings edits stay | test_tovar_scenarios > StyleScenarioTest.test_active_needs_a_managed_prefix_and_a_matching_frontmatter_name; test_tovar_style > StyleTest.test_active_name_follows_a_restore, StyleTest.test_undo_keeps_later_settings_edits |
-| A style file of an earlier version | Read, replaced under the new name, restorable | test_tovar_style > StyleTest.test_a_style_file_of_an_earlier_version_is_active_and_off_removes_it, StyleTest.test_apply_replaces_the_file_of_an_earlier_version_and_undo_brings_it_back |
+| Uses the shipped command | The ELI5 example is read from the plugin's own folder and applies | test_style > ShippedStyleTest.test_the_command_reads_the_examples_of_its_own_plugin |
+| `style create --file / --from` | Saved when frontmatter name, description and body exist; bad drafts refused | test_style > StyleTest.test_create_saves_the_file_and_refuses_bad_ones, StyleTest.test_create_from_an_example, RulesTest.test_frontmatter_parses, RulesTest.test_problems |
+| `style update` and `delete` | Yours replaced or removed; the active one told to apply again or refused; examples refused | test_style > StyleTest.test_update_and_delete_rules, StyleTest.test_examples_cannot_be_updated_or_deleted |
+| `style apply` | `customize-<name>.md` written and `outputStyle` set; dry run and broken settings change nothing; switching removes the old file | test_style > StyleTest.test_apply_writes_the_style_file_and_the_setting, StyleTest.test_apply_dry_run_and_invalid_settings_change_nothing, StyleTest.test_apply_twice_changes_nothing_and_switching_removes_the_old_file; test_scenarios > StyleScenarioTest.test_apply_on_an_empty_settings_file |
+| `style off` | File and setting removed only when customize owns them; your own files left alone | test_style > StyleTest.test_off_removes_the_file_and_the_setting_only_if_tovar_owns_it, StyleTest.test_off_leaves_a_style_the_user_picked_later; test_scenarios > StyleScenarioTest.test_off_never_touches_the_users_own_style_files, StyleScenarioTest.test_off_dry_run_changes_nothing, StyleScenarioTest.test_off_leaves_a_broken_settings_file_untouched |
+| Active detection and undo | A managed file whose name equals `outputStyle`; follows restores; later settings edits stay | test_scenarios > StyleScenarioTest.test_active_needs_a_managed_prefix_and_a_matching_frontmatter_name; test_style > StyleTest.test_active_name_follows_a_restore, StyleTest.test_undo_keeps_later_settings_edits |
+| A style file of an earlier version | Read, replaced under the new name, restorable | test_style > StyleTest.test_a_style_file_of_an_earlier_version_is_active_and_off_removes_it, StyleTest.test_apply_replaces_the_file_of_an_earlier_version_and_undo_brings_it_back |
 | A style edited outside customize | Reported and written again | test_drift > StyleDriftTest (all tests) |
-| `style show / check / list` | Text shown, check fails on a broken file | test_tovar_style > StyleTest.test_show_check_list |
+| `style show / check / list` | Text shown, check fails on a broken file | test_style > StyleTest.test_show_check_list |
 
 ## customize engine: memory
 
@@ -79,29 +79,29 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 
 | User does | Must happen | Tests |
 |---|---|---|
-| Uses the shipped command | The plain-writing example is read from the plugin's own folder, and its text is copied into the block | test_tovar_memory > ShippedSnippetTest.test_the_command_reads_the_examples_of_its_own_plugin_and_copies_the_text |
-| `memory create --file / --from` | Saved; empty, marker-holding and marker-named snippets refused | test_tovar_memory > MemoryTest.test_create_from_example_show_check_list, MemoryTest.test_snippets_named_like_a_marker_are_refused, MemoryTest.test_snippets_with_tovar_markers_or_no_text_are_refused |
-| `memory enable` | Block and `memory.md` written, your text kept, missing CLAUDE.md created, twice changes nothing | test_tovar_memory > MemoryTest.test_enable_writes_the_block_and_keeps_your_text, MemoryTest.test_enable_creates_a_missing_claude_md, MemoryTest.test_enable_twice_and_disable_when_off_change_nothing; test_tovar_scenarios > MemoryScenarioTest.test_enable_of_an_unknown_snippet_is_a_clear_error |
-| `memory disable` and `order` | Removed or reordered, text around kept; order lists exactly the enabled ones | test_tovar_memory > MemoryTest.test_enable_in_order_disable_and_reorder, MemoryTest.test_order_must_list_exactly_the_enabled_snippets, MergeTest.test_removing_keeps_the_text_around_it |
-| `memory apply` | Writes edited snippets; nothing enabled leaves CLAUDE.md alone; missing snippet a clear error | test_tovar_memory > MemoryTest.test_update_of_an_enabled_snippet_needs_apply_to_reach_claude_md, MemoryTest.test_a_missing_enabled_snippet_is_a_clear_error; test_tovar_scenarios > MemoryScenarioTest.test_apply_with_nothing_enabled_leaves_claude_md_alone |
-| Text outside the block, CRLF | Kept byte for byte; a CRLF file stays CRLF | test_tovar_memory > MergeTest.test_windows_line_endings_are_kept; test_tovar_scenarios > MemoryScenarioTest.test_text_outside_the_block_is_kept_byte_for_byte, MemoryScenarioTest.test_a_crlf_claude_md_stays_crlf_through_enable_and_disable |
-| A block of an earlier version | Read, replaced where it is; undo puts it back | test_tovar_memory > MemoryTest.test_an_earlier_block_is_read_and_the_next_write_uses_the_new_markers, MemoryTest.test_undo_puts_the_earlier_block_back_in_place_and_keeps_later_edits, MergeTest.test_a_block_of_an_earlier_version_is_replaced_where_it_is |
-| Broken or doubled block | Every write refused, file untouched | test_tovar_memory > MergeTest.test_half_or_repeated_or_reversed_markers_stop_the_write, MergeTest.test_both_blocks_or_mixed_markers_are_a_broken_block, MemoryTest.test_two_blocks_stop_every_write; test_tovar_scenarios > MemoryScenarioTest.test_a_broken_block_stops_disable_order_and_apply_too |
+| Uses the shipped command | The plain-writing example is read from the plugin's own folder, and its text is copied into the block | test_memory > ShippedSnippetTest.test_the_command_reads_the_examples_of_its_own_plugin_and_copies_the_text |
+| `memory create --file / --from` | Saved; empty, marker-holding and marker-named snippets refused | test_memory > MemoryTest.test_create_from_example_show_check_list, MemoryTest.test_snippets_named_like_a_marker_are_refused, MemoryTest.test_snippets_with_tovar_markers_or_no_text_are_refused |
+| `memory enable` | Block and `memory.md` written, your text kept, missing CLAUDE.md created, twice changes nothing | test_memory > MemoryTest.test_enable_writes_the_block_and_keeps_your_text, MemoryTest.test_enable_creates_a_missing_claude_md, MemoryTest.test_enable_twice_and_disable_when_off_change_nothing; test_scenarios > MemoryScenarioTest.test_enable_of_an_unknown_snippet_is_a_clear_error |
+| `memory disable` and `order` | Removed or reordered, text around kept; order lists exactly the enabled ones | test_memory > MemoryTest.test_enable_in_order_disable_and_reorder, MemoryTest.test_order_must_list_exactly_the_enabled_snippets, MergeTest.test_removing_keeps_the_text_around_it |
+| `memory apply` | Writes edited snippets; nothing enabled leaves CLAUDE.md alone; missing snippet a clear error | test_memory > MemoryTest.test_update_of_an_enabled_snippet_needs_apply_to_reach_claude_md, MemoryTest.test_a_missing_enabled_snippet_is_a_clear_error; test_scenarios > MemoryScenarioTest.test_apply_with_nothing_enabled_leaves_claude_md_alone |
+| Text outside the block, CRLF | Kept byte for byte; a CRLF file stays CRLF | test_memory > MergeTest.test_windows_line_endings_are_kept; test_scenarios > MemoryScenarioTest.test_text_outside_the_block_is_kept_byte_for_byte, MemoryScenarioTest.test_a_crlf_claude_md_stays_crlf_through_enable_and_disable |
+| A block of an earlier version | Read, replaced where it is; undo puts it back | test_memory > MemoryTest.test_an_earlier_block_is_read_and_the_next_write_uses_the_new_markers, MemoryTest.test_undo_puts_the_earlier_block_back_in_place_and_keeps_later_edits, MergeTest.test_a_block_of_an_earlier_version_is_replaced_where_it_is |
+| Broken or doubled block | Every write refused, file untouched | test_memory > MergeTest.test_half_or_repeated_or_reversed_markers_stop_the_write, MergeTest.test_both_blocks_or_mixed_markers_are_a_broken_block, MemoryTest.test_two_blocks_stop_every_write; test_scenarios > MemoryScenarioTest.test_a_broken_block_stops_disable_order_and_apply_too |
 | A block edited outside customize | Reported and written again | test_drift > MemoryDriftTest (all tests) |
-| Dry run, delete, enabled after restore | Diff only; enabled refused; list follows the files | test_tovar_memory > MemoryTest.test_dry_run_shows_a_diff_and_writes_nothing, MemoryTest.test_delete_of_an_enabled_snippet_is_refused, MemoryTest.test_enabled_follows_the_real_file_after_a_restore |
+| Dry run, delete, enabled after restore | Diff only; enabled refused; list follows the files | test_memory > MemoryTest.test_dry_run_shows_a_diff_and_writes_nothing, MemoryTest.test_delete_of_an_enabled_snippet_is_refused, MemoryTest.test_enabled_follows_the_real_file_after_a_restore |
 
 ## customize engine: undo and status
 
 | User does | Must happen | Tests |
 |---|---|---|
-| `status` | Each part, style, memory and both folders shown; "none" when nothing is on | test_tovar_cli > CliTest.test_create_apply_status_off_through_the_command_line; test_tovar_scenarios > UndoTest.test_status_shows_parts_style_and_memory, UndoTest.test_status_with_nothing_applied |
-| `status` without the style and snippet examples | Style and memory reported from their real files, edits flagged, no crash | test_tovar_scenarios > CommandLineErrorTest.test_status_works_when_no_examples_of_styles_or_snippets_are_there; test_upgrade > FirstCommandUpgradeTest.test_status_reports_style_and_memory_from_their_files_without_their_examples |
+| `status` | Each part, style, memory and both folders shown; "none" when nothing is on | test_cli > CliTest.test_create_apply_status_off_through_the_command_line; test_scenarios > UndoTest.test_status_shows_parts_style_and_memory, UndoTest.test_status_with_nothing_applied |
+| `status` without the style and snippet examples | Style and memory reported from their real files, edits flagged, no crash | test_scenarios > CommandLineErrorTest.test_status_works_when_no_examples_of_styles_or_snippets_are_there; test_upgrade > FirstCommandUpgradeTest.test_status_reports_style_and_memory_from_their_files_without_their_examples |
 | `restore` after another plugin wrote | `customize.py restore` undoes style and snippet changes | test_upgrade > FirstCommandUpgradeTest.test_restore_from_customize_undoes_what_the_other_plugins_wrote |
-| `restore` (list) | Backups newest first; "(no backups yet)" when none | test_tovar_cli > CliTest.test_restore_lists_and_restores; test_tovar_scenarios > UndoTest.test_backups_are_listed_newest_first, UndoTest.test_restore_with_no_backups_says_so |
-| `restore <name> --dry-run` | Whole diff, a warning only for whole files, nothing written | test_tovar_core > ApplyChangesTest.test_restore_dry_run_shows_the_whole_diff; test_backups > CliWarningTest (both tests); test_tovar_scenarios > UndoTest.test_restore_dry_run_writes_nothing |
+| `restore` (list) | Backups newest first; "(no backups yet)" when none | test_cli > CliTest.test_restore_lists_and_restores; test_scenarios > UndoTest.test_backups_are_listed_newest_first, UndoTest.test_restore_with_no_backups_says_so |
+| `restore <name> --dry-run` | Whole diff, a warning only for whole files, nothing written | test_engine > ApplyChangesTest.test_restore_dry_run_shows_the_whole_diff; test_backups > CliWarningTest (both tests); test_scenarios > UndoTest.test_restore_dry_run_writes_nothing |
 | `restore <name>` | Only what the change wrote comes back, later edits stay, current files backed up first | test_backups > KeysSliceTest, BlockSliceTest, RestoreTest (all tests); test_parts > UndoTest (all tests) |
-| Restore of files a change created | They are deleted | test_tovar_core > ApplyChangesTest.test_restore_deletes_files_the_change_created; test_tovar_scenarios > UndoTest.test_restore_after_apply_on_no_settings_deletes_the_created_file |
-| Restore of a bad, unknown or newer backup, or over a newer master | Clear error, nothing written | test_backups > NewerAndBrokenManifestTest, NewerMasterRestoreTest (all tests); test_tovar_scenarios > UndoTest.test_restore_of_an_unknown_backup_fails_cleanly |
+| Restore of files a change created | They are deleted | test_engine > ApplyChangesTest.test_restore_deletes_files_the_change_created; test_scenarios > UndoTest.test_restore_after_apply_on_no_settings_deletes_the_created_file |
+| Restore of a bad, unknown or newer backup, or over a newer master | Clear error, nothing written | test_backups > NewerAndBrokenManifestTest, NewerMasterRestoreTest (all tests); test_scenarios > UndoTest.test_restore_of_an_unknown_backup_fails_cleanly |
 
 ## customize engine: files of earlier versions
 
@@ -118,22 +118,22 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 
 | User does | Must happen | Tests |
 |---|---|---|
-| Bad item names | Refused in every area, nothing written | test_tovar_items > AreaTest.test_new_names_are_checked; test_set_actions > CreateTest.test_create_refuses_a_taken_name_and_bad_names; test_tovar_scenarios > NameRulesTest.test_every_area_refuses_bad_names |
-| Missing draft file | Clear error | test_tovar_scenarios > NameRulesTest.test_a_missing_draft_file_is_a_clear_error |
-| Unreadable JSON settings | Commands stop and leave the file untouched | test_parts_apply > ApplyTest.test_apply_with_invalid_settings_stops_and_changes_nothing; test_tovar_style > StyleTest.test_apply_dry_run_and_invalid_settings_change_nothing; test_tovar_scenarios > SetSettingsFileTest.test_off_and_status_leave_a_broken_settings_file_untouched |
-| Unknown area, action or missing name | Clear error (parser error for an unknown area) | test_tovar_cli > CliTest.test_unknown_action_and_missing_name_are_clear_errors; test_tovar_scenarios > CommandLineErrorTest (all tests) |
-| An area of another plugin | Each command runs only its own areas, and hints name the command that owns the area | test_tovar_cli > CliTest.test_each_plugin_command_runs_only_its_own_areas, CliTest.test_hints_of_a_style_and_a_snippet_name_their_own_command, CliTest.test_a_copy_of_an_example_is_hinted_with_the_owning_command |
+| Bad item names | Refused in every area, nothing written | test_items > AreaTest.test_new_names_are_checked; test_set_actions > CreateTest.test_create_refuses_a_taken_name_and_bad_names; test_scenarios > NameRulesTest.test_every_area_refuses_bad_names |
+| Missing draft file | Clear error | test_scenarios > NameRulesTest.test_a_missing_draft_file_is_a_clear_error |
+| Unreadable JSON settings | Commands stop and leave the file untouched | test_parts_apply > ApplyTest.test_apply_with_invalid_settings_stops_and_changes_nothing; test_style > StyleTest.test_apply_dry_run_and_invalid_settings_change_nothing; test_scenarios > SetSettingsFileTest.test_off_and_status_leave_a_broken_settings_file_untouched |
+| Unknown area, action or missing name | Clear error (parser error for an unknown area) | test_cli > CliTest.test_unknown_action_and_missing_name_are_clear_errors; test_scenarios > CommandLineErrorTest (all tests) |
+| An area of another plugin | Each command runs only its own areas, and hints name the command that owns the area | test_cli > CliTest.test_each_plugin_command_runs_only_its_own_areas, CliTest.test_hints_of_a_style_and_a_snippet_name_their_own_command, CliTest.test_a_copy_of_an_example_is_hinted_with_the_owning_command |
 | Another command is running | Waits, then a clear error | test_parts > AllTest.test_a_command_waits_for_the_lock; test_lock > LockTest (all tests) |
-| A file write fails | Reported on stderr, exit 1, no traceback | test_tovar_cli > CliTest.test_a_file_error_is_reported_not_a_traceback, CliTest.test_errors_go_to_stderr_with_exit_code_one |
-| Safe writes | Changed files backed up, unchanged skipped, accents and line endings kept | test_tovar_core > ApplyChangesTest (all tests) |
+| A file write fails | Reported on stderr, exit 1, no traceback | test_cli > CliTest.test_a_file_error_is_reported_not_a_traceback, CliTest.test_errors_go_to_stderr_with_exit_code_one |
+| Safe writes | Changed files backed up, unchanged skipped, accents and line endings kept | test_engine > ApplyChangesTest (all tests) |
 
 ## customize skills
 
 | User does | Must happen | Tests |
 |---|---|---|
-| Runs any `/customize:*` or `manage` skill | Each has a name and description, every command is a real action of its own plugin's script, every action is taught, changes are previewed, it never says to edit files by hand | test_tovar_skills > SkillsTest (all tests) |
-| Runs a part skill | Shows what is on, uses a set, custom, clear, off, only its own part | test_tovar_skills > PartSkillTest (all tests) |
-| Runs `/customize:all` | One set, one preview, one apply and one undo; tmux only suggested | test_tovar_skills > AllSkillTest (all tests) |
+| Runs any `/customize:*` or `manage` skill | Each has a name and description, every command is a real action of its own plugin's script, every action is taught, changes are previewed, it never says to edit files by hand | test_skills > SkillsTest (all tests) |
+| Runs a part skill | Shows what is on, uses a set, custom, clear, off, only its own part | test_skills > PartSkillTest (all tests) |
+| Runs `/customize:all` | One set, one preview, one apply and one undo; tmux only suggested | test_skills > AllSkillTest (all tests) |
 | Talks a set, style or snippet into shape | One question per step, preview, dry run, yes prompt | Not testable here: a skill is a conversation with the model. Hand check in SMOKE_TESTS.md |
 | Restarts Claude Code after apply | Spinner verbs, tips, announcements and output style show | Not testable here: needs a real Claude Code restart reading the settings file. Hand check in SMOKE_TESTS.md |
 
@@ -176,6 +176,33 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 | Changes Bar in `/config` then `/reload-plugins` | New bar shows | Not testable here: the test kit sets options per test and cannot reload a plugin mid-test. Covered per bar by the option tests; hand check in SMOKE_TESTS.md |
 | Real Haiku narration quality | Voice fits the profile | Not testable here: needs a live model. Hand check in SMOKE_TESTS.md |
 
+## tmux-skins
+
+| User does | Must happen | Tests |
+|---|---|---|
+| `tmux list / status / show / create` | Skins listed with the applied one and the set match; drafts checked; the tools file in use named | test_tmux_skins > ListStatusCreateTest (all tests), SkinFilesTest (all tests) |
+| `tmux apply` | Config, menu and skin written; the skin follows the active set; a dry run writes nothing | test_tmux_skins > ApplyTest (all tests), ActiveSetTest (all tests) |
+| Apply over your own config, then `tmux off` | Saved twice, never overwritten by a managed file, restored byte for byte | test_tmux_skins > BackupAndOffTest (all tests) |
+| `tmux off` with copies or the record lost or broken | Restored from what is left, else refused with nothing changed | test_tmux_skins > LostOriginalTest (all tests) |
+| A setup of `tovar-shell` | Data copied once, old header managed, old folder kept until `off`, tools file read | test_tmux_skins > EarlierInstallTest, ToolsFileTest (all tests); test_upgrade > TmuxUpgradeTest (all tests) |
+| Opens the menu | Layout sketches fit the window; the popup gets the client | test_tmux_skins > MenuTest (all tests; three need curses) |
+| Runs `/tmux-skins:tmux` | Every command is a real action; the refusal is explained; current names only | test_tmux_skins > SkillTest (all tests) |
+| Uses a real tmux | The config loads and the menu works | test_tmux_skins > ApplyTest.test_every_skin_renders_a_config_tmux_accepts (needs tmux). Hand check in SMOKE_TESTS.md |
+
+## shared master file
+
+| Rule | Tests |
+|---|---|
+| A master of format 1 stays readable by the engine and by tmux-skins; unknown keys are ignored and kept | test_master_contract > MasterContractTest.test_the_engine_reads_every_value, MasterContractTest.test_the_engine_ignores_unknown_keys_and_keeps_them_when_it_writes, MasterContractTest.test_tmux_skins_follows_the_spinner_set |
+| A higher format is never written, and tmux-skins uses the default skin | test_master_contract > MasterContractTest.test_the_engine_never_writes_a_higher_format, MasterContractTest.test_tmux_skins_uses_the_default_skin_for_a_higher_format |
+
+## upgrade from the earlier names
+
+| User does | Must happen | Tests |
+|---|---|---|
+| Has `tovar-mods`, `tovar-core` or `tovar-shell` | Each old name leads to a listed plugin; the list of renames only grows | test_renames > RenamesTest (all tests) |
+| Updates the marketplace and installs the new names | The old data folders are still there for the first run | Not testable here: needs a real install. Hand check in SMOKE_TESTS.md |
+
 ## tools/bars.py
 
 | User does | Must happen | Tests |
@@ -193,9 +220,9 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 
 | Rule | Tests |
 |---|---|
-| No em or en dashes in any tracked file | test_names > NamesTest.test_no_long_dashes; test_tovar_skills > SkillsTest.test_no_em_or_en_dashes |
+| No em or en dashes in any tracked file | test_names > NamesTest.test_no_long_dashes; test_skills > SkillsTest.test_no_em_or_en_dashes |
 | No leftover old plugin name in text or paths | test_names > NamesTest.test_no_old_name_in_text, NamesTest.test_no_old_name_in_paths |
-| Every plugin (except `answer-styles`, `architect-mode`, `customize`, `memory-snippets` and `sidekick-summary`) starts with `tovar-`; project skills do not | test_names > NamesTest.test_plugins_start_with_prefix, NamesTest.test_project_skills_do_not_start_with_prefix |
-| Every version has its CHANGELOG entry; renamed plugins point at a listed one | test_tovar_release > ReleaseTest |
+| No plugin or project skill name starts with `tovar-` | test_names > NamesTest.test_no_plugin_name_starts_with_the_old_prefix, NamesTest.test_project_skills_do_not_start_with_prefix |
+| Every version has its CHANGELOG entry and every plugin folder a README | test_release > ReleaseTest |
 | One engine source, copies in step | test_engine_sync |
 | Manifests and marketplace valid | `claude plugin validate .` |

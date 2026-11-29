@@ -2,7 +2,7 @@
 
 Files named tovar-<name>.md, from earlier versions, are still read and are removed when replaced.
 """
-from . import TovarError, claude_settings, drift, files, items, master, paths
+from . import CustomizeError, claude_settings, drift, files, items, master, paths
 from .files import Change, Keys, dump_json
 from .result import Result
 
@@ -98,21 +98,21 @@ def _report(stored, settings, after, dry_run):
 
 def read_draft(args):
     if args.file and args.from_:
-        raise TovarError("Use --file or --from, not both.")
+        raise CustomizeError("Use --file or --from, not both.")
     if args.from_:
         return files.read_text(STYLES.resolve(args.from_).path)
     if args.file:
         text = files.read_text(args.file)
         if text is None:
-            raise TovarError(f"{args.file}: not found.")
+            raise CustomizeError(f"{args.file}: not found.")
         return text
-    raise TovarError("Give a draft with --file <path>, or copy one with --from <name>.")
+    raise CustomizeError("Give a draft with --file <path>, or copy one with --from <name>.")
 
 
 def checked(text):
     bad = problems(text)
     if bad:
-        raise TovarError("The style has problems, so nothing was saved:\n"
+        raise CustomizeError("The style has problems, so nothing was saved:\n"
                          + "\n".join(f"  - {b}" for b in bad))
     return text
 
@@ -127,7 +127,7 @@ def create(name, args):
 def update(name, args):
     entry = STYLES.require_yours(name)
     if args.from_:
-        raise TovarError("update takes --file only.")
+        raise CustomizeError("update takes --file only.")
     text = checked(read_draft(args))
     stamp, lines = files.apply_changes([Change(entry.path, text)], args.dry_run)
     message = f"Updated style '{name}'."
@@ -138,7 +138,7 @@ def update(name, args):
 
 def delete(name, dry_run):
     if active_name() == name:
-        raise TovarError(f"'{name}' is the active style, so turn it off first: {items.command('style')} off")
+        raise CustomizeError(f"'{name}' is the active style, so turn it off first: {items.command('style')} off")
     stamp, lines = STYLES.delete(name, dry_run)
     return items.write_result(f"Deleted style '{name}'.", stamp, lines, dry_run)
 
@@ -171,7 +171,7 @@ def apply(name, dry_run):
         text = files.read_text(entry.path)
         bad = problems(text)
         if bad:
-            raise TovarError(f"'{name}' has problems, so nothing was changed:\n"
+            raise CustomizeError(f"'{name}' has problems, so nothing was changed:\n"
                              + "\n".join(f"  - {b}" for b in bad))
         setting = parse_frontmatter(text)[0]["name"]
         settings = claude_settings.load()
@@ -232,4 +232,4 @@ def run(args):
         return apply(items.one_name(action, names), args.dry_run)
     if action == "off":
         return off(args.dry_run)
-    raise TovarError(items.unknown_action("style", action))
+    raise CustomizeError(items.unknown_action("style", action))

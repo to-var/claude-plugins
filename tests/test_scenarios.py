@@ -4,13 +4,13 @@ import os
 import unittest
 from unittest import mock
 
-from tovar_helpers import SCRIPTS, TovarCase, ns, run_part, run_set, sample_theme
-from engine import TovarError, files, memory, parts, sets, style
+from helpers import SCRIPTS, Case, ns, run_part, run_set, sample_theme
+from engine import CustomizeError, files, memory, parts, sets, style
 
 STYLE = "---\nname: Plain\ndescription: short and plain\n---\n\nWrite in plain words.\n"
 
 
-class SetSettingsFileTest(TovarCase):
+class SetSettingsFileTest(Case):
     def setUp(self):
         super().setUp()
         run_set("create", "one", file=str(self.draft(sample_theme("One"))))
@@ -55,7 +55,7 @@ class SetSettingsFileTest(TovarCase):
     def test_off_and_status_leave_a_broken_settings_file_untouched(self):
         run_part("all", "apply", "one")
         self.path.write_text("{oops", encoding="utf-8")
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             run_part("all", "off")
         self.assertEqual(self.path.read_text(encoding="utf-8"), "{oops")
         r = self.run_cli("status")
@@ -66,14 +66,14 @@ class SetSettingsFileTest(TovarCase):
 
     def test_a_settings_file_that_is_not_an_object_is_refused_untouched(self):
         self.path.write_text("[1, 2]\n", encoding="utf-8")
-        with self.assertRaises(TovarError) as caught:
+        with self.assertRaises(CustomizeError) as caught:
             run_part("all", "apply", "one")
         self.assertIn("not a JSON object", str(caught.exception))
         self.assertEqual(self.path.read_text(encoding="utf-8"), "[1, 2]\n")
         self.assertFalse((self.home / "active").exists())
 
 
-class SetLifecycleTest(TovarCase):
+class SetLifecycleTest(Case):
     def setUp(self):
         super().setUp()
         run_set("create", "one", file=str(self.draft(sample_theme("One"))))
@@ -117,35 +117,35 @@ class SetLifecycleTest(TovarCase):
         self.assertEqual(result.lines, ["one: OK", "shipped: OK"])
 
     def test_shipped_example_sets_pass_check_and_apply(self):
-        with mock.patch.dict(os.environ, {"TOVAR_EXAMPLES": str(SCRIPTS.parent / "examples")}):
+        with mock.patch.dict(os.environ, {"CUSTOMIZE_EXAMPLES": str(SCRIPTS.parent / "examples")}):
             result = run_set("check")
             self.assertTrue(result.ok, result.lines)
             run_part("all", "apply", "pokemon")
             self.assertEqual(len(parts.users("pokemon")), 4)
 
 
-class NameRulesTest(TovarCase):
+class NameRulesTest(Case):
     def test_every_area_refuses_bad_names(self):
         draft_md = self.tmp / "d.md"
         draft_md.write_text(STYLE, encoding="utf-8")
         for bad in ("Bad Name", "../x", "a_b", "-a", "a-", "UPPER", ""):
-            with self.assertRaises(TovarError, msg=bad):
+            with self.assertRaises(CustomizeError, msg=bad):
                 run_set("create", bad, file=str(self.draft()))
-            with self.assertRaises(TovarError, msg=bad):
+            with self.assertRaises(CustomizeError, msg=bad):
                 style.run(ns("create", bad, file=str(draft_md)))
-            with self.assertRaises(TovarError, msg=bad):
+            with self.assertRaises(CustomizeError, msg=bad):
                 memory.run(ns("create", bad, file=str(draft_md)))
         for folder in ("sets", "styles", "memory"):
             self.assertFalse((self.home / folder).exists(), folder)
 
     def test_a_missing_draft_file_is_a_clear_error(self):
         for area in (style, memory):
-            with self.assertRaises(TovarError) as caught:
+            with self.assertRaises(CustomizeError) as caught:
                 area.run(ns("create", "x", file=str(self.tmp / "missing.md")))
             self.assertIn("not found", str(caught.exception))
 
 
-class StyleScenarioTest(TovarCase):
+class StyleScenarioTest(Case):
     def setUp(self):
         super().setUp()
         path = self.tmp / "plain.md"
@@ -180,7 +180,7 @@ class StyleScenarioTest(TovarCase):
     def test_off_leaves_a_broken_settings_file_untouched(self):
         style.run(ns("apply", "plain"))
         (self.config / "settings.json").write_text("{oops", encoding="utf-8")
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             style.run(ns("off"))
         self.assertEqual((self.config / "settings.json").read_text(encoding="utf-8"), "{oops")
         self.assertTrue((self.out / "customize-plain.md").exists())
@@ -192,7 +192,7 @@ class StyleScenarioTest(TovarCase):
         self.assertEqual(style.active_name(), "plain")
 
 
-class MemoryScenarioTest(TovarCase):
+class MemoryScenarioTest(Case):
     def setUp(self):
         super().setUp()
         for name, text in (("a", "Rule A\n"), ("b", "Rule B\r\nline two\r\n")):
@@ -234,7 +234,7 @@ class MemoryScenarioTest(TovarCase):
         broken = self.md.read_text(encoding="utf-8") + f"\n{memory.START}\n"
         self.md.write_text(broken, encoding="utf-8")
         for args in (ns("disable", "a"), ns("order", "a"), ns("apply"), ns("enable", "b")):
-            with self.assertRaises(TovarError):
+            with self.assertRaises(CustomizeError):
                 memory.run(args)
         self.assertEqual(self.md.read_text(encoding="utf-8"), broken)
 
@@ -245,13 +245,13 @@ class MemoryScenarioTest(TovarCase):
         self.assertEqual(self.md.read_text(encoding="utf-8"), "mine\n")
 
     def test_enable_of_an_unknown_snippet_is_a_clear_error(self):
-        with self.assertRaises(TovarError) as caught:
+        with self.assertRaises(CustomizeError) as caught:
             memory.run(ns("enable", "nope"))
         self.assertIn("No memory item named 'nope'", str(caught.exception))
         self.assertFalse(self.md.exists())
 
 
-class UndoTest(TovarCase):
+class UndoTest(Case):
     def setUp(self):
         super().setUp()
         run_set("create", "one", file=str(self.draft(sample_theme("One"))))
@@ -318,7 +318,7 @@ class UndoTest(TovarCase):
         self.assertNotIn("Traceback", r.stderr)
 
 
-class CommandLineErrorTest(TovarCase):
+class CommandLineErrorTest(Case):
     def test_an_area_with_no_action_names_the_actions(self):
         for area in ("set", "spinner", "tips", "startup", "agent-names", "all", "style", "memory"):
             r = self.run_cli(area)

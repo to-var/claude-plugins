@@ -1,10 +1,10 @@
 import unittest
 
-from tovar_helpers import TovarCase
-from engine import TovarError, files, items
+from helpers import Case
+from engine import CustomizeError, files, items
 
 
-class AreaTest(TovarCase):
+class AreaTest(Case):
     def setUp(self):
         super().setUp()
         self.notes = items.Area("notes", folder=False)
@@ -25,20 +25,20 @@ class AreaTest(TovarCase):
 
     def test_resolve_finds_or_explains(self):
         self.assertEqual(self.notes.resolve("readonly").source, "example")
-        with self.assertRaises(TovarError) as caught:
+        with self.assertRaises(CustomizeError) as caught:
             self.notes.resolve("nope")
         self.assertIn("nope", str(caught.exception))
 
     def test_new_names_are_checked(self):
         for bad in ["Bad Name", "../x", "-a", ""]:
-            with self.assertRaises(TovarError):
+            with self.assertRaises(CustomizeError):
                 self.notes.check_new_name(bad)
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             self.notes.check_new_name("mine")
         self.notes.check_new_name("readonly")     # only an example: allowed, it will hide it
 
     def test_examples_cannot_be_changed(self):
-        with self.assertRaises(TovarError) as caught:
+        with self.assertRaises(CustomizeError) as caught:
             self.notes.require_yours("readonly")
         self.assertIn("--from readonly", str(caught.exception))
         self.assertEqual(self.notes.require_yours("mine").source, "yours")
@@ -56,7 +56,7 @@ class AreaTest(TovarCase):
     def test_delete_dry_run_changes_nothing_and_examples_are_refused(self):
         self.notes.delete("mine", dry_run=True)
         self.assertTrue((self.home / "notes" / "mine.md").exists())
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             self.notes.delete("readonly", dry_run=False)
 
     def test_folder_items_need_their_marker_file(self):
@@ -76,7 +76,7 @@ class AreaTest(TovarCase):
         self.assertTrue((folder / "tips.json").is_file())
 
 
-class HelpersTest(TovarCase):
+class HelpersTest(Case):
     def test_list_result_marks_active_items(self):
         area = items.Area("notes", folder=False)
         (self.home / "notes").mkdir(parents=True)
@@ -90,7 +90,7 @@ class HelpersTest(TovarCase):
     def test_one_name_needs_exactly_one(self):
         self.assertEqual(items.one_name("show", ["a"]), "a")
         for names in ([], ["a", "b"]):
-            with self.assertRaises(TovarError):
+            with self.assertRaises(CustomizeError):
                 items.one_name("show", names)
 
     def test_write_result_dry_run_and_real(self):

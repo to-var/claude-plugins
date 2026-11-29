@@ -10,7 +10,7 @@ import os
 import time
 from contextlib import contextmanager
 
-from . import TovarError, paths
+from . import CustomizeError, paths
 
 if os.name == "nt":
     import msvcrt
@@ -56,7 +56,7 @@ def locked(timeout=TIMEOUT):
                 if e.errno not in BUSY:
                     raise
             if time.monotonic() >= deadline:
-                raise TovarError(f"Another customize command is still running (waited {timeout:g} seconds "
+                raise CustomizeError(f"Another customize command is still running (waited {timeout:g} seconds "
                                  f"for {file}), so nothing was changed. Try again when it ends.")
             time.sleep(PAUSE)
         try:

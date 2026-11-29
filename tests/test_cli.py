@@ -6,10 +6,10 @@ import sys
 import unittest
 from unittest import mock
 
-from tovar_helpers import CUSTOMIZE, ENTRY, TovarCase, sample_theme
+from helpers import CUSTOMIZE, ENTRY, Case, sample_theme
 
 
-class CliTest(TovarCase):
+class CliTest(Case):
     def test_create_apply_status_off_through_the_command_line(self):
         draft = self.draft()
         r = self.run_cli("set", "create", "star-wars", "--file", str(draft))

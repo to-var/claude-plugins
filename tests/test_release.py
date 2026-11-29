@@ -2,7 +2,7 @@ import json
 import re
 import unittest
 
-from tovar_helpers import REPO
+from helpers import REPO
 
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 HEADING = re.compile(r"^## ([a-z0-9]+(?:-[a-z0-9]+)*) (\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)$", re.M)
@@ -33,13 +33,9 @@ class ReleaseTest(unittest.TestCase):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         self.assertEqual(sorted(p["name"] for p in market["plugins"]), sorted(f.name for f in PLUGINS))
 
-    def test_renamed_plugins_point_at_a_listed_one(self):
-        market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-        self.assertEqual(market["renames"], {"tovar-mods": "sidekick-summary", "tovar-core": "customize",
-                                             "tovar-shell": "tmux-skins"})
-        listed = {p["name"] for p in market["plugins"]}
-        self.assertLessEqual(set(market["renames"].values()), listed)
-        self.assertFalse(set(market["renames"]) & listed)
+    def test_every_plugin_folder_has_a_readme(self):
+        for folder in PLUGINS:
+            self.assertTrue((folder / "README.md").is_file(), f"{folder.name} has no README.md")
 
     def test_the_versioning_rule_is_loaded_by_claude_md(self):
         self.assertIn("## Versioning and releases", (REPO / "AGENTS.md").read_text(encoding="utf-8"))

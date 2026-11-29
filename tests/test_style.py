@@ -4,13 +4,13 @@ import subprocess
 import sys
 import unittest
 
-from tovar_helpers import ANSWER_STYLES, TovarCase, ns
-from engine import TovarError, files, style
+from helpers import ANSWER_STYLES, Case, ns
+from engine import CustomizeError, files, style
 
 GOOD = "---\nname: Plain\ndescription: short and plain\nkeep-coding-instructions: true\n---\n\nWrite in plain words.\n"
 
 
-class RulesTest(TovarCase):
+class RulesTest(Case):
     def test_frontmatter_parses(self):
         fm, body = style.parse_frontmatter(GOOD)
         self.assertEqual(fm["name"], "Plain")
@@ -26,7 +26,7 @@ class RulesTest(TovarCase):
         self.assertIn("name is missing", "\n".join(style.problems("just text")))
 
 
-class StyleTest(TovarCase):
+class StyleTest(Case):
     def draft_md(self, text=GOOD, name="draft.md"):
         path = self.tmp / name
         path.write_text(text, encoding="utf-8")
@@ -38,9 +38,9 @@ class StyleTest(TovarCase):
 
     def test_create_saves_the_file_and_refuses_bad_ones(self):
         self.assertEqual((self.home / "styles" / "plain.md").read_text(encoding="utf-8"), GOOD)
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             style.run(ns("create", "plain", file=self.draft_md()))
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             style.run(ns("create", "bad", file=self.draft_md("nothing here", "bad.md")))
         self.assertFalse((self.home / "styles" / "bad.md").exists())
 
@@ -62,7 +62,7 @@ class StyleTest(TovarCase):
         style.run(ns("apply", "plain", dry_run=True))
         self.assertFalse((self.config / "output-styles").exists())
         (self.config / "settings.json").write_text("{oops", encoding="utf-8")
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             style.run(ns("apply", "plain"))
         self.assertFalse((self.config / "output-styles").exists())
 
@@ -153,7 +153,7 @@ class StyleTest(TovarCase):
         self.assertIn("small words", (self.home / "styles" / "plain.md").read_text(encoding="utf-8"))
         style.run(ns("apply", "plain"))
         self.assertIn("apply", style.run(ns("update", "plain", file=self.draft_md(GOOD, "n2.md"))).message)
-        with self.assertRaises(TovarError) as caught:
+        with self.assertRaises(CustomizeError) as caught:
             style.run(ns("delete", "plain"))
         self.assertIn("turn it off", str(caught.exception))
         style.run(ns("off"))
@@ -164,7 +164,7 @@ class StyleTest(TovarCase):
         (self.examples / "styles").mkdir()
         (self.examples / "styles" / "eli5.md").write_text(GOOD, encoding="utf-8")
         for action in ("update", "delete"):
-            with self.assertRaises(TovarError):
+            with self.assertRaises(CustomizeError):
                 style.run(ns(action, "eli5", file=self.draft_md()))
 
     def test_show_check_list(self):
@@ -175,13 +175,13 @@ class StyleTest(TovarCase):
         self.assertEqual(style.run(ns("list")).data[0]["name"], "plain")
 
     def test_unknown_action(self):
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             style.run(ns("explode", "x"))
 
 
-class ShippedStyleTest(TovarCase):
+class ShippedStyleTest(Case):
     def test_the_command_reads_the_examples_of_its_own_plugin(self):
-        env = {k: v for k, v in os.environ.items() if k != "TOVAR_EXAMPLES"}
+        env = {k: v for k, v in os.environ.items() if k != "CUSTOMIZE_EXAMPLES"}
 
         def run(*args):
             done = subprocess.run([sys.executable, str(ANSWER_STYLES), "style", *args], env=env,

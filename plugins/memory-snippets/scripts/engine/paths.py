@@ -33,7 +33,7 @@ def memory_path():
 
 
 def examples_dir():
-    return Path(os.environ.get("TOVAR_EXAMPLES") or PLUGIN / "examples")
+    return Path(os.environ.get("CUSTOMIZE_EXAMPLES") or PLUGIN / "examples")
 
 
 def settings_path():

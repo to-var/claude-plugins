@@ -3,7 +3,7 @@
 "set" names a saved set (spinner verbs, tips, startup lines and agent names kept together).
 Keys this version does not know are kept. A file with a higher format is never written.
 """
-from . import TovarError, files, formats, lock, paths
+from . import CustomizeError, files, formats, lock, paths
 
 
 def defaults():
@@ -22,7 +22,7 @@ def path():
 
 
 def _broken(why):
-    return TovarError(f"{path()} {why}, so nothing was changed.")
+    return CustomizeError(f"{path()} {why}, so nothing was changed.")
 
 
 def load():
@@ -53,7 +53,7 @@ def is_newer():
     """True when a newer plugin wrote the file. A broken file is not newer."""
     try:
         return load() is None
-    except TovarError:
+    except CustomizeError:
         return False
 
 
@@ -61,7 +61,7 @@ def for_writing():
     """load() for a command that may write: a file of a newer version stops it."""
     data = load()
     if data is None:
-        raise TovarError(f"{path()} was written by a newer version, so nothing was changed. "
+        raise CustomizeError(f"{path()} was written by a newer version, so nothing was changed. "
                          "First update all customize plugins.")
     return data
 
@@ -73,7 +73,7 @@ def text(data):
 def write_section(name, values, timeout=lock.TIMEOUT):
     """Set the given keys of one section. The file is read and written under the lock."""
     if not isinstance(defaults().get(name), dict):
-        raise TovarError(f"No section named '{name}' in {path().name}.")
+        raise CustomizeError(f"No section named '{name}' in {path().name}.")
     with lock.locked(timeout):
         data = for_writing()
         data[name].update(values)

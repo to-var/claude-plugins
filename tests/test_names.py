@@ -1,5 +1,5 @@
-"""Repo-wide rules: no long dashes, no leftover old names, plugin names start with tovar- (except
-UNPREFIXED plugins) and project skill names do not."""
+"""Repo-wide rules: no long dashes, no leftover old names, and no plugin or project skill name starts
+with tovar-."""
 import json
 import re
 import subprocess
@@ -12,9 +12,7 @@ SKIP_DIRS = {".git", "__pycache__", "docs", "node_modules", ".superpowers"}
 LEGACY = re.compile(
     rf"(?i)(?<![a-z]){OLD}(?![a-z])|{OLD}(error|case|_helpers|_examples)|{OLD}\.py|/{OLD}:"
 )
-PREFIX = "tovar-"
-# Plugins that keep their own name on purpose.
-UNPREFIXED = {"answer-styles", "architect-mode", "customize", "memory-snippets", "sidekick-summary", "tmux-skins"}
+PREFIX = "tovar-"  # of the old plugin names, which live on only as keys of the marketplace renames
 
 
 def checked(path):
@@ -67,13 +65,13 @@ class NamesTest(unittest.TestCase):
             for part in path.relative_to(REPO).parts:
                 self.assertIsNone(LEGACY.search(part), str(path.relative_to(REPO)))
 
-    def test_plugins_start_with_prefix(self):
+    def test_no_plugin_name_starts_with_the_old_prefix(self):
         for entry in listed_plugins():
             manifest = REPO / entry["source"] / ".claude-plugin" / "plugin.json"
             name = json.loads(manifest.read_text(encoding="utf-8"))["name"]
             self.assertEqual(name, entry["name"], str(manifest))
-            if name not in UNPREFIXED:
-                self.assertTrue(name.startswith(PREFIX), f"{manifest}: {name}")
+            for found in (name, manifest.parents[1].name):
+                self.assertFalse(found.startswith(PREFIX), f"{manifest}: {found}")
 
     def test_project_skills_do_not_start_with_prefix(self):
         for skill in sorted(p for p in (REPO / ".claude" / "skills").iterdir() if p.is_dir()):

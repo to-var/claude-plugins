@@ -5,17 +5,17 @@ spinner, startup and agent names take a list of text. tips takes a list of facts
 """
 from pathlib import Path
 
-from . import TovarError, files, sets
+from . import CustomizeError, files, sets
 
 LIMITS = {"spinner": "verbs", "tips": "tips", "startup": "announcements", "agentNames": "names"}
 
 
 def read(part, label_of_part, path):
-    """(content, tips label or None) from the file, or a TovarError naming every problem."""
+    """(content, tips label or None) from the file, or a CustomizeError naming every problem."""
     if not path:
-        raise TovarError("Give the custom content with --file <file.json>.")
+        raise CustomizeError("Give the custom content with --file <file.json>.")
     if not Path(path).is_file():
-        raise TovarError(f"{path}: not found.")
+        raise CustomizeError(f"{path}: not found.")
     data, label, found = files.read_json_file(path), None, []
     if part == "tips" and isinstance(data, dict):
         extra = sorted(set(data) - {"label", "items"})
@@ -35,6 +35,6 @@ def read(part, label_of_part, path):
             found.append(f"{label_of_part}: needs at least 1 item")
         found += sets.entry_problems(label_of_part, data, sets.MAX_LEN[LIMITS[part]])
     if found:
-        raise TovarError("The custom content has problems, so nothing was changed:\n"
+        raise CustomizeError("The custom content has problems, so nothing was changed:\n"
                          + "\n".join(f"  - {p}" for p in found))
     return data, label

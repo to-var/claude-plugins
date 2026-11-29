@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tovar_helpers import SCRIPTS, TovarCase
+from helpers import SCRIPTS, Case
 
-from engine import TovarError, lock, paths
+from engine import CustomizeError, lock, paths
 
 # The children use the shipped copy and this process the source, like two plugins side by side.
 CHILD = f"import sys, time\nsys.path.insert(0, {str(SCRIPTS)!r})\nfrom engine import lock\n"
@@ -25,7 +25,7 @@ for _ in range(int(sys.argv[2])):
 """
 
 
-class HomeTest(TovarCase):
+class HomeTest(Case):
     def test_home_follows_the_config_folder(self):
         self.assertEqual(paths.home(), self.config / "customize")
 
@@ -36,7 +36,7 @@ class HomeTest(TovarCase):
             self.assertEqual(paths.home(), Path(user) / ".claude" / "customize")
 
 
-class LockTest(TovarCase):
+class LockTest(Case):
     def child(self, code, *args):
         process = subprocess.Popen([sys.executable, "-c", code, *args], stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -65,7 +65,7 @@ class LockTest(TovarCase):
 
     def test_a_second_holder_waits_then_gets_a_clear_error(self):
         with lock.locked():
-            with self.assertRaisesRegex(TovarError, r"Another customize command.*\.lock"):
+            with self.assertRaisesRegex(CustomizeError, r"Another customize command.*\.lock"):
                 self.acquire(timeout=0.2)
 
     def test_the_lock_is_free_again_after_an_error_inside_it(self):
@@ -84,7 +84,7 @@ class LockTest(TovarCase):
         old = 1_000_000_000  # an old lock file must not look stale while its holder lives
         os.utime(paths.home() / ".lock", (old, old))
         for _ in range(2):
-            with self.assertRaises(TovarError):
+            with self.assertRaises(CustomizeError):
                 self.acquire(timeout=0.2)
         self.assertIsNone(holder.poll())
 

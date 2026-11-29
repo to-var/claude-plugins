@@ -4,8 +4,8 @@ import subprocess
 import sys
 import unittest
 
-from tovar_helpers import MEMORY_SNIPPETS, TovarCase, ns
-from engine import TovarError, files, memory
+from helpers import MEMORY_SNIPPETS, Case, ns
+from engine import CustomizeError, files, memory
 
 START, END = memory.START, memory.END
 OLD_START, OLD_END = "<!-- tovar:start -->", "<!-- tovar:end -->"
@@ -54,9 +54,9 @@ class MergeTest(unittest.TestCase):
     def test_half_or_repeated_or_reversed_markers_stop_the_write(self):
         for text in (f"a\n{START}\nb\n", f"a\n{END}\n", f"{END}\n{START}\n",
                      f"{START}\n{END}\n{START}\n{END}\n"):
-            with self.assertRaises(TovarError):
+            with self.assertRaises(CustomizeError):
                 memory.merge(text, self.BLOCK)
-            with self.assertRaises(TovarError):
+            with self.assertRaises(CustomizeError):
                 memory.merge(text, None)
 
     def test_render_orders_snippets_and_cleans_line_endings(self):
@@ -79,11 +79,11 @@ class MergeTest(unittest.TestCase):
                      f"{OLD_START}\n{self.BLOCK}\n"):
             with self.subTest(text=text):
                 for block in (self.BLOCK, None):
-                    with self.assertRaisesRegex(TovarError, "broken block"):
+                    with self.assertRaisesRegex(CustomizeError, "broken block"):
                         memory.merge(text, block)
 
 
-class MemoryTest(TovarCase):
+class MemoryTest(Case):
     def setUp(self):
         super().setUp()
         for name, text in (("a", "Rule A\n"), ("b", "Rule B\n"), ("c", "Rule C\n")):
@@ -123,7 +123,7 @@ class MemoryTest(TovarCase):
     def test_order_must_list_exactly_the_enabled_snippets(self):
         memory.run(ns("enable", "a"))
         for names in (["a", "b"], []):
-            with self.assertRaises(TovarError):
+            with self.assertRaises(CustomizeError):
                 memory.run(ns("order", *names))
 
     def test_enable_twice_and_disable_when_off_change_nothing(self):
@@ -143,7 +143,7 @@ class MemoryTest(TovarCase):
 
     def test_half_markers_in_claude_md_stop_everything(self):
         self.md.write_text(f"mine\n{START}\nbroken\n", encoding="utf-8")
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             memory.run(ns("enable", "a"))
         self.assertEqual(self.md.read_text(encoding="utf-8"), f"mine\n{START}\nbroken\n")
         self.assertFalse((self.home / "memory.md").exists())
@@ -160,7 +160,7 @@ class MemoryTest(TovarCase):
 
     def test_delete_of_an_enabled_snippet_is_refused(self):
         memory.run(ns("enable", "a"))
-        with self.assertRaises(TovarError) as caught:
+        with self.assertRaises(CustomizeError) as caught:
             memory.run(ns("delete", "a"))
         self.assertIn("disable", str(caught.exception))
         memory.run(ns("delete", "b"))
@@ -211,7 +211,7 @@ class MemoryTest(TovarCase):
         both = self.md.read_text(encoding="utf-8") + f"\n{OLD_START}\n{OLD_END}\n"
         self.md.write_text(both, encoding="utf-8")
         for args in (ns("enable", "b"), ns("disable", "a"), ns("apply")):
-            with self.assertRaisesRegex(TovarError, "broken block"):
+            with self.assertRaisesRegex(CustomizeError, "broken block"):
                 memory.run(args)
         self.assertEqual(self.md.read_text(encoding="utf-8"), both)
 
@@ -219,14 +219,14 @@ class MemoryTest(TovarCase):
         path = self.tmp / "x.md"
         path.write_text("Rule\n", encoding="utf-8")
         for name in ("start", "end"):
-            with self.assertRaises(TovarError):
+            with self.assertRaises(CustomizeError):
                 memory.run(ns("create", name, file=str(path)))
 
     def test_snippets_with_tovar_markers_or_no_text_are_refused(self):
         for text in ("", "  \n", "before <!-- tovar:start --> after", "a <!-- customize:b --> c"):
             path = self.tmp / "bad.md"
             path.write_text(text, encoding="utf-8")
-            with self.assertRaises(TovarError):
+            with self.assertRaises(CustomizeError):
                 memory.run(ns("create", "bad", file=str(path)))
 
     def test_create_from_example_show_check_list(self):
@@ -241,17 +241,17 @@ class MemoryTest(TovarCase):
     def test_a_missing_enabled_snippet_is_a_clear_error(self):
         memory.run(ns("enable", "a"))
         (self.home / "memory" / "a.md").unlink()
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             memory.run(ns("apply"))
 
     def test_unknown_action(self):
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             memory.run(ns("explode"))
 
 
-class ShippedSnippetTest(TovarCase):
+class ShippedSnippetTest(Case):
     def test_the_command_reads_the_examples_of_its_own_plugin_and_copies_the_text(self):
-        env = {k: v for k, v in os.environ.items() if k != "TOVAR_EXAMPLES"}
+        env = {k: v for k, v in os.environ.items() if k != "CUSTOMIZE_EXAMPLES"}
 
         def run(*args):
             done = subprocess.run([sys.executable, str(MEMORY_SNIPPETS), "memory", *args], env=env,

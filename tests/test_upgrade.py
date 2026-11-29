@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tovar_helpers import (ANSWER_STYLES, CUSTOMIZE, MEMORY_SNIPPETS, REPO, copy_fixture, entry_script,
+from helpers import (ANSWER_STYLES, CUSTOMIZE, MEMORY_SNIPPETS, REPO, copy_fixture, entry_script,
                            old_theme_files)
 
 from engine import files, memory, sets
@@ -41,7 +41,7 @@ class OldUserCase(unittest.TestCase):
             "CLAUDE_CONFIG_DIR": str(self.config)})
         patch.start()
         self.addCleanup(patch.stop)
-        for key in ("CLAUDE_PLUGIN_DATA", "TOVAR_EXAMPLES", "TMUX_SKINS_STATE"):
+        for key in ("CLAUDE_PLUGIN_DATA", "CUSTOMIZE_EXAMPLES", "TMUX_SKINS_STATE"):
             os.environ.pop(key, None)
 
     def run_script(self, script, *args):

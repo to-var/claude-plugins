@@ -2,6 +2,15 @@
 
 Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins and architect mode. Six plugins in one marketplace.
 
+| Plugin | What it does |
+|---|---|
+| [customize](plugins/customize/README.md) | Spinner verbs, tips, startup lines and subagent names. |
+| [answer-styles](plugins/answer-styles/README.md) | Output styles, which change how Claude words answers. |
+| [memory-snippets](plugins/memory-snippets/README.md) | Snippets of your global `CLAUDE.md`. |
+| [sidekick-summary](plugins/sidekick-summary/README.md) | Character bars that narrate each turn. |
+| [tmux-skins](plugins/tmux-skins/README.md) | A tmux config and menu with skins. |
+| [architect-mode](plugins/architect-mode/README.md) | Code changes only after your approval. |
+
 ## Install
 
 Needs `python3`.
@@ -20,11 +29,35 @@ Then restart Claude Code. Versions and what changed are in [CHANGELOG.md](CHANGE
 
 To work on the plugins from a local copy, use `claude plugin marketplace add <path to this repo>` as the first command instead.
 
-`sidekick-summary` used to be called `tovar-mods`. If you had it, run `claude plugin marketplace update tovar`, then `claude plugin install sidekick-summary@tovar` once.
+## Upgrade from earlier names
 
-`customize` used to be called `tovar-core`. If you had it, run `claude plugin marketplace update tovar`, then `claude plugin install customize@tovar` once. Your files are moved on the first command. Output styles and `CLAUDE.md` snippets are now their own plugins: also install `answer-styles@tovar` and `memory-snippets@tovar` if you use them.
+| Old name | New name |
+|---|---|
+| `tovar-core` | `customize`, plus `answer-styles` and `memory-snippets` |
+| `tovar-mods` | `sidekick-summary` |
+| `tovar-shell` | `tmux-skins` |
 
-`tmux-skins` used to be called `tovar-shell`. If you had it, run `claude plugin marketplace update tovar`, then `claude plugin install tmux-skins@tovar` once. Your skins and the saved copy of your earlier tmux config are copied on the first command. Do not delete the old plugin's data before that.
+Do not uninstall an old plugin before the new one has run once. Uninstalling can delete the old data folder, which the first run reads.
+
+1. Update the marketplace.
+
+```
+claude plugin marketplace update tovar
+```
+
+2. Install each new name once, only for what you used.
+
+```
+claude plugin install customize@tovar
+claude plugin install answer-styles@tovar
+claude plugin install memory-snippets@tovar
+claude plugin install sidekick-summary@tovar
+claude plugin install tmux-skins@tovar
+```
+
+`answer-styles` and `memory-snippets` are new: output styles and `CLAUDE.md` snippets moved there from `tovar-core`.
+
+3. Restart Claude Code, then run each new plugin once: `/customize:undo` for the status, and `/tmux-skins:tmux` for the status of tmux. The first run copies your earlier files. The old data folders are not changed.
 
 ## customize
 

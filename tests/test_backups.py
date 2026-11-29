@@ -5,9 +5,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tovar_helpers import TovarCase
+from helpers import Case
 
-from engine import TovarError, files, formats, lock, paths
+from engine import CustomizeError, files, formats, lock, paths
 from engine.files import Block, Change, Keys
 
 START, END = "<!-- x:start -->", "<!-- x:end -->"
@@ -18,7 +18,7 @@ def block(body):
     return f"{START}\n{body}\n{END}"
 
 
-class BackupCase(TovarCase):
+class BackupCase(Case):
     def setUp(self):
         super().setUp()
         self.new = self.config / "customize" / "backups"
@@ -61,7 +61,7 @@ class BackupCase(TovarCase):
     def assert_refused(self, name, message="nothing was changed"):
         before = self.tree()
         for dry_run in (True, False):
-            with self.assertRaisesRegex(TovarError, message):
+            with self.assertRaisesRegex(CustomizeError, message):
                 files.restore(name, dry_run)
         self.assertEqual(self.tree(), before)
 
@@ -151,7 +151,7 @@ class KeysSliceTest(BackupCase):
         for text in ("{oops", "[]"):
             with self.subTest(text=text):
                 self.put(self.settings_file, text)
-                with self.assertRaisesRegex(TovarError, "nothing was changed"):
+                with self.assertRaisesRegex(CustomizeError, "nothing was changed"):
                     files.apply_changes([Change(self.notes, "x"),
                                          Change(self.settings_file, "{}", slices=(Keys(("a",)),))])
                 self.assertEqual(self.text(self.settings_file), text)
@@ -226,7 +226,7 @@ class BlockSliceTest(BackupCase):
             with self.subTest(text=text):
                 self.put(self.notes, text)
                 self.assert_refused(stamp)
-                with self.assertRaisesRegex(TovarError, "nothing was changed"):
+                with self.assertRaisesRegex(CustomizeError, "nothing was changed"):
                     self.change(self.notes, "x", SLICE)
                 self.assertEqual(self.text(self.notes), text)
 
@@ -251,7 +251,7 @@ class EitherBlockTest(BackupCase):
         stamp = self.change(self.notes, f"mine\n\n{block('one')}\n", self.EITHER)
         self.put(self.notes, f"{block('one')}\n{self.OLD}\n")
         self.assert_refused(stamp, "broken block")
-        with self.assertRaisesRegex(TovarError, "broken block"):
+        with self.assertRaisesRegex(CustomizeError, "broken block"):
             self.change(self.notes, "x", self.EITHER)
 
 
@@ -331,10 +331,10 @@ class NewerAndBrokenManifestTest(BackupCase):
         self.put(self.new.parent / "manifest.json", '{"files": {}, "created": []}')
         for name in ("..", ".", "../x", "x/y", str(self.tmp)):
             with self.subTest(name=name):
-                with self.assertRaisesRegex(TovarError, "is not a backup name"):
+                with self.assertRaisesRegex(CustomizeError, "is not a backup name"):
                     files.restore(name)
         for name in ("legacy", "20200101-000000"):
-            with self.assertRaisesRegex(TovarError, "No backup named"):
+            with self.assertRaisesRegex(CustomizeError, "No backup named"):
                 files.restore(name)
 
 
@@ -382,7 +382,7 @@ class OldBackupTest(BackupCase):
     def test_the_old_data_folder_is_not_listed(self):
         self.old_backup(self.old, "20260101-000000", self.notes, "old")
         self.assertEqual(self.names(), [])
-        with self.assertRaisesRegex(TovarError, "No backup named"):
+        with self.assertRaisesRegex(CustomizeError, "No backup named"):
             files.restore("20260101-000000")
 
     def test_a_new_backup_with_the_same_name_keeps_the_legacy_one(self):
@@ -414,7 +414,7 @@ class LockedWritesTest(BackupCase):
             with mock.patch.object(lock, "locked", lambda: real(timeout=0.1)):
                 for write in (lambda: files.apply_changes([Change(self.notes, "other")]),
                               lambda: files.restore(stamp)):
-                    with self.assertRaisesRegex(TovarError, "Another customize command"):
+                    with self.assertRaisesRegex(CustomizeError, "Another customize command"):
                         write()
                 files.apply_changes([Change(self.notes, "other")], dry_run=True)
                 files.restore(stamp, dry_run=True)

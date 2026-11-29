@@ -2,12 +2,12 @@
 import json
 import unittest
 
-from tovar_helpers import TovarCase, run_part, run_set, sample_theme
+from helpers import Case, run_part, run_set, sample_theme
 
-from engine import TovarError, sets
+from engine import CustomizeError, sets
 
 
-class CustomCase(TovarCase):
+class CustomCase(Case):
     def setUp(self):
         super().setUp()
         run_set("create", "one", file=str(self.draft(sample_theme("One"))))
@@ -93,7 +93,7 @@ class CustomTest(CustomCase):
 
 class CustomRulesTest(CustomCase):
     def assert_refused(self, area, data, message):
-        with self.assertRaisesRegex(TovarError, message):
+        with self.assertRaisesRegex(CustomizeError, message):
             self.custom(area, data)
         self.assertFalse((self.config / "settings.json").exists())
         self.assertFalse((self.home / "settings.json").exists())
@@ -117,17 +117,17 @@ class CustomRulesTest(CustomCase):
                 self.assert_refused(area, data, message)
 
     def test_it_needs_a_file(self):
-        with self.assertRaisesRegex(TovarError, "--file"):
+        with self.assertRaisesRegex(CustomizeError, "--file"):
             run_part("spinner", "custom")
-        with self.assertRaisesRegex(TovarError, "not found"):
+        with self.assertRaisesRegex(CustomizeError, "not found"):
             run_part("spinner", "custom", file=str(self.tmp / "missing.json"))
         path = self.tmp / "bad.json"
         path.write_text("{oops", encoding="utf-8")
-        with self.assertRaisesRegex(TovarError, "not valid JSON"):
+        with self.assertRaisesRegex(CustomizeError, "not valid JSON"):
             run_part("spinner", "custom", file=str(path))
 
     def test_all_has_no_custom_action(self):
-        with self.assertRaisesRegex(TovarError, "Unknown all action"):
+        with self.assertRaisesRegex(CustomizeError, "Unknown all action"):
             run_part("all", "custom", file=str(self.draft(["a"], name="c.json")))
 
 

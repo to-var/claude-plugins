@@ -8,7 +8,7 @@ import json
 import re
 from pathlib import Path
 
-from . import TovarError, claude_settings, files, formats, items, master, paths
+from . import CustomizeError, claude_settings, files, formats, items, master, paths
 from .files import Change, dump_json
 from .result import Result
 
@@ -122,7 +122,7 @@ def _format_of(data):
 
 
 def _newer(path):
-    return TovarError(f"{path} was made by a newer version, so nothing was changed. "
+    return CustomizeError(f"{path} was made by a newer version, so nothing was changed. "
                       "First update all customize plugins.")
 
 
@@ -130,7 +130,7 @@ def read_set(path):
     data = files.read_json_file(path)
     number = _format_of(data)
     if number is None:
-        raise TovarError(f"{path}: not a saved set.")
+        raise CustomizeError(f"{path}: not a saved set.")
     if number > formats.SET_FORMAT:
         raise _newer(path)
     tips = claude_settings.as_dict(data.get("tips"))
@@ -149,7 +149,7 @@ def theme_from_settings(path):
     path = Path(path)
     settings = files.read_json_file(path)
     if not isinstance(settings, dict):
-        raise TovarError(f"{path}: not a settings file.")
+        raise CustomizeError(f"{path}: not a settings file.")
     override = claude_settings.as_dict(settings.get("spinnerTipsOverride"))
     tips = override.get("tips", [])
     if override.get("tipsFile"):
@@ -184,7 +184,7 @@ def read_source(source):
     if src.is_dir():
         src = src / SET_FILE if (src / SET_FILE).is_file() else src / "settings.json"
     if not src.is_file():
-        raise TovarError(f"{src}: not found.")
+        raise CustomizeError(f"{src}: not found.")
     if src.name == SET_FILE:
         return read_set(src)
     if src.name == "settings.json" or src.name.endswith(".settings.json"):
@@ -193,18 +193,18 @@ def read_source(source):
     if isinstance(data, dict) and "format" in data and "spinner" in data:
         return read_set(src)
     if not isinstance(data, dict) or "verbs" not in data:
-        raise TovarError(f"{src}: not a settings file, a set file, a set folder or a set draft.")
+        raise CustomizeError(f"{src}: not a settings file, a set file, a set folder or a set draft.")
     return {k: data.get(k, "" if k in TEXT_KEYS else []) for k in KEYS}
 
 
 class SetArea(items.Area):
     def check_new_name(self, name):
         if not items.NAME.match(name):
-            raise TovarError(f"'{name}' is not a valid name. Use lowercase letters, digits and hyphens.")
+            raise CustomizeError(f"'{name}' is not a valid name. Use lowercase letters, digits and hyphens.")
         # An empty folder, left by a restore, does not take the name.
         folder = self.path_for("yours", name)
         if folder.is_dir() and any(folder.iterdir()):
-            raise TovarError(f"You already have an item named '{name}' in {self.key}.")
+            raise CustomizeError(f"You already have an item named '{name}' in {self.key}.")
 
 
 SETS = SetArea("sets", folder=True, marker=SET_FILE, command="set")
@@ -212,19 +212,19 @@ SETS = SetArea("sets", folder=True, marker=SET_FILE, command="set")
 
 def load_draft(args):
     if args.file and args.from_:
-        raise TovarError("Use --file or --from, not both.")
+        raise CustomizeError("Use --file or --from, not both.")
     if args.from_:
         return read_item(SETS.resolve(args.from_).path)
     if args.file:
         return read_source(args.file)
-    raise TovarError("Give a draft with --file <path>, or copy one with --from <name>.")
+    raise CustomizeError("Give a draft with --file <path>, or copy one with --from <name>.")
 
 
 def checked(theme):
     theme = normalize(theme)
     bad = problems(theme)
     if bad:
-        raise TovarError("The set has problems, so nothing was saved:\n"
+        raise CustomizeError("The set has problems, so nothing was saved:\n"
                          + "\n".join(f"  - {b}" for b in bad))
     return theme
 
@@ -245,7 +245,7 @@ def _area(part):
 def update(name, args, users):
     SETS.require_yours(name)
     if args.from_:
-        raise TovarError("update takes --file only.")
+        raise CustomizeError("update takes --file only.")
     target = SETS.path_for("yours", name) / SET_FILE
     if target.is_file():
         number = _format_of(files.read_json_file(target))
@@ -264,7 +264,7 @@ def delete(name, dry_run, users):
     master.for_writing()  # a newer master may point at this set in a way this version cannot read
     parts = users(name)
     if parts:
-        raise TovarError(f"'{name}' is in use ({', '.join(parts)}), so turn it off first or give the part "
+        raise CustomizeError(f"'{name}' is in use ({', '.join(parts)}), so turn it off first or give the part "
                          f"another set: customize.py {_area(parts[0])} off")
     stamp, lines = SETS.delete(name, dry_run)
     return items.write_result(f"Deleted set '{name}'.", stamp, lines, dry_run)
@@ -300,10 +300,10 @@ def read(source):
 def export(name, args):
     entry = SETS.resolve(name)
     if not args.to:
-        raise TovarError("Give a target folder with --to <folder>.")
+        raise CustomizeError("Give a target folder with --to <folder>.")
     target = Path(args.to)
     if target.exists() and any(target.iterdir()):
-        raise TovarError(f"{target} is not empty.")
+        raise CustomizeError(f"{target} is not empty.")
     change = Change(target / SET_FILE, set_text(read_item(entry.path)), backup=False)
     stamp, lines = files.apply_changes([change], args.dry_run)
     return items.write_result(f"Exported '{name}' to {target}.", stamp, lines, args.dry_run)
@@ -331,4 +331,4 @@ def run(args):
         return delete(items.one_name(action, names), args.dry_run, parts.users)
     if action == "export":
         return export(items.one_name(action, names), args)
-    raise TovarError(items.unknown_action("set", action))
+    raise CustomizeError(items.unknown_action("set", action))

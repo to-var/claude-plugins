@@ -2,11 +2,11 @@
 import json
 import unittest
 
-from tovar_helpers import TovarCase, run_part, run_set, sample_theme
-from engine import TovarError, files, parts, sets
+from helpers import Case, run_part, run_set, sample_theme
+from engine import CustomizeError, files, parts, sets
 
 
-class ApplyTest(TovarCase):
+class ApplyTest(Case):
     def setUp(self):
         super().setUp()
         run_set("create", "one", file=str(self.draft(sample_theme("One"))))
@@ -64,7 +64,7 @@ class ApplyTest(TovarCase):
 
     def test_apply_with_invalid_settings_stops_and_changes_nothing(self):
         (self.config / "settings.json").write_text("{oops", encoding="utf-8")
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             self.apply()
         self.assertEqual((self.config / "settings.json").read_text(encoding="utf-8"), "{oops")
         self.assertFalse((self.home / "active").exists())
@@ -121,7 +121,7 @@ class ApplyTest(TovarCase):
         self.assertIn("Nothing changed", self.off().message)
 
     def test_apply_an_unknown_set_is_a_clear_error(self):
-        with self.assertRaises(TovarError):
+        with self.assertRaises(CustomizeError):
             self.apply("nope")
 
     def test_restore_to_a_different_set_brings_its_files_back(self):
