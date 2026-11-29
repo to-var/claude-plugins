@@ -1,6 +1,6 @@
 {
   "name": "sidekick-summary",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Character bars above the prompt: a character for what Claude is doing, then a narration of each turn in their own voice and color.",
   "author": { "name": "Jose Tovar" },
   "types": "./types/index.d.ts",

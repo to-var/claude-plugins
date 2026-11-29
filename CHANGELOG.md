@@ -144,6 +144,12 @@ First release.
 - The skin follows the active tovar theme, including themes applied by the older `tovar-themes-*` plugins.
 - `/tovar-shell:tmux` to apply, restyle, list, turn off and make skins. An existing `~/.tmux.conf` is saved first and `off` restores it.
 
+## sidekick-summary 2.1.0 (2026-11-29)
+
+### Changed
+
+- The character above the prompt now sits in its own box.
+
 ## sidekick-summary 2.0.0 (2026-11-28)
 
 ### Changed
