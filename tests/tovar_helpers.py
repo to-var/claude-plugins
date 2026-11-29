@@ -10,9 +10,12 @@ from pathlib import Path
 from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
-SCRIPTS = REPO / "plugins" / "tovar-core" / "scripts"
-if str(SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS))
+SCRIPTS = REPO / "plugins" / "tovar-core" / "scripts"  # the shipped copy, run as a command
+# Tests that import the engine use its one source. There paths.PLUGIN is not the plugin,
+# so a test that needs real examples sets TOVAR_EXAMPLES or runs the shipped command.
+TOOLS = REPO / "tools"
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
 
 
 def ns(action=None, *names, **options):
