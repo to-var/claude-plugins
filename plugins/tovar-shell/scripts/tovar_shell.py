@@ -176,11 +176,10 @@ def master_set():
 
 
 def active_theme():
-    """The set that is active now, or None. The customize master comes first, then the state
-    of earlier versions, then the oldest plugins."""
-    chosen = master_set()
-    if chosen:
-        return chosen
+    """The set that is active now, or None. The customize master comes first. Without a master,
+    the state of earlier versions. Then the oldest plugins."""
+    if (config_dir() / "customize" / "settings.json").exists():
+        return master_set() or legacy_theme()  # the old state is out of date by now
     override = os.environ.get("TOVAR_STATE")
     paths = [Path(override)] if override else sorted((config_dir() / "plugins" / "data").glob("tovar-core*/state.json"))
     for path in paths:

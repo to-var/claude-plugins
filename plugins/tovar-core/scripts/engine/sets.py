@@ -1,12 +1,11 @@
 """Saved sets: their content rules, where they are, and every action on them. Applying one is in parts.
 
-A set is <home>/sets/<name>/set.json. Folders that earlier versions saved in <data>/themes/<name>/
-are still read, and an update turns one into a set.
+A set is <home>/sets/<name>/set.json. A folder in the shape earlier versions saved can still be
+imported, and the move in migrate turns the saved ones into sets.
 In memory a set is one flat dict with KEYS, its tips starting with the five plugin tips.
 """
 import json
 import re
-import shutil
 from pathlib import Path
 
 from . import TovarError, claude_settings, files, formats, items, master, paths
@@ -196,35 +195,13 @@ def read_source(source):
 
 
 class SetArea(items.Area):
-    """Yours are in <home>/sets and in the old data folder, a set hiding an old folder of its name."""
-
-    def root(self, source):
-        return (paths.home() if source == "yours" else paths.examples_dir()) / "sets"
-
-    def old_root(self):
-        return paths.data_dir() / "themes"
-
-    def your_folders(self, name):
-        """Every folder of yours that holds this name, the one in use first."""
-        places = ((self.root("yours") / name, SET_FILE), (self.old_root() / name, "settings.json"))
-        return [folder for folder, marker in places if (folder / marker).is_file()]
-
-    def entries(self):
-        found = {n: items.Entry(n, "example", self.path_for("example", n)) for n in self._names("example")}
-        old = self.old_root()
-        if old.is_dir():
-            found.update({p.name: items.Entry(p.name, "yours", p) for p in old.iterdir()
-                          if (p / "settings.json").is_file()})
-        found.update({n: items.Entry(n, "yours", self.path_for("yours", n)) for n in self._names("yours")})
-        return [found[n] for n in sorted(found)]
-
     def check_new_name(self, name):
         if not items.NAME.match(name):
             raise TovarError(f"'{name}' is not a valid name. Use lowercase letters, digits and hyphens.")
         # An empty folder, left by a restore, does not take the name.
-        for folder in (self.path_for("yours", name), self.old_root() / name):
-            if folder.is_dir() and any(folder.iterdir()):
-                raise TovarError(f"You already have an item named '{name}' in {self.key}.")
+        folder = self.path_for("yours", name)
+        if folder.is_dir() and any(folder.iterdir()):
+            raise TovarError(f"You already have an item named '{name}' in {self.key}.")
 
 
 SETS = SetArea("sets", folder=True, marker=SET_FILE, command="set")
@@ -263,7 +240,7 @@ def _area(part):
 
 
 def update(name, args, users):
-    entry = SETS.require_yours(name)
+    SETS.require_yours(name)
     if args.from_:
         raise TovarError("update takes --file only.")
     target = SETS.path_for("yours", name) / SET_FILE
@@ -272,13 +249,7 @@ def update(name, args, users):
         if number is not None and number > formats.SET_FORMAT:
             raise _newer(target)
     saved = checked(load_draft(args))
-    old = entry.path if entry.path.parent == SETS.old_root() else None
-    changes = [Change(target, set_text(saved))]
-    if old:
-        changes += [Change(old / file, None) for file in OLD_FILES]
-    stamp, lines = files.apply_changes(changes, args.dry_run)
-    if old and not args.dry_run and not any(old.iterdir()):
-        old.rmdir()
+    stamp, lines = files.apply_changes([Change(target, set_text(saved))], args.dry_run)
     message = f"Updated set '{name}'."
     if users(name):
         part = _area(users(name)[0])
@@ -292,13 +263,7 @@ def delete(name, dry_run, users):
     if parts:
         raise TovarError(f"'{name}' is in use ({', '.join(parts)}), so turn it off first or give the part "
                          f"another set: tovar.py {_area(parts[0])} off")
-    SETS.require_yours(name)
-    folders = SETS.your_folders(name)  # all of them, so a hidden old folder does not come back
-    changes = [Change(p, None) for folder in folders for p in sorted(folder.rglob("*")) if p.is_file()]
-    stamp, lines = files.apply_changes(changes, dry_run)
-    if not dry_run:
-        for folder in folders:
-            shutil.rmtree(folder, ignore_errors=True)
+    stamp, lines = SETS.delete(name, dry_run)
     return items.write_result(f"Deleted set '{name}'.", stamp, lines, dry_run)
 
 

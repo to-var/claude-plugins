@@ -160,7 +160,7 @@ class MemoryTest(TovarCase):
             memory.run(ns("delete", "a"))
         self.assertIn("disable", str(caught.exception))
         memory.run(ns("delete", "b"))
-        self.assertFalse((self.data / "memory" / "b.md").exists())
+        self.assertFalse((self.home / "memory" / "b.md").exists())
 
     def test_enabled_follows_the_real_file_after_a_restore(self):
         self.md.write_text("mine\n", encoding="utf-8")
@@ -236,7 +236,7 @@ class MemoryTest(TovarCase):
 
     def test_a_missing_enabled_snippet_is_a_clear_error(self):
         memory.run(ns("enable", "a"))
-        (self.data / "memory" / "a.md").unlink()
+        (self.home / "memory" / "a.md").unlink()
         with self.assertRaises(TovarError):
             memory.run(ns("apply"))
 

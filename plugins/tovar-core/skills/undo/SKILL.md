@@ -9,21 +9,25 @@ Every tovar write makes a backup first. This skill shows what is active and rest
 
 Rules:
 
-- Never edit `settings.json`, `CLAUDE.md`, output style files, the customize folder or the tovar data folder by hand, and never copy backup files yourself. Only call the commands below.
+- Never edit `settings.json`, `CLAUDE.md`, output style files or the customize folder (`~/.claude/customize`) by hand, and never copy backup files yourself. Only call the commands below.
 - Before restoring, run the command with `--dry-run`, show the change in plain words, and wait for a yes.
 
 ## Status
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" status
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" status
 ```
 
 Shows each part (spinner, tips, startup, agent names) with its set or custom content, the active style, the enabled memory snippets and the folders tovar uses. "changed outside customize" after a line means a file no longer holds what was written there. Writing that choice again replaces the edit, and the backup keeps it.
 
+## Files of earlier versions
+
+The first command after the update copies the sets, styles, snippets and backups of earlier versions into `~/.claude/customize`, renames the applied files, and leaves the old data folder as it was. It prints what it did on lines that start with `tovar:`. Tell the user. `status` lists anything "not moved yet" with the reason. Help the user fix the named old file, then run `status` again, because every command tries again. One backup holds the renames, so `restore` can undo them.
+
 ## List backups
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" restore
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" restore
 ```
 
 Backups are listed newest first, each with the files it holds. Help the user pick by asking what they want to undo (the last set change, the last `CLAUDE.md` change) and match it to a backup by time and file.
@@ -31,8 +35,8 @@ Backups are listed newest first, each with the files it holds. Help the user pic
 ## Restore
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" restore <backup-name> --dry-run
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" restore <backup-name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" restore <backup-name> --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" restore <backup-name>
 ```
 
 A restore puts back only what that change wrote (for example its keys in `settings.json`, or the block in `CLAUDE.md`), so later edits elsewhere stay. Files the warning lists are replaced as a whole. A restore also backs up the current files first, so it can be undone too. After a restore, run `status` and tell the user to restart Claude Code.

@@ -49,6 +49,14 @@ def load():
     return data
 
 
+def is_newer():
+    """True when a newer plugin wrote the file. A broken file is not newer."""
+    try:
+        return load() is None
+    except TovarError:
+        return False
+
+
 def for_writing():
     """load() for a command that may write: a file of a newer version stops it."""
     data = load()

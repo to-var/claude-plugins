@@ -38,7 +38,7 @@ class Area:
         self.command = command or key  # the area word of the command line
 
     def root(self, source):
-        base = paths.data_dir() if source == "yours" else paths.examples_dir()
+        base = paths.home() if source == "yours" else paths.examples_dir()
         return base / self.key
 
     def path_for(self, source, name):

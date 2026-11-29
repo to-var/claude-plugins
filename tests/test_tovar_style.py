@@ -34,18 +34,18 @@ class StyleTest(TovarCase):
         style.run(ns("create", "plain", file=self.draft_md()))
 
     def test_create_saves_the_file_and_refuses_bad_ones(self):
-        self.assertEqual((self.data / "styles" / "plain.md").read_text(encoding="utf-8"), GOOD)
+        self.assertEqual((self.home / "styles" / "plain.md").read_text(encoding="utf-8"), GOOD)
         with self.assertRaises(TovarError):
             style.run(ns("create", "plain", file=self.draft_md()))
         with self.assertRaises(TovarError):
             style.run(ns("create", "bad", file=self.draft_md("nothing here", "bad.md")))
-        self.assertFalse((self.data / "styles" / "bad.md").exists())
+        self.assertFalse((self.home / "styles" / "bad.md").exists())
 
     def test_create_from_an_example(self):
         (self.examples / "styles").mkdir()
         (self.examples / "styles" / "eli5.md").write_text(GOOD, encoding="utf-8")
         style.run(ns("create", "mine", from_="eli5"))
-        self.assertEqual((self.data / "styles" / "mine.md").read_text(encoding="utf-8"), GOOD)
+        self.assertEqual((self.home / "styles" / "mine.md").read_text(encoding="utf-8"), GOOD)
 
     def test_apply_writes_the_style_file_and_the_setting(self):
         (self.config / "settings.json").write_text('{"model": "opus"}\n', encoding="utf-8")
@@ -147,7 +147,7 @@ class StyleTest(TovarCase):
 
     def test_update_and_delete_rules(self):
         style.run(ns("update", "plain", file=self.draft_md(GOOD.replace("plain words", "small words"), "n.md")))
-        self.assertIn("small words", (self.data / "styles" / "plain.md").read_text(encoding="utf-8"))
+        self.assertIn("small words", (self.home / "styles" / "plain.md").read_text(encoding="utf-8"))
         style.run(ns("apply", "plain"))
         self.assertIn("apply", style.run(ns("update", "plain", file=self.draft_md(GOOD, "n2.md"))).message)
         with self.assertRaises(TovarError) as caught:
@@ -155,7 +155,7 @@ class StyleTest(TovarCase):
         self.assertIn("turn it off", str(caught.exception))
         style.run(ns("off"))
         style.run(ns("delete", "plain"))
-        self.assertFalse((self.data / "styles" / "plain.md").exists())
+        self.assertFalse((self.home / "styles" / "plain.md").exists())
 
     def test_examples_cannot_be_updated_or_deleted(self):
         (self.examples / "styles").mkdir()
@@ -167,7 +167,7 @@ class StyleTest(TovarCase):
     def test_show_check_list(self):
         self.assertIn("Write in plain words", "\n".join(style.run(ns("show", "plain")).lines))
         self.assertTrue(style.run(ns("check")).ok)
-        (self.data / "styles" / "plain.md").write_text("broken", encoding="utf-8")
+        (self.home / "styles" / "plain.md").write_text("broken", encoding="utf-8")
         self.assertFalse(style.run(ns("check", "plain")).ok)
         self.assertEqual(style.run(ns("list")).data[0]["name"], "plain")
 

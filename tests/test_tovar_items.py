@@ -10,11 +10,11 @@ class AreaTest(TovarCase):
         self.notes = items.Area("notes", folder=False)
         self.boxes = items.Area("boxes", folder=True)
         (self.examples / "notes").mkdir()
-        (self.data / "notes").mkdir()
+        (self.home / "notes").mkdir(parents=True)
         (self.examples / "notes" / "sample.md").write_text("example", encoding="utf-8")
         (self.examples / "notes" / "readonly.md").write_text("example", encoding="utf-8")
-        (self.data / "notes" / "sample.md").write_text("mine", encoding="utf-8")
-        (self.data / "notes" / "mine.md").write_text("mine", encoding="utf-8")
+        (self.home / "notes" / "sample.md").write_text("mine", encoding="utf-8")
+        (self.home / "notes" / "mine.md").write_text("mine", encoding="utf-8")
 
     def test_yours_hides_the_example_with_the_same_name(self):
         rows = {e.name: e.source for e in self.notes.entries()}
@@ -45,28 +45,28 @@ class AreaTest(TovarCase):
 
     def test_copy_makes_your_own_file(self):
         self.notes.copy(self.notes.resolve("readonly"), "copy")
-        self.assertEqual((self.data / "notes" / "copy.md").read_text(encoding="utf-8"), "example")
+        self.assertEqual((self.home / "notes" / "copy.md").read_text(encoding="utf-8"), "example")
 
     def test_delete_backs_up_so_restore_brings_it_back(self):
         stamp, _ = self.notes.delete("mine", dry_run=False)
-        self.assertFalse((self.data / "notes" / "mine.md").exists())
+        self.assertFalse((self.home / "notes" / "mine.md").exists())
         files.restore(stamp)
-        self.assertEqual((self.data / "notes" / "mine.md").read_text(encoding="utf-8"), "mine")
+        self.assertEqual((self.home / "notes" / "mine.md").read_text(encoding="utf-8"), "mine")
 
     def test_delete_dry_run_changes_nothing_and_examples_are_refused(self):
         self.notes.delete("mine", dry_run=True)
-        self.assertTrue((self.data / "notes" / "mine.md").exists())
+        self.assertTrue((self.home / "notes" / "mine.md").exists())
         with self.assertRaises(TovarError):
             self.notes.delete("readonly", dry_run=False)
 
     def test_folder_items_need_their_marker_file(self):
-        (self.data / "boxes" / "good").mkdir(parents=True)
-        (self.data / "boxes" / "good" / "settings.json").write_text("{}", encoding="utf-8")
-        (self.data / "boxes" / "empty").mkdir()
+        (self.home / "boxes" / "good").mkdir(parents=True)
+        (self.home / "boxes" / "good" / "settings.json").write_text("{}", encoding="utf-8")
+        (self.home / "boxes" / "empty").mkdir()
         self.assertEqual([e.name for e in self.boxes.entries()], ["good"])
 
     def test_deleting_a_folder_item_removes_the_folder(self):
-        folder = self.data / "boxes" / "good"
+        folder = self.home / "boxes" / "good"
         folder.mkdir(parents=True)
         (folder / "settings.json").write_text("{}", encoding="utf-8")
         (folder / "tips.json").write_text("[]", encoding="utf-8")
@@ -79,9 +79,9 @@ class AreaTest(TovarCase):
 class HelpersTest(TovarCase):
     def test_list_result_marks_active_items(self):
         area = items.Area("notes", folder=False)
-        (self.data / "notes").mkdir()
-        (self.data / "notes" / "a.md").write_text("x", encoding="utf-8")
-        (self.data / "notes" / "b.md").write_text("x", encoding="utf-8")
+        (self.home / "notes").mkdir(parents=True)
+        (self.home / "notes" / "a.md").write_text("x", encoding="utf-8")
+        (self.home / "notes" / "b.md").write_text("x", encoding="utf-8")
         result = items.list_result(area, lambda name: name == "b")
         self.assertEqual([r["active"] for r in result.data], [False, True])
         self.assertTrue(result.lines[1].startswith("*"))

@@ -2,9 +2,10 @@
 import os
 from pathlib import Path
 
-from . import TovarError
-
 PLUGIN = Path(__file__).resolve().parents[2]
+# The data folder earlier versions saved in, named after the plugin and marketplace of that time.
+# It is fixed here, so it is still found after the plugin is renamed.
+OLD_DATA = "tovar-core-tovar"
 
 
 def config_dir():
@@ -16,11 +17,9 @@ def home():
     return config_dir() / "customize"
 
 
-def data_dir():
-    raw = os.environ.get("CLAUDE_PLUGIN_DATA")
-    if not raw:
-        raise TovarError("CLAUDE_PLUGIN_DATA is not set. Run the command with --data <folder>.")
-    return Path(raw)
+def old_data_dir():
+    """Where earlier versions saved. Only the move into home reads it, nothing writes it."""
+    return config_dir() / "plugins" / "data" / OLD_DATA
 
 
 def active_dir():

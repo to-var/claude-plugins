@@ -259,9 +259,9 @@ class RosterParsingTest(ModsTestCase):
             "announcements": [f"L{i}" for i in range(20)], "tips": [f"F{i}" for i in range(15)],
             "names": [f"H{i}" for i in range(100)]}), encoding="utf-8")
         subprocess.run([sys.executable, str(self.root / "plugins" / "tovar-core" / "scripts" / "tovar.py"),
-                        "--data", str(self.root / "data"), "set", "create", "test",
+                        "set", "create", "test",
                         "--file", str(draft)], capture_output=True, text=True, encoding="utf-8", check=True)
-        r = self.run_mods("overlap", "zelda", "test", "--data", str(self.root / "data"))
+        r = self.run_mods("overlap", "zelda", "test")
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn('"Watching" is also a thinking action of Impa', r.stdout)
 
@@ -313,13 +313,13 @@ class OverlapTest(ModsTestCase):
         draft.write_text(json.dumps(theme_draft(verbs)), encoding="utf-8")
         r = subprocess.run(
             [sys.executable, str(self.root / "plugins" / "tovar-core" / "scripts" / "tovar.py"),
-             "--data", str(self.root / "data"), "set", "create", "test", "--file", str(draft)],
+             "set", "create", "test", "--file", str(draft)],
             capture_output=True, text=True, encoding="utf-8",
         )
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def overlap(self):
-        return self.run_mods("overlap", "zelda", "test", "--data", str(self.root / "data"))
+        return self.run_mods("overlap", "zelda", "test")
 
     def setUp(self):
         super().setUp()
@@ -329,8 +329,13 @@ class OverlapTest(ModsTestCase):
     def test_overlap_finds_themes_under_claude_config_dir(self):
         write_old_theme(self.config / "plugins" / "data" / "tovar-core-tovar" / "themes" / "test",
                         theme_draft(["Opening a chest"]))
-        r = self.run_mods("overlap", "zelda", "test")
+        r = self.overlap()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_overlap_takes_no_data_folder(self):
+        r = self.run_mods("overlap", "zelda", "test", "--data", str(self.root))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("usage: bars.py overlap", r.stderr)
 
     def test_overlap_reads_the_spinner_verbs_of_a_saved_set(self):
         self.make_theme(["Pondering"])
@@ -339,7 +344,8 @@ class OverlapTest(ModsTestCase):
         self.assertIn('"Pondering" is also a thinking action of', self.overlap().stdout)
 
     def test_overlap_still_reads_an_old_theme_folder(self):
-        write_old_theme(self.root / "data" / "themes" / "test", theme_draft(["Keeping watch"]))
+        write_old_theme(self.config / "plugins" / "data" / "tovar-core-tovar" / "themes" / "test",
+                        theme_draft(["Keeping watch"]))
         r = self.overlap()
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn('"Keeping watch" is also a thinking action of Impa', r.stdout)
@@ -372,12 +378,12 @@ class OverlapTest(ModsTestCase):
 
     def test_overlap_flags_an_unknown_bar(self):
         self.make_theme(["Opening a chest"])
-        r = self.run_mods("overlap", "nope", "test", "--data", str(self.root / "data"))
+        r = self.run_mods("overlap", "nope", "test")
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("nope", r.stderr)
 
     def test_overlap_flags_an_unknown_theme(self):
-        r = self.run_mods("overlap", "zelda", "missing", "--data", str(self.root / "data"))
+        r = self.run_mods("overlap", "zelda", "missing")
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("Could not read set 'missing'", r.stderr)
 

@@ -12,36 +12,15 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tovar_helpers import REPO, SCRIPTS, old_theme_files
+from tovar_helpers import REPO, SCRIPTS, copy_fixture, old_theme_files
 
 from engine import files, memory, sets
 
-FIXTURE = REPO / "tests" / "fixtures" / "old_user"
 SHELL_SCRIPT = REPO / "plugins" / "tovar-shell" / "scripts" / "tovar_shell.py"
 sys.path.insert(0, str(SHELL_SCRIPT.parent))
 import tovar_shell  # noqa: E402
 
 EXAMPLES = ["memes", "movies", "pokemon", "pop-culture", "smash-bros", "videogames"]
-
-
-def copy_fixture(root):
-    """Copy the old user into root/config and root/home, with the placeholders filled in.
-
-    Line endings become LF, as the programs wrote them, even if git checked out CRLF.
-    """
-    paths = {"{CONFIG}": root / "config", "{HOME}": root / "home"}
-    for source in FIXTURE.rglob("*"):
-        if not source.is_file():
-            continue
-        text = source.read_bytes().decode("utf-8").replace("\r\n", "\n")
-        for mark, path in paths.items():
-            value = str(path)
-            if source.suffix == ".json":
-                value = json.dumps(value)[1:-1]
-            text = text.replace(mark, value)
-        target = root / source.relative_to(FIXTURE)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(text.encode("utf-8"))
 
 
 class OldUserCase(unittest.TestCase):
@@ -63,17 +42,14 @@ class OldUserCase(unittest.TestCase):
         for key in ("CLAUDE_PLUGIN_DATA", "TOVAR_EXAMPLES", "TOVAR_STATE"):
             os.environ.pop(key, None)
 
-    def run_script(self, script, data, *args):
-        done = subprocess.run([sys.executable, str(script), "--data", str(data), *args],
+    def core_run(self, *args):
+        done = subprocess.run([sys.executable, str(SCRIPTS / "tovar.py"), *args],
                               capture_output=True, text=True, encoding="utf-8", env=os.environ)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done.stdout
 
     def core_json(self, *args):
-        return json.loads(self.run_script(SCRIPTS / "tovar.py", self.core, *args, "--json"))["data"]
-
-    def core_run(self, *args):
-        return self.run_script(SCRIPTS / "tovar.py", self.core, *args)
+        return json.loads(self.core_run(*args, "--json"))["data"]
 
     def shell_run(self, *args):
         # --data comes after the area and action, and no --reload, so tmux is never called.
@@ -182,9 +158,10 @@ class MemoryUpgradeTest(OldUserCase):
 
 
 class RestoreUpgradeTest(OldUserCase):
-    def test_the_old_backup_is_listed(self):
-        self.assertEqual(self.core_json("restore"),
-                         [{"name": "20261101-120000", "files": [f"{self.config}/settings.json"]}])
+    def test_the_old_backup_is_listed_once_after_the_backup_of_the_move(self):
+        listed = self.core_json("restore")
+        self.assertEqual(len(listed), 2)
+        self.assertEqual(listed[-1], {"name": "20261101-120000", "files": [f"{self.config}/settings.json"]})
 
     def test_restore_puts_the_old_settings_back(self):
         self.core_run("restore", "20261101-120000")
@@ -192,6 +169,16 @@ class RestoreUpgradeTest(OldUserCase):
 
 
 class TmuxUpgradeTest(OldUserCase):
+    def active_set(self):
+        return json.loads(self.shell_run("tmux", "status", "--json"))["active_theme"]
+
+    def test_after_the_move_the_master_decides_and_the_old_state_is_ignored(self):
+        self.core_run("status")
+        self.assertEqual(self.active_set(), "star-wars")
+        self.core_run("all", "off")
+        self.assertTrue((self.core / "state.json").is_file())
+        self.assertIsNone(self.active_set())
+
     def test_status_knows_the_applied_skin_and_the_active_theme(self):
         info = json.loads(self.shell_run("tmux", "status", "--json"))
         self.assertEqual((info["applied_skin"], info["managed"], info["active_theme"]),

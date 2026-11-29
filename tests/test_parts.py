@@ -1,6 +1,5 @@
 """The four parts (spinner, tips, startup, agent names): mixing sets, off, undo and old users."""
 import json
-import os
 import unittest
 from unittest import mock
 
@@ -222,11 +221,6 @@ class ActiveNamesTest(PartsCase):
         run_part("agent-names", "use", "one")
         run_part("agent-names", "custom", file=str(self.draft(["Ann"], name="c.json")))
         self.assertEqual(self.active(), {"set": None, "names": ["Ann"]})
-
-    def test_it_needs_no_data_folder(self):
-        run_part("agent-names", "use", "one")
-        del os.environ["CLAUDE_PLUGIN_DATA"]
-        self.assertEqual(self.active()["set"], "one")
 
     def test_nothing_active_is_an_error(self):
         with self.assertRaisesRegex(TovarError, "No agent names are active"):

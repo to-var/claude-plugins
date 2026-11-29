@@ -7,8 +7,8 @@ from engine import items
 SKILLS = REPO / "plugins" / "tovar-core" / "skills"
 SKILL_OF = {"set": "themes", "spinner": "themes", "tips": "themes", "startup": "themes",
             "agent-names": "themes", "all": "themes", "style": "styles", "memory": "memory"}
-# The area follows the --data folder, so words in the surrounding text never count.
-COMMAND = re.compile(r'tovar\.py".*?\}"\s+(set|spinner|tips|startup|agent-names|all|style|memory)\s+([a-z-]+)')
+# The area follows the script path, so words in the surrounding text never count.
+COMMAND = re.compile(r'tovar\.py"\s+(set|spinner|tips|startup|agent-names|all|style|memory)\s+([a-z-]+)')
 
 
 def read(name):
@@ -34,18 +34,17 @@ class SkillsTest(unittest.TestCase):
         for area in items.ACTIONS:
             text = read(SKILL_OF[area])
             for action in items.ACTIONS[area]:
-                self.assertRegex(text, rf'tovar\.py".*\}}" {area} {action}\b', f"{area} skill lacks '{action}'")
+                self.assertRegex(text, rf'tovar\.py" {area} {action}\b', f"{area} skill lacks '{action}'")
 
     def test_undo_covers_status_and_restore(self):
         text = read("undo")
         self.assertRegex(text, r"tovar\.py.*\bstatus\b")
         self.assertRegex(text, r"tovar\.py.*\brestore\b")
 
-    def test_every_command_passes_the_data_folder(self):
+    def test_no_command_passes_a_data_folder(self):
         for name in ("themes", "styles", "memory", "undo"):
-            for line in read(name).splitlines():
-                if "tovar.py" in line and "--data" not in line:
-                    self.fail(f"{name}: '{line.strip()}' lacks --data")
+            self.assertNotIn("--data", read(name), name)
+            self.assertNotIn("CLAUDE_PLUGIN_DATA", read(name), name)
 
     def test_skills_never_tell_claude_to_edit_the_files_by_hand(self):
         for name in ("themes", "styles", "memory", "undo"):
@@ -53,7 +52,7 @@ class SkillsTest(unittest.TestCase):
 
     def test_no_skill_runs_the_removed_theme_area(self):
         for name in ("themes", "styles", "memory", "undo"):
-            self.assertNotRegex(read(name), r'tovar\.py".*\}" theme\b', name)
+            self.assertNotRegex(read(name), r'tovar\.py" theme\b', name)
 
     def test_no_em_or_en_dashes(self):
         for path in list(SKILLS.rglob("*.md")):

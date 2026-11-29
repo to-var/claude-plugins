@@ -180,7 +180,8 @@ def read_backup(data):
 
 
 class ActiveSetTest(ShellCase):
-    """The active set: the master's spinner set, else the state of an earlier version, else the oldest plugins."""
+    """The active set: the master's spinner set once there is a master, else the state of an earlier
+    version, else the oldest plugins."""
 
     def master(self, name):
         self.set_master(json.dumps({"format": 1, "spinner": {"set": name, "custom": None}}))
@@ -190,14 +191,14 @@ class ActiveSetTest(ShellCase):
         self.master("zelda")
         self.assertEqual(tovar_shell.active_theme(), "zelda")
 
-    def test_the_old_state_is_used_when_the_master_names_no_set(self):
+    def test_the_old_state_is_used_only_while_there_is_no_master(self):
         self.set_theme("movies")
-        for text in (None, '{"format": 1, "spinner": {"set": null}}', '{"format": 1}',
+        self.assertEqual(tovar_shell.active_theme(), "movies")
+        for text in ('{"format": 1, "spinner": {"set": null}}', '{"format": 1}',
                      '{"format": 2, "spinner": {"set": "zelda"}}', '{"format": 1, "spinner": "x"}', "{oops", "[]"):
             with self.subTest(text=text):
-                if text is not None:
-                    self.set_master(text)
-                self.assertEqual(tovar_shell.active_theme(), "movies")
+                self.set_master(text)
+                self.assertIsNone(tovar_shell.active_theme())
 
     def test_the_oldest_plugins_come_last(self):
         (self.config / "settings.json").write_text(json.dumps({"spinnerTipsOverride": {

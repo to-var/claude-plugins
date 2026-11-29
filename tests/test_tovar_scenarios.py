@@ -1,8 +1,6 @@
 """User scenarios the area tests leave open: odd settings files, CRLF, names, errors and undo."""
 import json
 import os
-import subprocess
-import sys
 import unittest
 from unittest import mock
 
@@ -137,10 +135,8 @@ class NameRulesTest(TovarCase):
                 style.run(ns("create", bad, file=str(draft_md)))
             with self.assertRaises(TovarError, msg=bad):
                 memory.run(ns("create", bad, file=str(draft_md)))
-        self.assertFalse((self.data / "themes").exists())
-        self.assertFalse((self.config / "customize" / "sets").exists())
-        self.assertFalse((self.data / "styles").exists())
-        self.assertFalse((self.data / "memory").exists())
+        for folder in ("sets", "styles", "memory"):
+            self.assertFalse((self.home / folder).exists(), folder)
 
     def test_a_missing_draft_file_is_a_clear_error(self):
         for area in (style, memory):
@@ -272,7 +268,7 @@ class UndoTest(TovarCase):
         memory.run(ns("enable", "a"))
         r = self.run_cli("status")
         self.assertEqual(r.returncode, 0, r.stderr)
-        for line in ("spinner: one", "style: plain", "memory: a", f"data folder: {self.data}",
+        for line in ("spinner: one", "style: plain", "memory: a",
                      f"config folder: {self.config}", f"customize folder: {self.home}"):
             self.assertIn(line, r.stdout)
 
@@ -323,18 +319,6 @@ class UndoTest(TovarCase):
 
 
 class CommandLineErrorTest(TovarCase):
-    def run_without_data(self, *args):
-        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PLUGIN_DATA"}
-        return subprocess.run([sys.executable, str(SCRIPTS / "tovar.py"), *args],
-                              capture_output=True, text=True, encoding="utf-8", env=env)
-
-    def test_a_missing_data_folder_is_a_clear_error(self):
-        for args in (("set", "list"), ("status",), ("restore",), ("memory", "enable", "a")):
-            r = self.run_without_data(*args)
-            self.assertEqual(r.returncode, 1, args)
-            self.assertIn("--data", r.stderr)
-            self.assertNotIn("Traceback", r.stderr)
-
     def test_an_area_with_no_action_names_the_actions(self):
         for area in ("set", "spinner", "tips", "startup", "agent-names", "all", "style", "memory"):
             r = self.run_cli(area)

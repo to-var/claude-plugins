@@ -1,10 +1,9 @@
 """Command line for the tovar engine."""
 import argparse
 import json
-import os
 import sys
 
-from . import TovarError, drift, files, items, memory, parts, paths, sets, style
+from . import TovarError, drift, files, items, memory, migrate, parts, paths, sets, style
 from .result import Result
 
 RESTORE_WARNING = ("Restore replaces the whole file(s) below, so edits made to them after the backup "
@@ -30,7 +29,6 @@ def build_parser(areas=AREAS):
     p.add_argument("--to", help="target folder for export")
     p.add_argument("--dry-run", action="store_true", help="show the change, write nothing")
     p.add_argument("--json", action="store_true", help="print machine readable output")
-    p.add_argument("--data", help="the tovar data folder (default: $CLAUDE_PLUGIN_DATA)")
     return p
 
 
@@ -48,11 +46,12 @@ def status():
         f"style: {style_name or 'none'}{note('style')}",
         f"memory: {', '.join(snippets) or 'none'}{note('memory')}",
         f"customize folder: {paths.home()}",
-        f"data folder: {paths.data_dir()}",
         f"config folder: {paths.config_dir()}",
     ]
-    return Result("tovar status.", lines,
-                  {**found, "style": style_name, "memory": snippets, "changed": changed})
+    waiting = migrate.skipped()
+    lines += [f"not moved yet: {e['item']}: {e['why']}" for e in waiting]
+    return Result("tovar status.", lines, {**found, "style": style_name, "memory": snippets,
+                                           "changed": changed, "skipped": waiting})
 
 
 def restore_command(args):
@@ -93,14 +92,14 @@ def emit(result, as_json):
 def main(argv=None, areas=AREAS):
     """Run one command. areas is the allow-list of the plugin that calls: others are refused."""
     args = build_parser(areas).parse_args(argv)
-    if args.data:
-        os.environ["CLAUDE_PLUGIN_DATA"] = args.data
     try:
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):
         pass
     try:
+        for line in migrate.ensure_migrated():
+            print(f"tovar: {line}", file=sys.stderr)  # stdout stays clean for --json
         result = dispatch(args)
     except (TovarError, OSError) as e:
         print(f"tovar: {e}", file=sys.stderr)

@@ -10,12 +10,12 @@ An output style changes how Claude writes its answers. One style is active at a 
 Run every command as (this is `TOVAR` below):
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py"
 ```
 
 Rules for every action:
 
-- Never edit style files, `settings.json`, `~/.claude/output-styles`, the customize folder or the tovar data folder by hand. Only call the commands below.
+- Never edit style files, `settings.json`, `~/.claude/output-styles` or the customize folder (`~/.claude/customize`) by hand. Only call the commands below.
 - If a dry run says "changed outside customize", tell the user that their edit gets replaced, that the backup keeps it, and wait for a yes.
 - Claude writes the style itself. Never call `claude -p` or another model.
 - Ask with AskUserQuestion, one step at a time. Put your suggestion first, marked "(Recommended)". The user can type their own answer with "Other".
@@ -29,7 +29,7 @@ If the user gave no request, ask "What do you want to do?" with these options: C
 ## List
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" style list
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style list
 ```
 
 ## Create
@@ -57,7 +57,7 @@ keep-coding-instructions: true
 Then run:
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" style create <name> --file <draft.md>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style create <name> --file <draft.md>
 ```
 
 If it prints problems, fix the draft and run it again. Then offer to apply it.
@@ -69,7 +69,7 @@ If it prints problems, fix the draft and run it again. Then offer to apply it.
 3. Write the whole file as a draft and run:
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" style update <name> --file <draft.md>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style update <name> --file <draft.md>
 ```
 
 4. If the style is active, offer to apply it again.
@@ -77,10 +77,10 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" 
 ## Apply and turn off
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" style apply <name> --dry-run
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" style apply <name>
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" style off --dry-run
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" style off
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style apply <name> --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style apply <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style off --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style off
 ```
 
 Run the dry run first, show the change, and run the real command only after a yes. Every real run makes a backup. The user can undo with `/tovar-core:undo`. When the user picked another output style by hand, `off` leaves `settings.json` alone and only forgets the saved choice.
@@ -88,20 +88,20 @@ Run the dry run first, show the change, and run the real command only after a ye
 ## Check
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" style check
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style check
 ```
 
 ## Show
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" style show <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style show <name>
 ```
 
 ## Delete
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" style delete <name> --dry-run
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" style delete <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style delete <name> --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" style delete <name>
 ```
 
 Show what would go and wait for a yes before the real run. An active style cannot be deleted: turn it off first. Examples cannot be deleted. A delete makes a backup.

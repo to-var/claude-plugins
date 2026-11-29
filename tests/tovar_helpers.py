@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
+FIXTURE = REPO / "tests" / "fixtures" / "old_user"
 SCRIPTS = REPO / "plugins" / "tovar-core" / "scripts"  # the shipped copy, run as a command
 # Tests that import the engine use its one source. There paths.PLUGIN is not the plugin,
 # so a test that needs real examples sets TOVAR_EXAMPLES or runs the shipped command.
@@ -72,6 +73,26 @@ def write_old_theme(folder, theme):
         (folder / name).write_bytes(text.encode("utf-8"))
 
 
+def copy_fixture(root):
+    """Copy the old user into root/config and root/home, with the placeholders filled in.
+
+    Line endings become LF, as the programs wrote them, even if git checked out CRLF.
+    """
+    paths = {"{CONFIG}": root / "config", "{HOME}": root / "home"}
+    for source in FIXTURE.rglob("*"):
+        if not source.is_file():
+            continue
+        text = source.read_bytes().decode("utf-8").replace("\r\n", "\n")
+        for mark, path in paths.items():
+            value = str(path)
+            if source.suffix == ".json":
+                value = json.dumps(value)[1:-1]
+            text = text.replace(mark, value)
+        target = root / source.relative_to(FIXTURE)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(text.encode("utf-8"))
+
+
 class TovarCase(unittest.TestCase):
     """Runs every test against fresh temp folders. Never touches real files."""
 
@@ -79,18 +100,17 @@ class TovarCase(unittest.TestCase):
         holder = tempfile.TemporaryDirectory()
         self.addCleanup(holder.cleanup)
         self.tmp = Path(holder.name)
-        self.data = self.tmp / "data"
         self.config = self.tmp / "config"
+        self.data = self.config / "plugins" / "data" / "tovar-core-tovar"  # of earlier versions
         self.examples = self.tmp / "examples"
         self.user = self.tmp / "user"
         self.home = self.config / "customize"
         self.tips_file = self.home / "active" / "tips.json"
         self.names_file = self.home / "active" / "agent-names.json"
-        for folder in (self.data, self.config, self.examples, self.user):
+        for folder in (self.config, self.examples, self.user):
             folder.mkdir()
         patch = mock.patch.dict(os.environ, {
             "HOME": str(self.user), "USERPROFILE": str(self.user),  # Windows reads USERPROFILE
-            "CLAUDE_PLUGIN_DATA": str(self.data),
             "CLAUDE_CONFIG_DIR": str(self.config),
             "TOVAR_EXAMPLES": str(self.examples),
         })

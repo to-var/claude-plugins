@@ -77,14 +77,14 @@ class CliTest(TovarCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("names: needs at least 100", r.stdout)
 
-    def test_data_flag_replaces_the_environment(self):
-        other = self.tmp / "other-data"
+    def test_items_are_saved_in_the_customize_folder_and_there_is_no_data_flag(self):
         style = self.tmp / "style.md"
         style.write_text("---\nname: X\ndescription: x\n---\n\nShort.\n", encoding="utf-8")
-        r = self.run_cli("--data", str(other), "style", "create", "x", "--file", str(style))
+        r = self.run_cli("style", "create", "x", "--file", str(style))
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertTrue((other / "styles" / "x.md").is_file())
-        self.assertFalse((self.data / "styles").exists())
+        self.assertTrue((self.home / "styles" / "x.md").is_file())
+        r = self.run_cli("style", "list", "--data", str(self.tmp))
+        self.assertEqual((r.returncode, "--data" in r.stderr), (2, True))
 
     def test_restore_lists_and_restores(self):
         self.run_cli("set", "create", "star-wars", "--file", str(self.draft()))

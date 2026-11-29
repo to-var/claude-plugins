@@ -22,7 +22,7 @@ class BackupCase(TovarCase):
     def setUp(self):
         super().setUp()
         self.new = self.config / "customize" / "backups"
-        self.old = self.data / "backups"
+        self.old = self.data / "backups"            # of earlier versions, only read by the move
         self.legacy = self.new / "legacy"
         self.settings_file = self.config / "settings.json"
         self.notes = self.config / "CLAUDE.md"
@@ -328,7 +328,7 @@ class NewerAndBrokenManifestTest(BackupCase):
                     self.assert_refused(self.forged(manifest))
 
     def test_names_that_are_paths_are_refused(self):
-        self.put(self.old.parent / "manifest.json", '{"files": {}, "created": []}')
+        self.put(self.new.parent / "manifest.json", '{"files": {}, "created": []}')
         for name in ("..", ".", "../x", "x/y", str(self.tmp)):
             with self.subTest(name=name):
                 with self.assertRaisesRegex(TovarError, "is not a backup name"):
@@ -338,9 +338,35 @@ class NewerAndBrokenManifestTest(BackupCase):
                 files.restore(name)
 
 
+class NewerMasterRestoreTest(BackupCase):
+    def test_a_restore_never_writes_over_a_newer_master(self):
+        target = self.config / "customize" / "settings.json"
+        for slices in ((), (Keys(("style",)),)):
+            with self.subTest(slices=slices):
+                self.put(target, '{"format": 1, "style": {"name": "a"}}')
+                stamp = self.change(target, '{"format": 1, "style": {"name": "b"}}', *slices)
+                self.put(target, '{"format": 2, "style": "a new shape"}')
+                self.assert_refused(stamp, "update all customize plugins")
+
+    def test_a_restore_that_leaves_the_master_alone_still_works(self):
+        self.put(self.notes, "old")
+        stamp = self.change(self.notes, "new")
+        self.put(self.config / "customize" / "settings.json", '{"format": 2}')
+        files.restore(stamp)
+        self.assertEqual(self.text(self.notes), "old")
+
+    def test_a_broken_master_can_be_restored(self):
+        target = self.config / "customize" / "settings.json"
+        self.put(target, '{"format": 1}')
+        stamp = self.change(target, '{"format": 1, "later": 1}')
+        self.put(target, "{oops")
+        files.restore(stamp)
+        self.assertEqual(self.read_json(target), {"format": 1})
+
+
 class OldBackupTest(BackupCase):
-    def test_old_and_legacy_backups_are_listed_and_restored_whole(self):
-        self.old_backup(self.old, "20260101-000000", self.settings_file, '{"from": "old"}')
+    def test_legacy_backups_are_listed_and_restored_whole(self):
+        self.old_backup(self.legacy, "20260101-000000", self.settings_file, '{"from": "old"}')
         self.old_backup(self.legacy, "20260102-000000", self.notes, "from legacy")
         self.old_backup(self.legacy, "20260103-000000", self.config / "made.txt", None)
         for path in (self.settings_file, self.notes, self.config / "made.txt"):
@@ -353,28 +379,23 @@ class OldBackupTest(BackupCase):
         self.assertEqual(self.text(self.notes), "from legacy")
         self.assertFalse((self.config / "made.txt").exists())
 
-    def test_the_same_name_in_two_places_stays_two_backups(self):
+    def test_the_old_data_folder_is_not_listed(self):
+        self.old_backup(self.old, "20260101-000000", self.notes, "old")
+        self.assertEqual(self.names(), [])
+        with self.assertRaisesRegex(TovarError, "No backup named"):
+            files.restore("20260101-000000")
+
+    def test_a_new_backup_with_the_same_name_keeps_the_legacy_one(self):
         name = "20260101-000000"
-        self.old_backup(self.old, name, self.notes, "old")
+        self.forged({"format": 1, "entries": [{"type": "file", "path": str(self.notes), "saved": None}]}, name)
         self.old_backup(self.legacy, name, self.notes, "legacy")
         self.assertEqual(self.names(), [name, f"{name}~legacy"])
         files.restore(f"{name}~legacy")
         self.assertEqual(self.text(self.notes), "legacy")
-        files.restore(name)
-        self.assertEqual(self.text(self.notes), "old")
-
-    def test_a_new_backup_with_the_same_name_keeps_the_others(self):
-        name = "20260101-000000"
-        self.old_backup(self.old, name, self.notes, "old")
-        self.forged({"format": 1, "entries": [{"type": "file", "path": str(self.notes), "saved": None}]}, name)
-        self.old_backup(self.legacy, name, self.notes, "legacy")
-        self.assertEqual(self.names(), [name, f"{name}~old", f"{name}~legacy"])
-        files.restore(f"{name}~old")
-        self.assertEqual(self.text(self.notes), "old")
 
     def test_a_new_backup_never_takes_a_name_in_use_and_is_listed_first(self):
         stamp = "20260101-000000"
-        self.old_backup(self.old, stamp, self.notes, "old")
+        self.old_backup(self.legacy, stamp, self.notes, "old")
         self.old_backup(self.legacy, f"{stamp}-9", self.notes, "legacy")
         with mock.patch.object(files.time, "strftime", return_value=stamp):
             first = self.change(self.notes, "one")

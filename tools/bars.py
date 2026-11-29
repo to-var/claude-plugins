@@ -10,7 +10,7 @@ plugins/sidekick-summary/bars/<bar>/roster.ts plus characters/*.md.
                                      marketplace (the name must not start with "tovar-")
   check [bar ...]                    check each bar's roster and profiles and that it is
                                      listed, then run the plugin checker and tests once
-  overlap <bar> <set> [--data DIR]   check that a set's spinner verbs never
+  overlap <bar> <set>                check that a set's spinner verbs never
                                      repeat the bar: no verb equal to a thinking
                                      action, no verb naming a bar character
 """
@@ -29,8 +29,6 @@ PLUGIN = PLUGINS / "sidekick-summary"
 BARS = PLUGIN / "bars"
 MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
 TOVAR = PLUGINS / "tovar-core" / "scripts" / "tovar.py"
-CONFIG = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
-TOVAR_DATA = CONFIG / "plugins" / "data" / "tovar-core-tovar"
 PREFIX = "tovar-"
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SKIP = {".DS_Store", "__pycache__"}
@@ -171,9 +169,9 @@ def plain(text):
     return re.sub(r"\s+", " ", re.sub(r"(…|\.\.\.)\s*$", "", text)).strip().lower()
 
 
-def set_verbs(name, data):
+def set_verbs(name):
     r = subprocess.run(
-        [sys.executable, str(TOVAR), "--data", str(data), "set", "show", name, "--json"],
+        [sys.executable, str(TOVAR), "set", "show", name, "--json"],
         capture_output=True, text=True, encoding="utf-8",
     )
     try:
@@ -183,15 +181,8 @@ def set_verbs(name, data):
 
 
 def cmd_overlap(args):
-    data = TOVAR_DATA
-    if "--data" in args:
-        i = args.index("--data")
-        if i + 1 >= len(args):
-            sys.exit("usage: bars.py overlap <bar> <set> [--data DIR]")
-        data = Path(args[i + 1])
-        args = args[:i] + args[i + 2:]
     if len(args) != 2:
-        sys.exit("usage: bars.py overlap <bar> <set> [--data DIR]")
+        sys.exit("usage: bars.py overlap <bar> <set>")
     bar, chosen = args
     roster = BARS / bar / "roster.ts"
     if not roster.is_file():
@@ -204,7 +195,7 @@ def cmd_overlap(args):
             actions.setdefault(plain(action), []).append(name)
 
     found = []
-    for verb in set_verbs(chosen, data):
+    for verb in set_verbs(chosen):
         who = actions.get(plain(verb))
         if who:
             found.append(f'"{verb}" is also a thinking action of {", ".join(sorted(set(who)))}')

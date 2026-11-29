@@ -7,7 +7,8 @@ Each entry is a slice of one file, holding what was there before the change:
   block  one marked block of text ("block" is null when it was absent). "also" lists other marker
          pairs the same block may be under, for example the ones earlier versions wrote
 Restore puts the slices back as saved and leaves everything outside them alone.
-Backups of earlier versions (no format number, whole files) are still listed and restored.
+Backups of earlier versions (no format number, whole files) are copied to backups/legacy by the
+move, and are still listed and restored.
 """
 import difflib
 import json
@@ -90,7 +91,7 @@ def atomic_write(path, text):
 def backup_roots():
     """(folder, tag) for each place with backups, new ones first. The tag tells equal names apart."""
     new = paths.home() / "backups"
-    return ((new, ""), (paths.data_dir() / "backups", "~old"), (new / "legacy", "~legacy"))
+    return ((new, ""), (new / "legacy", "~legacy"))
 
 
 def _age(name):
@@ -100,7 +101,7 @@ def _age(name):
 
 
 def new_backup_dir():
-    """A new folder, numbered after every backup of this second, old and legacy ones included."""
+    """A new folder, numbered after every backup of this second, legacy ones included."""
     stamp = time.strftime("%Y%m%d-%H%M%S")
     used = [_age(folder.name)[1] for root, _ in backup_roots() if root.is_dir()
             for folder in root.iterdir() if _age(folder.name)[0] == stamp]
@@ -304,6 +305,14 @@ def _entries(folder, manifest):
     return entries
 
 
+def check_backup(folder):
+    """A TovarError when the folder is not a backup that can be listed."""
+    manifest = read_json_file(Path(folder) / "manifest.json")
+    if manifest is None:
+        raise TovarError(f"{folder} has no manifest.json")
+    _entries(Path(folder), manifest)
+
+
 def list_backups():
     """Every backup, newest first."""
     folders = _folders()
@@ -393,10 +402,23 @@ def _put_block(text, entry):
     return (entry["blank"] or "") if entry["existed"] else None
 
 
+def _keep_newer_master(entries):
+    """Refuse a restore that would write over a master of a newer version."""
+    from . import master  # master reads files, so it is imported when needed
+
+    def same(path):
+        return os.path.normcase(os.path.abspath(path))
+
+    if any(same(e["path"]) == same(master.path()) for e in entries) and master.is_newer():
+        raise TovarError(f"{master.path()} was written by a newer version, so nothing was changed. "
+                         "First update all customize plugins.")
+
+
 def restore(name, dry_run=False):
     """Put every slice of a backup back as saved, after backing up what is there now."""
     with writing(dry_run):
         folder, entries = _load(name)
+        _keep_newer_master(entries)
         texts, slices, whole = {}, {}, set()
         for entry in entries:
             path = entry["path"]

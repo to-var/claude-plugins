@@ -10,12 +10,12 @@ A memory snippet is a short piece of text for the user's global `CLAUDE.md` (for
 Run every command as (this is `TOVAR` below):
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py"
 ```
 
 Rules for every action:
 
-- Never edit `CLAUDE.md`, `memory.md`, snippet files or the tovar data folder by hand. Only call the commands below.
+- Never edit `CLAUDE.md`, `memory.md`, snippet files or anything else in the customize folder (`~/.claude/customize`) by hand. Only call the commands below.
 - If a dry run says "changed outside customize", the block was edited by hand. Tell the user that the edit gets replaced, that the backup keeps it, and wait for a yes.
 - Claude writes the snippet itself. Never call `claude -p` or another model.
 - Ask with AskUserQuestion, one step at a time. Put your suggestion first, marked "(Recommended)". The user can type their own answer with "Other".
@@ -28,7 +28,7 @@ If the user gave no request, ask "What do you want to do?" with these options: C
 ## List
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory list
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" memory list
 ```
 
 `*` marks enabled snippets. `example` snippets ship with tovar and are read-only.
@@ -44,7 +44,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" 
 The text must not contain `<!-- customize:` or `<!-- tovar:` markers and must not be empty. Write it as a Markdown file in the scratchpad directory (for example `draft.md`), then run:
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory create <name> --file <draft.md>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" memory create <name> --file <draft.md>
 ```
 
 Then offer to enable it.
@@ -56,7 +56,7 @@ Then offer to enable it.
 3. Write the whole text as a draft and run:
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory update <name> --file <draft.md>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" memory update <name> --file <draft.md>
 ```
 
 4. If the snippet is enabled, the block in `CLAUDE.md` is now out of date. Preview and run `memory apply` (see below).
@@ -64,11 +64,11 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" 
 ## Enable, disable, reorder, apply
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory enable <name> --dry-run
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory enable <name>
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory disable <name>
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory order <first> <second> <third>
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory apply
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" memory enable <name> --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" memory enable <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" memory disable <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" memory order <first> <second> <third>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" memory apply
 ```
 
 Run the dry run first, show the diff, and run the real command only after a yes. `order` must list exactly the enabled snippets. Every real run backs up `CLAUDE.md`. The user can undo with `/tovar-core:undo`. If tovar reports a broken block (a marker missing, or both a `customize:` and a `tovar:` block), stop and ask the user to fix the `<!-- customize:... -->` and `<!-- tovar:... -->` lines.
@@ -76,20 +76,20 @@ Run the dry run first, show the diff, and run the real command only after a yes.
 ## Check
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory check
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" memory check
 ```
 
 ## Show
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory show <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" memory show <name>
 ```
 
 ## Delete
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory delete <name> --dry-run
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" --data "${CLAUDE_PLUGIN_DATA}" memory delete <name>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" memory delete <name> --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tovar.py" memory delete <name>
 ```
 
 Show what would go and wait for a yes before the real run. An enabled snippet cannot be deleted: disable it first. Examples cannot be deleted. A delete makes a backup.

@@ -1,6 +1,4 @@
-import os
 import unittest
-from unittest import mock
 
 from tovar_helpers import TovarCase
 from engine import TovarError, files, paths
@@ -8,14 +6,8 @@ from engine.files import Change
 
 
 class PathsTest(TovarCase):
-    def test_data_dir_needs_the_variable(self):
-        with mock.patch.dict(os.environ):
-            os.environ.pop("CLAUDE_PLUGIN_DATA")
-            with self.assertRaises(TovarError):
-                paths.data_dir()
-
     def test_folders_follow_the_environment(self):
-        self.assertEqual(paths.data_dir(), self.data)
+        self.assertEqual(paths.old_data_dir(), self.data)
         self.assertEqual(paths.config_dir(), self.config)
         self.assertEqual(paths.examples_dir(), self.examples)
         self.assertEqual(paths.settings_path(), self.config / "settings.json")

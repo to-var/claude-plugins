@@ -1,4 +1,4 @@
-"""Saved sets in <home>/sets, the old theme folders still read from the data folder, and the examples."""
+"""Saved sets in <home>/sets, importing old set folders, and the examples."""
 import json
 import unittest
 
@@ -113,95 +113,28 @@ class FormatTest(SetsCase):
                     self.run_action("show", "bad")
 
 
-class OldFolderTest(SetsCase):
-    def setUp(self):
-        super().setUp()
-        self.put_old("mine", "Mine")
-
-    def test_it_is_listed_shown_checked_and_applied(self):
-        self.assertEqual(self.rows(), {"mine": "yours"})
-        self.assertEqual(self.display("mine"), "Mine")
-        self.assertTrue(self.run_action("check").ok)
-        self.run_action("apply", "mine")
-        self.assertEqual(parts.users("mine"), ["spinner", "tips", "startup", "agentNames"])
-        self.assertEqual(self.settings()["spinnerTipsOverride"]["label"], "Holocron")
-        self.assertTrue(self.run_action("list").data[0]["active"])
-
-    def test_it_is_copied_to_a_new_set(self):
-        self.run_action("create", "copy", from_="mine")
-        self.assertEqual(self.read_json(self.new / "copy" / "set.json")["display"], "Mine")
-        self.assertEqual(sorted(p.name for p in (self.old / "mine").iterdir()), OLD_FILES)
-
-    def test_it_is_exported(self):
-        self.run_action("export", "mine", to=str(self.tmp / "out"))
-        self.assertEqual(self.read_json(self.tmp / "out" / "set.json")["display"], "Mine")
-
-    def test_a_taken_old_name_cannot_be_created(self):
-        with self.assertRaisesRegex(TovarError, "already have"):
-            self.run_action("create", "mine", file=str(self.draft()))
-        self.assertFalse(self.new.exists())
-
-    def test_update_moves_it_to_a_set_and_restore_brings_it_back(self):
-        before = {n: (self.old / "mine" / n).read_bytes() for n in OLD_FILES}
-        result = self.run_action("update", "mine", file=str(self.draft(sample_theme("Newer"))))
-        self.assertEqual(self.read_json(self.new / "mine" / "set.json")["display"], "Newer")
-        self.assertFalse((self.old / "mine").exists())
-        self.assertEqual(self.rows(), {"mine": "yours"})
-        self.assertIn("Backup:", result.lines[-1])
-        files.restore(files.list_backups()[0]["name"])
-        self.assertEqual({n: (self.old / "mine" / n).read_bytes() for n in OLD_FILES}, before)
-        self.assertFalse((self.new / "mine" / "set.json").exists())
-        self.assertEqual(self.display("mine"), "Mine")
-        # The restore leaves an empty folder in sets, which must not take the name.
-        self.run_action("delete", "mine")
-        self.run_action("create", "mine", file=str(self.draft()))
-        self.assertEqual(self.display("mine"), "Star Wars")
-
-    def test_update_dry_run_writes_nothing(self):
-        self.run_action("update", "mine", file=str(self.draft()), dry_run=True)
-        self.assertFalse(self.new.exists())
-        self.assertEqual(sorted(p.name for p in (self.old / "mine").iterdir()), OLD_FILES)
-
-    def test_update_keeps_a_file_of_yours_in_the_old_folder(self):
-        (self.old / "mine" / "notes.txt").write_text("mine", encoding="utf-8")
-        self.run_action("update", "mine", file=str(self.draft()))
-        self.assertEqual([p.name for p in (self.old / "mine").iterdir()], ["notes.txt"])
-
-    def test_delete_removes_it_with_a_backup(self):
-        self.run_action("delete", "mine")
-        self.assertFalse((self.old / "mine").exists())
-        self.assertEqual(self.rows(), {})
-        files.restore(files.list_backups()[0]["name"])
-        self.assertEqual(self.display("mine"), "Mine")
-
-
-class PrecedenceTest(SetsCase):
-    def test_a_new_set_hides_an_old_folder_which_hides_an_example(self):
+class PlacesTest(SetsCase):
+    def test_your_set_hides_an_example_and_delete_brings_it_back(self):
         self.put_example("same", "Example")
         self.assertEqual((self.rows(), self.display("same")), ({"same": "example"}, "Example"))
-        self.put_old("same", "Old")
-        self.assertEqual((self.rows(), self.display("same")), ({"same": "yours"}, "Old"))
         self.put(self.new / "same", set_file("New"))
         self.assertEqual((self.rows(), self.display("same")), ({"same": "yours"}, "New"))
-
-    def test_update_of_a_new_set_leaves_a_hidden_old_folder_alone(self):
-        self.put_old("same", "Old")
-        self.put(self.new / "same", set_file("New"))
-        self.run_action("update", "same", file=str(self.draft(sample_theme("Newer"))))
-        self.assertEqual(self.display("same"), "Newer")
-        self.assertEqual(sorted(p.name for p in (self.old / "same").iterdir()), OLD_FILES)
-
-    def test_delete_removes_both_of_yours_so_the_old_one_does_not_come_back(self):
-        self.put_example("same", "Example")
-        self.put_old("same", "Old")
-        self.put(self.new / "same", set_file("New"))
         self.run_action("delete", "same")
         self.assertEqual((self.rows(), self.display("same")), ({"same": "example"}, "Example"))
-        self.assertFalse((self.old / "same").exists())
-        self.assertFalse((self.new / "same").exists())
         files.restore(files.list_backups()[0]["name"])
         self.assertEqual(self.display("same"), "New")
-        self.assertTrue((self.old / "same" / "settings.json").is_file())
+
+    def test_the_old_data_folder_is_not_read(self):
+        self.put_old("mine", "Mine")
+        self.assertEqual(self.rows(), {})
+        self.run_action("create", "mine", file=str(self.draft()))
+        self.assertEqual(self.display("mine"), "Star Wars")
+        self.assertEqual(sorted(p.name for p in (self.old / "mine").iterdir()), OLD_FILES)
+
+    def test_an_empty_folder_left_by_a_restore_does_not_take_the_name(self):
+        (self.new / "mine").mkdir(parents=True)
+        self.run_action("create", "mine", file=str(self.draft()))
+        self.assertEqual(self.display("mine"), "Star Wars")
 
 
 class ImportExportTest(SetsCase):
