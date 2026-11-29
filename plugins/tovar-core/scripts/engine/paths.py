@@ -11,6 +11,11 @@ def config_dir():
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 
 
+def home():
+    """The folder the customize plugins share."""
+    return config_dir() / "customize"
+
+
 def data_dir():
     raw = os.environ.get("CLAUDE_PLUGIN_DATA")
     if not raw:
