@@ -87,7 +87,7 @@ class ApplyTest(TovarCase):
         (self.config / "settings.json").write_text('{"model": "opus"}\n', encoding="utf-8")
         result = theme.run(ns("off"))
         self.assertIn("Nothing changed", result.message)
-        self.assertFalse((self.data / "backups").exists())
+        self.assertFalse((self.config / "customize" / "backups").exists())
 
     def test_off_leaves_a_theme_that_tovar_did_not_write(self):
         other = {"spinnerVerbs": {"mode": "replace", "verbs": ["x"]},

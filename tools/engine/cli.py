@@ -9,6 +9,9 @@ from .result import Result
 
 RESTORE_WARNING = ("Restore replaces the whole file(s) below, so edits made to them after the backup "
                    "are undone too.")
+# For a backup that also holds slices, so only some of its files are replaced.
+MIXED_WARNING = ("Restore replaces each of these as a whole file, so edits made to them after the backup "
+                 "are undone too: ")
 
 AREAS = {"theme": theme.run, "style": style.run, "memory": memory.run}
 
@@ -46,10 +49,14 @@ def status():
 def restore_command(args):
     if not args.action:
         backups = files.list_backups()
-        lines = [f"{b['name']}: {', '.join(b['files'])}" for b in backups] or ["(no backups yet)"]
+        newer = "made by a newer version, update all customize plugins"
+        lines = [f"{b['name']}: {newer if b.get('newer') else ', '.join(b['files'])}"
+                 for b in backups] or ["(no backups yet)"]
         return Result("Backups, newest first. Restore one with: tovar.py restore <name>", lines, backups)
+    whole, sliced = files.restore_scope(args.action)
     stamp, lines = files.restore(args.action, args.dry_run)
-    lines = [RESTORE_WARNING] + lines
+    if whole:
+        lines = [MIXED_WARNING + ", ".join(whole) if sliced else RESTORE_WARNING] + lines
     return items.write_result(f"Restored backup {args.action}.", stamp, lines, args.dry_run)
 
 

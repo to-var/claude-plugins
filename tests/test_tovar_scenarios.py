@@ -44,7 +44,7 @@ class ThemeSettingsFileTest(TovarCase):
             self.assertIn("theme: none", r.stdout)
             self.assertIn("style: none", r.stdout)
             self.assertEqual(self.path.read_text(encoding="utf-8"), empty)
-        self.assertFalse((self.data / "backups").exists())
+        self.assertFalse((self.config / "customize" / "backups").exists())
 
     def test_apply_and_off_keep_unrelated_keys_exactly(self):
         mine = {"model": "opus", "permissions": {"allow": ["Bash(ls)"]}, "env": {"A": "é"}}
