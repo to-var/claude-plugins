@@ -1,7 +1,7 @@
 # Generic spinner verbs
 
-Style seed for a theme's `verbs`. Offer a few of these as examples when the user
-picks verbs, then write themed ones. All are "-ing" phrases of at most 30 characters.
+Style seed for spinner verbs. Offer a few of these as examples when the user
+picks verbs, then write ones on their subject. All are "-ing" phrases of at most 30 characters.
 
 Thinking, Searching, Building, Reading the map, Checking the notes, Warming up,
 Connecting the dots, Sorting things out, Digging deeper, Following the trail,

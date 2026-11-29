@@ -25,12 +25,13 @@ question the request already answers.
 2. **Bar.** Follow the `new-bar` skill, sections 2 (what each state means,
    the roster).
 3. **Set.** Ask for tone and anything to include or avoid, as the
-   `customize:themes` skill does. Remind yourself of the split above before writing verbs.
+   `customize:all` skill does. Remind yourself of the split above before writing verbs.
 
 ## 2. Build
 
-1. **Set.** Load the `customize:themes` skill and follow its Create steps with
-   the plan above. Save it under the short name. Do not apply it yet.
+1. **Set.** Load the `customize:all` skill and follow its "Create and apply"
+   steps with the plan above, up to Save. Save it under the short name. Do not
+   apply it yet.
 2. **Bar.** Follow the `new-bar` skill, section 3, until
    `python3 tools/bars.py check <short-name>` prints OK.
 3. **Overlap.** Run:
@@ -40,13 +41,13 @@ question the request already answers.
    ```
 
    For each line it prints, reword the spinner verb (change the set with
-   the `customize:themes` skill) or the thinking action (in the bar's roster).
+   the `customize:all` skill) or the thinking action (in the bar's roster).
    Run it again until it prints OK.
 
 ## 3. Finish
 
 1. Follow the `new-bar` skill, section 4 (README row, pick the bar in /config, one bar
    on at a time).
-2. Offer to apply the set, using the "Apply a whole set" steps of the
-   `customize:themes` skill: dry run first, a yes, then the real run.
+2. Offer to apply the set, using the "Apply a set" steps of the
+   `customize:all` skill: dry run first, a yes, then the real run.
 3. Tell the user to restart Claude Code: the set only shows after a restart.

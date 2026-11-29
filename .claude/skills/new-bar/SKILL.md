@@ -114,6 +114,6 @@ skill instead: it builds both and keeps them from repeating each other.
 
      then `/reload-plugins`. Stop here: the next step is only for bars.
 3. Bar branch only: offer a matching set on the same subject. If the user says yes,
-   build it with the `customize:themes` skill, then run
+   build it with the `customize:all` skill, then run
    `python3 tools/bars.py overlap <short-name> <set>` and fix what it prints
    until it says OK.

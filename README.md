@@ -1,6 +1,6 @@
 # claude-plugins
 
-Claude Code themes, output styles, `CLAUDE.md` snippets, character bars, shell tools and architect mode. Four plugins in one marketplace.
+Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, shell tools and architect mode. Four plugins in one marketplace.
 
 ## Install
 
@@ -28,12 +28,18 @@ You make and change your own items through skills. A small program writes the fi
 
 | Command | What you can do |
 |---|---|
-| `/customize:themes` | Make a set of UI text (spinner verbs, startup lines, tips, subagent names), change one, import a settings file, apply it whole or part by part, add custom content, turn off, delete. |
+| `/customize:all` | One subject builds one set of UI text (spinner verbs, tips, startup lines, subagent names) and applies it with one undo. List, show, change, check, import, export and delete sets, or turn all four off. |
+| `/customize:spinner` | Spinner verbs only: use a set, write your own, clear them or turn it off. |
+| `/customize:tips` | The same for the spinner tips and their label. |
+| `/customize:startup` | The same for the startup lines. |
+| `/customize:agent-names` | The same for subagent names. |
 | `/customize:styles` | Make an output style (how Claude words answers), change, apply, turn off, delete. |
 | `/customize:memory` | Make snippets of your global `CLAUDE.md` (for example commit rules), enable, disable, reorder. |
 | `/customize:undo` | See what is active. Restore a backup. |
 
 It ships examples: the Pokemon, Movies, Videogames, Memes, Pop culture and Super Smash Bros. sets, the ELI5 style and a plain-writing snippet. They are read-only. Copy one to make it yours ("start from an example"), then change your copy. A name you make hides an example with the same name.
+
+Each of the four parts is chosen on its own, so you can mix sets. A part shows your custom content when it has some, else its set.
 
 ### Sub-agent names
 
@@ -53,7 +59,7 @@ Two lines above the prompt: a character for what Claude is doing (idle, working,
 | `smash-bros` | Super Smash Bros fighters: neutral when idle, heroes at work, villains after a failed tool call. |
 | `legendary-birds` | Articuno idle, Zapdos working, Moltres after a failed tool call. |
 
-Some bars come as a pack with a set on the same subject, checked so the spinner verbs never repeat a bar character's thinking actions. For the full Super Smash Bros. pack, apply the `smash-bros` set with `/customize:themes` and pick the `smash-bros` bar.
+Some bars come as a pack with a set on the same subject, checked so the spinner verbs never repeat a bar character's thinking actions. For the full Super Smash Bros. pack, apply the `smash-bros` set with `/customize:all` and pick the `smash-bros` bar.
 
 `/sidekick-summary:narrate` recaps the whole session. Each character's voice, emoji and color live in their own profile file: edit it to change how they talk, then run `/reload-plugins` to apply it.
 
@@ -73,7 +79,7 @@ A new bar is only data, so it shares the one engine. Pick it with the Bar settin
 
 ## tovar-shell
 
-Shell tools that take their look from your tovar theme. The first one is tmux: a clean config (clear active pane, status bar that lights up on the prefix) and a game-style menu.
+Shell tools that take their look from your active set. The first one is tmux: a clean config (clear active pane, status bar that lights up on the prefix) and a game-style menu.
 
 `Ctrl+b` is the normal tmux prefix. A second `Ctrl+b` opens the menu, drawn in a popup:
 
@@ -86,7 +92,7 @@ Shell tools that take their look from your tovar theme. The first one is tmux: a
 | Tools | Scratch terminal, system monitor, disk space, system log and listening ports, each in a popup over your work. Add your own in `~/.config/tmux/tovar-tools.json`. |
 | System | Copy mode, reload config, send `Ctrl+b`, detach. |
 
-Run `/tovar-shell:tmux` to apply a **skin**. A skin sets the colors, border, cursor and layout of the status bar and menu. A skin named like a tovar theme is picked when that theme is active:
+Run `/tovar-shell:tmux` to apply a **skin**. A skin sets the colors, border, cursor and layout of the status bar and menu. A skin named like a set is picked when that set is active (the one your spinner verbs come from):
 
 | Skin | Look |
 |---|---|
@@ -95,13 +101,13 @@ Run `/tovar-shell:tmux` to apply a **skin**. A skin sets the colors, border, cur
 | `pokemon` | White rounded box, black text, red trim, arrow cursor. |
 | `zelda` | Dark stone, gold frame, green highlight, triforce cursor. |
 | `street-fighter` | Arcade black, yellow and red, boxed buttons. |
-| `movies`, `memes`, `pop-culture`, `default` | Palettes for the other example themes and a neutral fallback. |
+| `movies`, `memes`, `pop-culture`, `default` | Palettes for the other example sets and a neutral fallback. |
 
-Applying a skin saves your existing `~/.tmux.conf` first, and `off` puts it back. The menu files live in `~/.config/tmux/tovar`. Your own tools file sits next to it and is never overwritten. For a theme without a skin, ask for one ("make a skin for my Star Wars theme"). Needs `python3` and `tmux` 3.2 or newer (for the popup).
+Applying a skin saves your existing `~/.tmux.conf` first, and `off` puts it back. The menu files live in `~/.config/tmux/tovar`. Your own tools file sits next to it and is never overwritten. For a set without a skin, ask for one ("make a skin for my Star Wars set"). Needs `python3` and `tmux` 3.2 or newer (for the popup).
 
 ```
-python3 plugins/tovar-shell/scripts/tovar_shell.py tmux list                  # skins, the applied one and the theme match
-python3 plugins/tovar-shell/scripts/tovar_shell.py tmux apply --dry-run       # follow the active theme, show the change
+python3 plugins/tovar-shell/scripts/tovar_shell.py tmux list                  # skins, the applied one and the set match
+python3 plugins/tovar-shell/scripts/tovar_shell.py tmux apply --dry-run       # follow the active set, show the change
 python3 plugins/tovar-shell/scripts/tovar_shell.py tmux create zelda2 --file draft.json
 ```
 
@@ -117,5 +123,5 @@ Details are in [plugins/architect-mode/README.md](plugins/architect-mode/README.
 |---|---|
 | Bars and sub-agent names | Load in local Code sessions when the plugins are installed at the user level from the terminal (steps above). The app's own Add marketplace button cannot add a local-folder marketplace. |
 | Cloud sessions | Do not run local plugins. |
-| Theme spinner verbs, startup lines, tips | Not yet confirmed whether the app shows them. |
+| Spinner verbs, startup lines, tips | Not yet confirmed whether the app shows them. |
 | Output styles and `CLAUDE.md` snippets | Shared files, so both the terminal and the app read them. |

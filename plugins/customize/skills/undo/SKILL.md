@@ -20,6 +20,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" status
 
 Shows each part (spinner, tips, startup, agent names) with its set or custom content, the active style, the enabled memory snippets and the folders customize uses. "changed outside customize" after a line means a file no longer holds what was written there. Writing that choice again replaces the edit, and the backup keeps it.
 
+To change what is on instead of going back, use the skill of that thing: `/customize:all` (a whole set), `/customize:spinner`, `/customize:tips`, `/customize:startup`, `/customize:agent-names` (one part), `/customize:styles` or `/customize:memory`.
+
 ## Files of earlier versions
 
 The first command after the update copies the sets, styles, snippets and backups of earlier versions into `~/.claude/customize`, renames the applied files, and leaves the old data folder as it was. It prints what it did on lines that start with `customize:`. Tell the user. `status` lists anything "not moved yet" with the reason. Help the user fix the named old file, then run `status` again, because every command tries again. One backup holds the renames, so `restore` can undo them.
@@ -30,7 +32,7 @@ The first command after the update copies the sets, styles, snippets and backups
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" restore
 ```
 
-Backups are listed newest first, each with the files it holds. Help the user pick by asking what they want to undo (the last set change, the last `CLAUDE.md` change) and match it to a backup by time and file.
+Backups are listed newest first, each with the files it holds. Help the user pick by asking what they want to undo (the last set change, the last `CLAUDE.md` change) and match it to a backup by time and file. Applying a whole set made one backup, so one restore takes all four parts back.
 
 ## Restore
 
