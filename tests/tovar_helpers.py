@@ -40,6 +40,26 @@ def sample_theme(display="Star Wars", **override):
     return theme
 
 
+def old_theme_files(theme):
+    """The three files of a theme folder, exactly as earlier versions saved them."""
+    files = {
+        "settings.json": {
+            "spinnerVerbs": {"mode": "replace", "verbs": theme["verbs"]},
+            "companyAnnouncements": theme["announcements"],
+            "spinnerTipsOverride": {"tipsFile": "tips.json", "label": theme["tipsLabel"]},
+        },
+        "tips.json": theme["tips"],
+        "extras.json": {"display": theme["display"], "names": theme["names"]},
+    }
+    return {name: json.dumps(data, ensure_ascii=False, indent=2) + "\n" for name, data in files.items()}
+
+
+def write_old_theme(folder, theme):
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, text in old_theme_files(theme).items():
+        (folder / name).write_bytes(text.encode("utf-8"))
+
+
 class TovarCase(unittest.TestCase):
     """Runs every test against fresh temp folders. Never touches real files."""
 

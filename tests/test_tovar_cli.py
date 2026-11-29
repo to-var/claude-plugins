@@ -44,17 +44,20 @@ class CliTest(TovarCase):
 
     def test_failed_check_exits_one_and_still_prints(self):
         self.run_cli("theme", "create", "star-wars", "--file", str(self.draft()))
-        (self.data / "themes" / "star-wars" / "extras.json").write_text('{"display": "X", "names": []}', encoding="utf-8")
+        path = self.config / "customize" / "sets" / "star-wars" / "set.json"
+        path.write_text(json.dumps({**self.read_json(path), "agentNames": []}), encoding="utf-8")
         r = self.run_cli("theme", "check")
         self.assertEqual(r.returncode, 1)
         self.assertIn("names: needs at least 100", r.stdout)
 
     def test_data_flag_replaces_the_environment(self):
         other = self.tmp / "other-data"
-        r = self.run_cli("--data", str(other), "theme", "create", "x", "--file", str(self.draft()))
+        style = self.tmp / "style.md"
+        style.write_text("---\nname: X\ndescription: x\n---\n\nShort.\n", encoding="utf-8")
+        r = self.run_cli("--data", str(other), "style", "create", "x", "--file", str(style))
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertTrue((other / "themes" / "x" / "settings.json").is_file())
-        self.assertFalse((self.data / "themes").exists())
+        self.assertTrue((other / "styles" / "x.md").is_file())
+        self.assertFalse((self.data / "styles").exists())
 
     def test_restore_lists_and_restores(self):
         self.run_cli("theme", "create", "star-wars", "--file", str(self.draft()))

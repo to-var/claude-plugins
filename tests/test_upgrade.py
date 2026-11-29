@@ -12,9 +12,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tovar_helpers import REPO, SCRIPTS
+from tovar_helpers import REPO, SCRIPTS, old_theme_files
 
-from engine import files, memory, theme
+from engine import files, memory, sets
 
 FIXTURE = REPO / "tests" / "fixtures" / "old_user"
 SHELL_SCRIPT = REPO / "plugins" / "tovar-shell" / "scripts" / "tovar_shell.py"
@@ -87,11 +87,11 @@ class OldUserCase(unittest.TestCase):
 
 
 class FixtureTest(OldUserCase):
-    def test_the_saved_theme_is_in_the_format_the_engine_writes(self):
+    def test_the_saved_theme_is_in_the_format_earlier_versions_wrote(self):
         folder = self.core / "themes" / "star-wars"
-        saved = theme.read_theme(folder)
-        self.assertEqual(theme.problems(saved), [])
-        for name, text in theme.item_files(saved).items():
+        saved = sets.read_item(folder)
+        self.assertEqual(sets.problems(saved), [])
+        for name, text in old_theme_files(saved).items():
             self.assertEqual(files.read_text(folder / name), text, name)
 
     def test_the_memory_block_is_in_the_format_the_engine_writes(self):
@@ -128,7 +128,7 @@ class ThemeUpgradeTest(OldUserCase):
         self.core_run("theme", "update", "star-wars", "--file", str(draft))
         self.core_run("theme", "apply", "star-wars")
         self.assertEqual(json.loads(active.read_text(encoding="utf-8")),
-                         theme.plugin_tips("Star Wars") + [f"Holocron fact {i:02}." for i in range(1, 16)])
+                         sets.plugin_tips("Star Wars") + [f"Holocron fact {i:02}." for i in range(1, 16)])
 
     def test_off_removes_the_theme_keys_and_keeps_the_rest(self):
         self.core_run("theme", "off")

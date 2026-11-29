@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-REPO = Path(__file__).resolve().parent.parent
+from tovar_helpers import REPO, write_old_theme
 
 ROSTER = """import type { Roster } from '../../hooks/character'
 
@@ -45,6 +45,12 @@ class ModsTestCase(unittest.TestCase):
         (plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
         (self.root / ".claude-plugin").mkdir()
         self.write_market([])
+        # The engine saves sets and its lock under the config folder: never the real one.
+        self.config, home = self.root / "config", str(self.root / "home")
+        patch = mock.patch.dict(os.environ, {
+            "CLAUDE_CONFIG_DIR": str(self.config), "HOME": home, "USERPROFILE": home})
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def write_market(self, plugins):
         (self.root / ".claude-plugin" / "marketplace.json").write_text(
@@ -321,13 +327,22 @@ class OverlapTest(ModsTestCase):
         self.finish("zelda")
 
     def test_overlap_finds_themes_under_claude_config_dir(self):
-        self.make_theme(["Opening a chest"])
-        config = self.root / "config"
-        shutil.copytree(self.root / "data", config / "plugins" / "data" / "tovar-core-tovar")
-        home = str(self.root / "home")
-        with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(config), "HOME": home, "USERPROFILE": home}):
-            r = self.run_mods("overlap", "zelda", "test")
+        write_old_theme(self.config / "plugins" / "data" / "tovar-core-tovar" / "themes" / "test",
+                        theme_draft(["Opening a chest"]))
+        r = self.run_mods("overlap", "zelda", "test")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_overlap_reads_the_spinner_verbs_of_a_saved_set(self):
+        self.make_theme(["Pondering"])
+        saved = self.config / "customize" / "sets" / "test" / "set.json"
+        self.assertEqual(json.loads(saved.read_text(encoding="utf-8"))["spinner"][0], "Pondering")
+        self.assertIn('"Pondering" is also a thinking action of', self.overlap().stdout)
+
+    def test_overlap_still_reads_an_old_theme_folder(self):
+        write_old_theme(self.root / "data" / "themes" / "test", theme_draft(["Keeping watch"]))
+        r = self.overlap()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('"Keeping watch" is also a thinking action of Impa', r.stdout)
 
     def test_overlap_passes_a_theme_that_repeats_nothing(self):
         self.make_theme(["Opening a chest", "Rolling past a Deku Scrub"])

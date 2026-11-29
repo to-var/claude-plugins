@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 
 from tovar_helpers import SCRIPTS, TovarCase, ns, sample_theme
-from engine import TovarError, files, memory, state, style, theme
+from engine import TovarError, files, memory, sets, state, style, theme
 
 STYLE = "---\nname: Plain\ndescription: short and plain\n---\n\nWrite in plain words.\n"
 
@@ -82,8 +82,8 @@ class ThemeLifecycleTest(TovarCase):
 
     def test_update_with_a_new_display_regenerates_the_plugin_tips(self):
         theme.run(ns("update", "one", file=str(self.draft(sample_theme("Renamed"), name="r.json"))))
-        tips = theme.read_theme(self.data / "themes" / "one")["tips"]
-        self.assertEqual(tips[:5], theme.plugin_tips("Renamed"))
+        tips = sets.read_item(self.config / "customize" / "sets" / "one")["tips"]
+        self.assertEqual(tips[:5], sets.plugin_tips("Renamed"))
         self.assertEqual(len(tips), 20)
         self.assertFalse(any("One names" in t for t in tips))
 
@@ -99,7 +99,7 @@ class ThemeLifecycleTest(TovarCase):
         theme.run(ns("apply", "one"))
         folder = self.data / "active" / "theme" / "one"
         self.assertEqual(self.read_json(folder / "names.json"), [f"Name {i}" for i in range(100)])
-        self.assertEqual(self.read_json(folder / "tips.json")[:5], theme.plugin_tips("One"))
+        self.assertEqual(self.read_json(folder / "tips.json")[:5], sets.plugin_tips("One"))
         self.assertEqual(theme.run(ns("active")).data["names"], [f"Name {i}" for i in range(100)])
 
     def test_apply_dry_run_shows_the_settings_diff(self):
@@ -113,10 +113,9 @@ class ThemeLifecycleTest(TovarCase):
         self.assertFalse((self.tmp / "out").exists())
 
     def test_check_with_no_names_checks_yours_and_examples(self):
-        folder = self.examples / "themes" / "shipped"
-        for name, text in theme.item_files(theme.normalize(sample_theme("Shipped"))).items():
-            (folder / name).parent.mkdir(parents=True, exist_ok=True)
-            (folder / name).write_text(text, encoding="utf-8")
+        path = self.examples / "sets" / "shipped" / "set.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(sets.set_text(sample_theme("Shipped")), encoding="utf-8")
         result = theme.run(ns("check"))
         self.assertEqual(result.lines, ["one: OK", "shipped: OK"])
 
@@ -140,6 +139,7 @@ class NameRulesTest(TovarCase):
             with self.assertRaises(TovarError, msg=bad):
                 memory.run(ns("create", bad, file=str(draft_md)))
         self.assertFalse((self.data / "themes").exists())
+        self.assertFalse((self.config / "customize" / "sets").exists())
         self.assertFalse((self.data / "styles").exists())
         self.assertFalse((self.data / "memory").exists())
 

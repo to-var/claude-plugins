@@ -1,26 +1,30 @@
 import json
 import unittest
 
-from tovar_helpers import TovarCase, ns, sample_theme
-from engine import TovarError, files, state, theme
+from tovar_helpers import TovarCase, ns, sample_theme, write_old_theme
+from engine import TovarError, files, sets, state, theme
 
 
 def add_example(case, name, display="Example Theme"):
-    """Put a saved theme into the examples folder, the way a shipped example looks."""
-    folder = case.examples / "themes" / name
-    for filename, text in theme.item_files(theme.normalize(sample_theme(display))).items():
-        (folder / filename).parent.mkdir(parents=True, exist_ok=True)
-        (folder / filename).write_text(text, encoding="utf-8")
+    """Put a saved set into the examples folder, the way a shipped example looks."""
+    path = case.examples / "sets" / name / "set.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(sets.set_text(sample_theme(display)), encoding="utf-8")
+
+
+def saved(case, name=""):
+    """The folder of your saved set, or of all of them."""
+    return case.config / "customize" / "sets" / name
 
 
 class RulesTest(TovarCase):
     def test_a_valid_draft_has_no_problems_once_normalized(self):
-        self.assertEqual(theme.problems(theme.normalize(sample_theme())), [])
+        self.assertEqual(sets.problems(sets.normalize(sample_theme())), [])
 
     def test_normalize_adds_five_plugin_tips_first_and_keeps_facts(self):
-        tips = theme.normalize(sample_theme())["tips"]
+        tips = sets.normalize(sample_theme())["tips"]
         self.assertEqual(len(tips), 20)
-        self.assertEqual(tips[:5], theme.plugin_tips("Star Wars"))
+        self.assertEqual(tips[:5], sets.plugin_tips("Star Wars"))
         self.assertEqual(tips[5:], [f"Fact {i}" for i in range(15)])
         self.assertTrue(all(len(t) <= 90 for t in tips))
 
@@ -31,14 +35,14 @@ class RulesTest(TovarCase):
                "/tovar-themes-movies:on backs up your settings before it changes anything.",
                "Turning on another theme turns this one off."]
         draft = sample_theme("Star Wars", tips=old + [f"Fact {i}" for i in range(15)])
-        tips = theme.normalize(draft)["tips"]
-        self.assertEqual(tips[:5], theme.plugin_tips("Star Wars"))
+        tips = sets.normalize(draft)["tips"]
+        self.assertEqual(tips[:5], sets.plugin_tips("Star Wars"))
         self.assertEqual(len(tips), 20)
 
     def test_problems_lists_every_broken_rule(self):
-        broken = theme.normalize(sample_theme(
+        broken = sets.normalize(sample_theme(
             tipsLabel=" ", verbs=["a" * 31] + ["v"] * 38, names=["Neo", "Neo"], announcements=[""] * 20))
-        text = "\n".join(theme.problems(broken))
+        text = "\n".join(sets.problems(broken))
         self.assertIn("tipsLabel is empty", text)
         self.assertIn("verbs: needs 40, has 39", text)
         self.assertIn("verbs: longer than 30", text)
@@ -52,16 +56,16 @@ class CreateTest(TovarCase):
     def create(self, name="star-wars", **options):
         return theme.run(ns("create", name, file=str(self.draft()), **options))
 
-    def test_create_saves_three_files_with_plugin_tips(self):
+    def test_create_saves_one_set_file_and_reading_adds_plugin_tips(self):
         result = self.create()
-        folder = self.data / "themes" / "star-wars"
-        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["extras.json", "settings.json", "tips.json"])
-        saved = theme.read_theme(folder)
-        self.assertEqual(saved["display"], "Star Wars")
-        self.assertEqual(len(saved["tips"]), 20)
-        settings = self.read_json(folder / "settings.json")
-        self.assertEqual(settings["spinnerTipsOverride"], {"tipsFile": "tips.json", "label": "Holocron"})
-        self.assertEqual(settings["spinnerVerbs"]["mode"], "replace")
+        folder = saved(self, "star-wars")
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["set.json"])
+        read = sets.read_item(folder)
+        self.assertEqual(read["display"], "Star Wars")
+        self.assertEqual(len(read["tips"]), 20)
+        data = self.read_json(folder / "set.json")
+        self.assertEqual(data["tips"], {"label": "Holocron", "items": [f"Fact {i}" for i in range(15)]})
+        self.assertEqual(data["spinner"], [f"Verb {i}" for i in range(40)])
         self.assertIn("Saved theme 'star-wars'", result.message)
 
     def test_create_refuses_a_taken_name_and_bad_names(self):
@@ -76,7 +80,7 @@ class CreateTest(TovarCase):
         with self.assertRaises(TovarError) as caught:
             theme.run(ns("create", "thin", file=str(path)))
         self.assertIn("names: needs at least 100, has 1", str(caught.exception))
-        self.assertFalse((self.data / "themes" / "thin").exists())
+        self.assertFalse(saved(self, "thin").exists())
 
     def test_create_needs_a_source_and_refuses_two(self):
         with self.assertRaises(TovarError):
@@ -87,43 +91,43 @@ class CreateTest(TovarCase):
     def test_create_from_an_example_copies_it(self):
         add_example(self, "movies", "Movies")
         theme.run(ns("create", "my-movies", from_="movies"))
-        self.assertEqual(theme.read_theme(self.data / "themes" / "my-movies")["display"], "Movies")
+        self.assertEqual(sets.read_item(saved(self, "my-movies"))["display"], "Movies")
 
     def test_create_dry_run_writes_nothing(self):
         result = self.create(dry_run=True)
         self.assertIn("Dry run", result.message)
-        self.assertFalse((self.data / "themes").exists())
+        self.assertFalse(saved(self).exists())
 
     def test_create_takes_a_theme_folder_a_settings_file_and_a_theme_json(self):
         self.create()
-        folder = self.data / "themes" / "star-wars"
-        theme.run(ns("create", "from-folder", file=str(folder)))
-        theme.run(ns("create", "from-settings", file=str(folder / "settings.json")))
+        old = self.tmp / "old"
+        write_old_theme(old, sets.normalize(sample_theme()))
+        theme.run(ns("create", "from-set", file=str(saved(self, "star-wars"))))
+        theme.run(ns("create", "from-folder", file=str(old)))
+        theme.run(ns("create", "from-settings", file=str(old / "settings.json")))
         as_json = self.tmp / "theme.json"
         as_json.write_text(json.dumps(sample_theme("Loose")), encoding="utf-8")
         theme.run(ns("create", "from-json", file=str(as_json)))
-        for name in ("from-folder", "from-settings"):
-            self.assertEqual(theme.read_theme(self.data / "themes" / name)["names"][0], "Name 0")
-        self.assertEqual(theme.read_theme(self.data / "themes" / "from-json")["display"], "Loose")
+        for name in ("from-set", "from-folder", "from-settings"):
+            self.assertEqual(sets.read_item(saved(self, name))["names"][0], "Name 0")
+        self.assertEqual(sets.read_item(saved(self, "from-json"))["display"], "Loose")
 
     def test_a_settings_file_without_names_is_reported_not_half_saved(self):
-        self.create()
         lone = self.tmp / "lone"
-        lone.mkdir()
-        for name in ("settings.json", "tips.json"):
-            (lone / name).write_text((self.data / "themes" / "star-wars" / name).read_text(encoding="utf-8"), encoding="utf-8")
+        write_old_theme(lone, sets.normalize(sample_theme()))
+        (lone / "extras.json").unlink()
         with self.assertRaises(TovarError) as caught:
             theme.run(ns("create", "no-names", file=str(lone)))
         self.assertIn("names: needs at least 100, has 0", str(caught.exception))
-        self.assertFalse((self.data / "themes" / "no-names").exists())
+        self.assertFalse(saved(self, "no-names").exists())
 
     def test_accents_survive_create_read_and_export(self):
         names = [f"Pokémon {i}" for i in range(100)]
         path = self.draft(sample_theme("Pokémon", names=names), name="poke.json")
         theme.run(ns("create", "poke", file=str(path)))
-        self.assertEqual(theme.read_theme(self.data / "themes" / "poke")["names"][0], "Pokémon 0")
+        self.assertEqual(sets.read_item(saved(self, "poke"))["names"][0], "Pokémon 0")
         theme.run(ns("export", "poke", to=str(self.tmp / "out")))
-        self.assertIn("Pokémon", (self.tmp / "out" / "extras.json").read_text(encoding="utf-8"))
+        self.assertIn("Pokémon", (self.tmp / "out" / "set.json").read_text(encoding="utf-8"))
 
 
 class ChangeTest(TovarCase):
@@ -135,7 +139,7 @@ class ChangeTest(TovarCase):
     def test_update_replaces_your_theme_and_backs_up(self):
         newer = self.draft(sample_theme("Renamed"), name="new.json")
         result = theme.run(ns("update", "mine", file=str(newer)))
-        self.assertEqual(theme.read_theme(self.data / "themes" / "mine")["display"], "Renamed")
+        self.assertEqual(sets.read_item(saved(self, "mine"))["display"], "Renamed")
         self.assertIn("Backup:", result.lines[-1])
 
     def test_update_refuses_examples(self):
@@ -154,7 +158,7 @@ class ChangeTest(TovarCase):
 
     def test_delete_removes_yours_and_refuses_examples(self):
         theme.run(ns("delete", "mine"))
-        self.assertFalse((self.data / "themes" / "mine").exists())
+        self.assertFalse(saved(self, "mine").exists())
         with self.assertRaises(TovarError):
             theme.run(ns("delete", "movies"))
 
@@ -167,7 +171,7 @@ class ChangeTest(TovarCase):
         with self.assertRaises(TovarError) as caught:
             theme.run(ns("delete", "mine"))
         self.assertIn("turn it off", str(caught.exception))
-        self.assertTrue((self.data / "themes" / "mine").exists())
+        self.assertTrue(saved(self, "mine").exists())
 
 
 class ReadShowCheckExportTest(TovarCase):
@@ -176,7 +180,7 @@ class ReadShowCheckExportTest(TovarCase):
         theme.run(ns("create", "mine", file=str(self.draft())))
 
     def test_read_prints_any_source_as_json_and_writes_nothing(self):
-        result = theme.run(ns("read", str(self.data / "themes" / "mine")))
+        result = theme.run(ns("read", str(saved(self, "mine"))))
         self.assertEqual(result.data["display"], "Star Wars")
         self.assertEqual(json.loads(result.lines[0])["tipsLabel"], "Holocron")
 
@@ -195,15 +199,16 @@ class ReadShowCheckExportTest(TovarCase):
 
     def test_check_passes_and_fails(self):
         self.assertTrue(theme.run(ns("check")).ok)
-        path = self.data / "themes" / "mine" / "extras.json"
-        path.write_text(json.dumps({"display": "X", "names": ["a"]}), encoding="utf-8")
+        path = saved(self, "mine") / "set.json"
+        path.write_text(json.dumps({**self.read_json(path), "display": "X", "agentNames": ["a"]}),
+                        encoding="utf-8")
         result = theme.run(ns("check", "mine"))
         self.assertFalse(result.ok)
         self.assertIn("names: needs at least 100, has 1", "\n".join(result.lines))
 
     def test_export_writes_a_portable_folder_and_refuses_a_full_one(self):
         theme.run(ns("export", "mine", to=str(self.tmp / "out")))
-        self.assertEqual(theme.read_theme(self.tmp / "out")["display"], "Star Wars")
+        self.assertEqual(sets.read_item(self.tmp / "out")["display"], "Star Wars")
         with self.assertRaises(TovarError):
             theme.run(ns("export", "mine", to=str(self.tmp / "out")))
         with self.assertRaises(TovarError):
