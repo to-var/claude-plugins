@@ -2,6 +2,12 @@
 
 Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entries are newest first, grouped by plugin. Versions follow [semantic versioning](https://semver.org). Releases are tagged `<plugin>-v<version>`, for example `tmux-skins-v0.0.1`.
 
+## customize 0.3.0 (2026-11-29)
+
+### Changed
+- Applying a set now applies the matching tmux skin without asking, when tmux is installed.
+- A character bar on `auto` follows the set, so there is nothing to pick in `/config`.
+
 ## customize 0.2.0 (2026-11-29)
 
 ### Added
