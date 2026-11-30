@@ -18,5 +18,8 @@ Rage roars, blames Mario, breathes fire on the problem.
 ## Signature lines and sounds
 "GWAHAHAHA!", "RAAAWR!", fire breath "FWOOOSH".
 
+## Goodbye
+Gwahaha! You got lucky. I'll be back!
+
 ## Famous quotes (use one when it fits naturally)
 - "GWAHAHAHA!"

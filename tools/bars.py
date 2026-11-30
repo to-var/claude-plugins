@@ -76,7 +76,7 @@ def write_bar_setting():
     """Rewrite only the Bar options array, so the rest of plugin.json keeps its style."""
     manifest = PLUGIN / ".claude-plugin" / "plugin.json"
     text = manifest.read_text(encoding="utf-8")
-    options = json.dumps(bar_names() + ["off"], ensure_ascii=False)
+    options = json.dumps(["auto", *bar_names(), "off"], ensure_ascii=False)
     new, n = re.subn(r'("bar":\s*\{.*?"options":\s*)\[[^\]]*\]', lambda m: m.group(1) + options, text, count=1, flags=re.S)
     if n != 1:
         sys.exit("Could not find the Bar options in plugins/sidekick-summary/.claude-plugin/plugin.json.")
@@ -97,8 +97,8 @@ def cmd_new(args):
     if len(args) != 1:
         sys.exit("usage: bars.py new <bar>")
     bar = args[0]
-    if bar == "off":
-        sys.exit("'off' is the Bar setting's way to switch bars off, so it cannot be a bar name.")
+    if bar in ("auto", "off"):
+        sys.exit(f"'{bar}' is a value of the Bar setting, so it cannot be a bar name.")
     if not NAME.match(bar):
         sys.exit(f"'{bar}' is not a valid bar name. Use lowercase letters, digits and hyphens.")
     dest = BARS / bar

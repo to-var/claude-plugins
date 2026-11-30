@@ -32,6 +32,7 @@ export const caption = (now: Flight): string => {
 export const LINE_RULES = `You voice a fictional character who narrates a coding session.
 Rules:
 - Follow the character profile: voice, reactions to success and errors, sounds, quotes.
+- Speak in the first person, as the character, to the user. Say how it looks and feels from your side. Never describe yourself in the third person.
 - Say what really happened in the conversation. Never invent results.
 - Plain text only: no markdown, no emoji, no surrounding quotes, no name prefix.
 - If the profile says the character does not speak: write two lines. First line: only their sounds and noises out loud, never real words. Second line: their thoughts in plain words, in their style, summing up what happened. Shape:\n  Hup! Hyaah!\n  The login bug is fixed and the tests pass.
@@ -39,6 +40,9 @@ Rules:
 
 export const TURN_RULES = `${LINE_RULES}
 - 2 to 3 short sentences, at most 300 characters, about the last exchange only.`
+
+export const GREET_RULES = `${LINE_RULES}
+- The session is just starting. Greet the user in 1 or 2 short sentences, at most 160 characters. There is no conversation yet, so report nothing.`
 
 export const RECAP_RULES = `${LINE_RULES}
 - A recap of the whole session: 3 to 5 short sentences, at most 600 characters.`
@@ -134,6 +138,40 @@ export const thinking = (who: Character, n: number): string => {
   const pool = who.thinks ?? THINKING
   return pool[n % pool.length] ?? 'thinking'
 }
+
+export type Moment = 'waiting' | 'working' | 'reporting' | 'failed' | 'command' | 'helping' | 'reading'
+
+const TAILS: Record<Exclude<Moment, 'reading'>, string> = {
+  waiting: 'until you give me a task',
+  working: 'while the work gets done',
+  reporting: 'before I fill you in',
+  failed: 'while I size up this mess',
+  command: 'while I look over that command',
+  helping: 'on my side task',
+}
+
+export const momentOf = (now: Flight): Moment => {
+  if (now.mood === 'working') {
+    return 'working'
+  }
+  if (now.mood === 'burning') {
+    return 'failed'
+  }
+  if (now.ran !== null) {
+    return 'command'
+  }
+  return now.seconds === null ? 'waiting' : 'reporting'
+}
+
+// What the character says they are doing. A silent one only thinks it.
+export const doing = (who: Character, n: number, moment: Moment, silent: boolean): string => {
+  const line = moment === 'reading' ? "I'm reading your question" : `I'm ${thinking(who, n)} ${TAILS[moment]}`
+  return silent ? `(${line})` : line
+}
+
+// The line a character leaves with, from their profile.
+export const goodbyeOf = (profile: string): string =>
+  /^## Goodbye[ \t]*\r?\n(?!#)[ \t]*(\S[^\r\n]*)/m.exec(profile)?.[1] ?? 'Goodbye.'
 
 export const lookIn = (profile: string, mood: Mood): Look => ({
   emoji: /\*\*Emoji:\*\*\s*(\S+)/.exec(profile)?.[1] ?? '🎮',

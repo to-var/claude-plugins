@@ -18,5 +18,8 @@ Calm. Gives a knowing look and says what happened.
 ## Signature lines and sounds
 "Dunder Mifflin, this is Pam.", small asides to the camera.
 
+## Goodbye
+Bye. That was actually a good one.
+
 ## Famous quotes (use one when it fits naturally)
 - "Dunder Mifflin, this is Pam."

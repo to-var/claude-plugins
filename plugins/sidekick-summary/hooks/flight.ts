@@ -1,88 +1,94 @@
-import type { Flight, Mood } from '../types'
-import type { Roster } from './character'
+import type { Flight, Helper, Mood } from '../types'
+import type { Character, Roster } from './character'
 
 export const START = (bar: string): Flight => ({
   bar,
+  who: '',
+  greeted: false,
   mood: 'calm',
   tools: 0,
   failures: 0,
   seconds: null,
-  pick: 0,
   thought: 0,
-  decks: { calm: [], working: [], burning: [] },
-  last: { calm: -1, working: -1, burning: -1 },
   scene: 0,
   narration: null,
   ran: null,
+  crew: {},
 })
-
-export const MOODS: readonly Mood[] = ['calm', 'working', 'burning']
 
 const whole = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isInteger(value) ? value : fallback
 
-const wholes = (value: unknown): number[] =>
-  Array.isArray(value) ? value.filter((n): n is number => typeof n === 'number' && Number.isInteger(n)) : []
-
-const perMood = <T,>(make: (mood: Mood) => T): Record<Mood, T> =>
-  ({ calm: make('calm'), working: make('working'), burning: make('burning') })
+const crewOf = (saved: unknown): Record<string, Helper> =>
+  Object.fromEntries(
+    Object.entries((saved ?? {}) as Record<string, Partial<Helper> | null>).flatMap(([id, helper]) =>
+      typeof helper?.name === 'string' ? [[id, { name: helper.name, thought: whole(helper.thought, 0) }]] : [],
+    ),
+  )
 
 // Saved state can come from an older version or another bar: fill what is
-// missing, and start the rounds fresh when the bar changed.
+// missing, and start over with the character when the bar changed.
 export const fill = (saved: Partial<Flight>, bar: string): Flight => {
   const sameBar = saved.bar === bar
   return {
     bar,
+    who: sameBar && typeof saved.who === 'string' ? saved.who : '',
+    greeted: sameBar && saved.greeted === true,
     mood: saved.mood === 'working' || saved.mood === 'burning' ? saved.mood : 'calm',
     tools: whole(saved.tools, 0),
     failures: whole(saved.failures, 0),
     seconds: typeof saved.seconds === 'number' ? saved.seconds : null,
-    pick: sameBar ? whole(saved.pick, 0) : 0,
     thought: whole(saved.thought, 0),
-    decks: perMood(mood => (sameBar ? wholes(saved.decks?.[mood]) : [])),
-    last: perMood(mood => (sameBar ? whole(saved.last?.[mood], -1) : -1)),
     scene: whole(saved.scene, 0),
     narration:
       sameBar && typeof saved.narration === 'string' && saved.narration.trim() !== '' ? saved.narration : null,
     ran: typeof saved.ran === 'string' && saved.ran !== '' ? saved.ran : null,
+    crew: sameBar ? crewOf(saved.crew) : {},
   }
 }
 
-const swap = (list: number[], a: number, b: number): void => {
-  const held = list[a]!
-  list[a] = list[b]!
-  list[b] = held
+// Every character of a bar, whatever group they are listed in.
+export const everyone = (roster: Roster): Character[] => [...roster.calm, ...roster.working, ...roster.burning]
+
+const oneOf = <T,>(pool: T[], roll: () => number): T | undefined => pool[roll() % pool.length]
+
+// Gives the session its character, once: it stays until the bar changes.
+export const seat = (now: Flight, roster: Roster, roll: () => number): Flight => {
+  const all = everyone(roster)
+  if (all.some(c => c.name === now.who)) {
+    return now
+  }
+  return { ...now, who: oneOf(all, roll)?.name ?? '', greeted: false }
 }
 
-// A fresh round for one mood: every character once, in random order, never
-// opening on the character that closed the round before.
-const shuffled = (size: number, avoid: number, roll: () => number): number[] => {
-  const order = Array.from({ length: size }, (_, i) => i)
-  for (let i = size - 1; i > 0; i -= 1) {
-    swap(order, i, roll() % (i + 1))
-  }
-  if (size > 1 && order[0] === avoid) {
-    swap(order, 0, 1)
-  }
-  return order
+// A character for a new helper: one nobody has. When everyone is busy, helpers
+// share, but never with the main character (unless the bar has only one).
+export const cast = (now: Flight, roster: Roster, roll: () => number): string => {
+  const others = everyone(roster).map(c => c.name).filter(name => name !== now.who)
+  const taken = new Set(Object.values(now.crew).map(helper => helper.name))
+  const free = others.filter(name => !taken.has(name))
+  return oneOf(free.length > 0 ? free : others, roll) ?? now.who
 }
 
-// Moves to `mood` with the next character of its round and a fresh thinking
-// action, so no state change ever shows the same character twice in a row.
-export const draw = (now: Flight, mood: Mood, roster: Roster, roll: () => number): Flight => {
-  const size = roster[mood].length
-  const kept = now.decks[mood].filter(i => i < size)
-  const [pick = 0, ...rest] = kept.length > 0 ? kept : shuffled(size, now.last[mood], roll)
-  return {
-    ...now,
-    mood,
-    pick,
-    thought: roll(),
-    decks: { ...now.decks, [mood]: rest },
-    last: { ...now.last, [mood]: pick },
-    scene: now.scene + 1,
+// Moves to `mood` with a fresh thinking action.
+export const turn = (now: Flight, mood: Mood, roll: () => number): Flight =>
+  ({ ...now, mood, thought: roll(), scene: now.scene + 1 })
+
+// The set whose spinner verbs are on, read from customize's settings.json, or
+// null: a missing, broken or newer file names none.
+export const setIn = (text: string): string | null => {
+  try {
+    const data = JSON.parse(text) as { format?: unknown; spinner?: { set?: unknown } | null } | null
+    const name = data?.format === 1 ? data.spinner?.set : null
+    return typeof name === 'string' && name !== '' ? name : null
+  } catch {
+    return null
   }
 }
+
+// The bar the auto Bar value shows: the one named like the active set, else smash-bros.
+export const following = (set: string | null, bars: Record<string, Roster>): string =>
+  chosen(set, bars) ?? 'smash-bros'
 
 // The bar a Bar setting names, or null when it is off or names no bar in the
 // list (an inherited object key such as toString counts as no bar).

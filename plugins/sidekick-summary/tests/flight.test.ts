@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { chosen, draw, fill } from '../hooks/flight'
+import { cast, chosen, everyone, fill, following, seat, setIn, turn } from '../hooks/flight'
 import type { Roster } from '../hooks/character'
 
 const ROSTER: Roster = {
@@ -13,36 +13,59 @@ const roll = (): number => (n += 7)
 
 describe('bar state', () => {
   test('state from another bar starts fresh', () => {
-    const saved = { bar: 'old', mood: 'calm', decks: { calm: [9, 9], working: [], burning: [] }, last: { calm: 9, working: -1, burning: -1 }, pick: 9 }
+    const saved = { bar: 'old', who: 'A', greeted: true, narration: 'old', crew: { a1: { name: 'B', thought: 1 } } }
     const now = fill(saved as never, 'new')
     expect(now.bar).toBe('new')
-    expect(now.decks.calm).toEqual([])
-    expect(now.last.calm).toBe(-1)
-    expect(now.pick).toBe(0)
+    expect(now.who).toBe('')
+    expect(now.greeted).toBe(false)
+    expect(now.narration).toBe(null)
+    expect(now.crew).toEqual({})
   })
 
-  test('state with missing fields fills in, never undefined', () => {
-    const now = fill({ mood: 'calm', tools: 3 } as never, 'new')
+  test('state with missing or broken fields fills in, never undefined', () => {
+    const now = fill({ bar: 'new', mood: 'calm', tools: 3, crew: { a: null, b: { name: 3 }, c: { name: 'B' } } } as never, 'new')
     expect(now.narration).toBe(null)
     expect(now.scene).toBe(0)
-    expect(now.decks.working).toEqual([])
+    expect(now.who).toBe('')
+    expect(now.crew).toEqual({ c: { name: 'B', thought: 0 } })
   })
 
-  test('a round shows every character once, never twice in a row', () => {
-    let now = fill({}, 'b')
-    const shown: number[] = []
-    for (let i = 0; i < 9; i += 1) {
-      now = draw(now, 'calm', ROSTER, roll)
-      shown.push(now.pick)
+  test('a character is picked once and then stays', () => {
+    const first = seat(fill({}, 'b'), ROSTER, roll)
+    expect(everyone(ROSTER).map(c => c.name)).toContain(first.who)
+    expect(seat(turn(first, 'working', roll), ROSTER, roll).who).toBe(first.who)
+    expect(seat(turn(first, 'burning', roll), ROSTER, roll).who).toBe(first.who)
+  })
+
+  test('a character the roster no longer holds is replaced', () => {
+    const now = seat({ ...fill({}, 'b'), who: 'Gone', greeted: true }, ROSTER, roll)
+    expect(everyone(ROSTER).map(c => c.name)).toContain(now.who)
+    expect(now.greeted).toBe(false)
+  })
+
+  test('a turn changes the mood and the scene, not the character', () => {
+    const now = turn({ ...fill({}, 'b'), who: 'A', narration: 'x' }, 'working', roll)
+    expect(now.mood).toBe('working')
+    expect(now.scene).toBe(1)
+    expect(now.who).toBe('A')
+  })
+
+  test('a helper gets a character nobody else has', () => {
+    let now = { ...fill({}, 'b'), who: 'A' }
+    const taken: string[] = []
+    for (let i = 0; i < 4; i += 1) {
+      const name = cast(now, ROSTER, roll)
+      taken.push(name)
+      now = { ...now, crew: { ...now.crew, [`a${i}`]: { name, thought: 0 } } }
     }
-    expect(new Set(shown.slice(0, 3)).size).toBe(3)
-    expect(new Set(shown.slice(3, 6)).size).toBe(3)
-    shown.slice(1).forEach((p, i) => expect(p).not.toBe(shown[i]))
+    expect([...taken].sort()).toEqual(['B', 'C', 'W', 'X'])
+    // Everyone is busy: repeat a helper, never the main character.
+    expect(cast(now, ROSTER, roll)).not.toBe('A')
   })
 
-  test('indexes past the end of a shorter roster are dropped', () => {
-    const now = draw({ ...fill({}, 'b'), decks: { calm: [7, 1], working: [], burning: [] } }, 'calm', ROSTER, roll)
-    expect(now.pick).toBe(1)
+  test('a roster of one shares its only character', () => {
+    const one: Roster = { calm: [{ name: 'A' }], working: [], burning: [] }
+    expect(cast({ ...fill({}, 'b'), who: 'A' }, one, roll)).toBe('A')
   })
 
   test('only a bar the list really holds is on', () => {
@@ -53,5 +76,24 @@ describe('bar state', () => {
     expect(chosen('toString', bars)).toBe(null)
     expect(chosen('__proto__', bars)).toBe(null)
     expect(chosen(undefined, bars)).toBe(null)
+  })
+})
+
+describe('the auto Bar value', () => {
+  const bars = { 'smash-bros': ROSTER, sitcoms: ROSTER }
+
+  test('the bar named like the active set shows, else smash-bros', () => {
+    expect(following('sitcoms', bars)).toBe('sitcoms')
+    expect(following('movies', bars)).toBe('smash-bros')
+    expect(following('toString', bars)).toBe('smash-bros')
+    expect(following(null, bars)).toBe('smash-bros')
+  })
+
+  test('the active set is the spinner set of the customize settings', () => {
+    expect(setIn('{"format": 1, "spinner": {"set": "sitcoms"}}')).toBe('sitcoms')
+    for (const text of ['', 'not json', 'null', '[]', '{"format": 2, "spinner": {"set": "sitcoms"}}',
+      '{"format": 1}', '{"format": 1, "spinner": null}', '{"format": 1, "spinner": {"set": 3}}']) {
+      expect(setIn(text)).toBe(null)
+    }
   })
 })

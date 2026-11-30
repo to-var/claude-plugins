@@ -11,6 +11,9 @@ from unittest import mock
 
 from helpers import REPO
 
+sys.path.insert(0, str(REPO / "tools"))
+import bars  # noqa: E402
+
 ROSTER = """import type { Roster } from '../../hooks/character'
 
 export const ROSTER: Roster = {
@@ -109,7 +112,7 @@ class NewBarTest(ModsTestCase):
         self.assertIn("import { ROSTER as bar0 } from '../bars/star-fox/roster'", bars)
         self.assertIn("'zelda': bar1,", bars)
         self.assertIn("'star-fox': bar0,", bars)
-        self.assertEqual(self.options(), ["star-fox", "zelda", "off"])
+        self.assertEqual(self.options(), ["auto", "star-fox", "zelda", "off"])
 
     def test_the_generated_list_has_the_shape_the_plugin_expects(self):
         self.run_mods("new", "zelda")
@@ -135,7 +138,7 @@ class NewBarTest(ModsTestCase):
             self.assertRegex(i, r"^bar\d+$")
         for n in names:
             self.assertRegex(bars, rf"'{n}': bar\d+,")
-        self.assertEqual(self.options(), sorted(names) + ["off"])
+        self.assertEqual(self.options(), ["auto", *sorted(names), "off"])
 
     def test_regenerating_leaves_the_plugin_manifest_style_alone(self):
         manifest = self.root / "plugins" / "sidekick-summary" / ".claude-plugin" / "plugin.json"
@@ -144,8 +147,8 @@ class NewBarTest(ModsTestCase):
         self.run_mods("new", "zelda2")
         text = manifest.read_text(encoding="utf-8")
         self.assertIn('"author": { "name": "Jose Tovar" }', text)
-        self.assertIn('"options": ["zelda", "zelda2", "off"]', text)
-        self.assertEqual(json.loads(text)["userConfig"]["bar"]["options"], ["zelda", "zelda2", "off"])
+        self.assertIn('"options": ["auto", "zelda", "zelda2", "off"]', text)
+        self.assertEqual(json.loads(text)["userConfig"]["bar"]["options"], ["auto", "zelda", "zelda2", "off"])
 
     def test_new_does_not_touch_the_marketplace(self):
         self.run_mods("new", "zelda")
@@ -153,6 +156,7 @@ class NewBarTest(ModsTestCase):
 
     def test_new_refuses_off_a_bad_name_or_an_existing_bar(self):
         self.assertNotEqual(self.run_mods("new", "off").returncode, 0)
+        self.assertNotEqual(self.run_mods("new", "auto").returncode, 0)
         self.assertNotEqual(self.run_mods("new", "Bad Name").returncode, 0)
         self.assertFalse(self.bar("off").exists())
         self.run_mods("new", "zelda")
@@ -264,6 +268,24 @@ class RosterParsingTest(ModsTestCase):
         r = self.run_mods("overlap", "zelda", "test")
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn('"Watching" is also a thinking action of Impa', r.stdout)
+
+
+class ShippedProfilesTest(unittest.TestCase):
+    def test_thinking_actions_read_well_after_i_am(self):
+        rosters = [*(REPO / "plugins" / "sidekick-summary" / "bars").glob("*/roster.ts"),
+                   REPO / "tools" / "bar-template" / "roster.ts"]
+        third = re.compile(r"\b(their|theirs|they|them|his|her|hers|its|he|she)\b", re.I)
+        found = [f"{path.parent.name}: {action}" for path in rosters
+                 for _, thinks in bars.roster_entries(path.read_text(encoding="utf-8"))
+                 for action in thinks or [] if third.search(action)]
+        self.assertEqual(found, [])
+
+    def test_every_shipped_character_has_a_goodbye_line(self):
+        profiles = sorted((REPO / "plugins" / "sidekick-summary" / "bars").glob("*/characters/*.md"))
+        self.assertTrue(profiles)
+        missing = [p.name for p in profiles
+                   if not re.search(r"^## Goodbye\n\S.*$", p.read_text(encoding="utf-8"), re.M)]
+        self.assertEqual(missing, [])
 
 
 class RegisterPluginTest(ModsTestCase):

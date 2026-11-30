@@ -2,7 +2,6 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 import { BARS } from '../hooks/bars'
-import type { Mood } from '../types'
 
 const SURFACES = ['terminal', 'desktop'] as const
 
@@ -34,6 +33,11 @@ const until = async (ok: () => boolean): Promise<void> => {
   }
 }
 
+// The bar's two lines: the name, then what the character says in first person.
+const TITLE = /^\S+ [^↳]+:$/
+const THINKING = /^- \(?I'm /
+const SAID = /^- (?!\(?I'm )/
+
 const SESSION = { cwd: '/tmp', surface: 'terminal', isInteractive: true }
 
 test('off draws nothing and never calls the model', { options: { bar: 'off' } }, async ($, on) => {
@@ -58,7 +62,7 @@ test('off draws nothing and never calls the model', { options: { bar: 'off' } },
   await clock.settle()
   for (const surface of SURFACES) {
     const ui = await $.ui.mount(band(surface))
-    expect(await ui.find({ type: 'Text', text: / is | says:/ })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: /^- / })).toBeUndefined()
     expect(await ui.find({ type: 'Text', text: /tool calls|first prompt/ })).toBeUndefined()
     await ui.unmount()
   }
@@ -75,7 +79,7 @@ for (const wanted of ['no-such-bar', 'toString']) {
     const smash = BARS['smash-bros']!.calm.map(c => esc(c.name)).join('|')
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      expect(await ui.find({ type: 'Text', text: new RegExp(`(${smash}) is `) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: new RegExp(`(${smash}):$`) })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /undefined/ })).toBeUndefined()
       await ui.unmount()
     }
@@ -84,16 +88,18 @@ for (const wanted of ['no-such-bar', 'toString']) {
 
 for (const bar of Object.keys(BARS)) {
   const roster = BARS[bar]!
-  const anyOf = (mood: Mood): string => `(${roster[mood].map(c => esc(c.name)).join('|')})`
-  const CALM = anyOf('calm')
-  const WORKING = anyOf('working')
-  const BURNING = anyOf('burning')
-  const CALM_SIZE = roster.calm.length
+  // One character serves the whole session, from any group.
+  const EVERYONE = [...roster.calm, ...roster.working, ...roster.burning]
+  const ANY = `(${EVERYONE.map(c => esc(c.name)).join('|')})`
+  const CALM = ANY
+  const WORKING = ANY
+  const BURNING = ANY
+  const CALM_SIZE = EVERYONE.length
 
   test(`${bar}: an idle character thinks before the first prompt`, { options: { bar } }, async $ => {
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM} is `) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM}:$`) })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /waiting for your first prompt/ })).toBeDefined()
       await ui.unmount()
     }
@@ -105,7 +111,7 @@ for (const bar of Object.keys(BARS)) {
     await $.prompt.submit({ text: 'hi' } as never)
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      expect(await ui.find({ type: 'Text', text: new RegExp(`${WORKING} is `) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: new RegExp(`${WORKING}:$`) })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /0 tool calls so far/ })).toBeDefined()
       await ui.unmount()
     }
@@ -121,7 +127,7 @@ for (const bar of Object.keys(BARS)) {
     await $.turn.complete(TURN_END as never)
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      expect(await ui.find({ type: 'Text', text: new RegExp(`${BURNING} is `) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: new RegExp(`${BURNING}:$`) })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /1 of 1 tool calls failed last turn/ })).toBeDefined()
       await ui.unmount()
     }
@@ -146,12 +152,12 @@ for (const bar of Object.keys(BARS)) {
     expect(asked[0]).toContain('Assistant: Fixed the token check.')
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      const said = await ui.find({ type: 'Text', text: /“Bug squashed, hooray!”/ })
-      const name = await ui.find({ type: 'Text', text: / says:/ })
+      const said = await ui.find({ type: 'Text', text: /Bug squashed, hooray!/ })
+      const name = await ui.find({ type: 'Text', text: SAID })
       expect(said?.props.color).toBe('#123456')
       expect(name?.props.color).toBe('#123456')
       expect(await ui.find({ type: 'Text', text: /🧪/ })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM} says:`) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM}:$`) })).toBeDefined()
       await ui.unmount()
     }
   })
@@ -164,7 +170,7 @@ for (const bar of Object.keys(BARS)) {
     })
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      const line = await ui.find({ type: 'Text', text: new RegExp(`${CALM} is `) })
+      const line = await ui.find({ type: 'Text', text: new RegExp(`${CALM}:$`) })
       expect(line?.props.color).toBe('#abcdef')
       expect(String(line?.text)).toContain('🦉')
       await ui.unmount()
@@ -188,8 +194,8 @@ for (const bar of Object.keys(BARS)) {
     expect(calls).toBe(0)
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM} is `) })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: / says:/ })).toBeUndefined()
+      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM}:$`) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: SAID })).toBeUndefined()
       await ui.unmount()
     }
   })
@@ -247,7 +253,7 @@ for (const bar of Object.keys(BARS)) {
     on('state.get', () => ({ value: { value: other, version: 1 } }) as never)
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM} is `) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM}:$`) })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /undefined/ })).toBeUndefined()
       expect(await ui.find({ type: 'Text', text: /another bar/ })).toBeUndefined()
       await ui.unmount()
@@ -274,9 +280,9 @@ for (const bar of Object.keys(BARS)) {
       const names: string[] = []
       for (const surface of SURFACES) {
         const ui = await $.ui.mount(band(surface))
-        const line = await ui.find({ type: 'Text', text: new RegExp(`${CALM} is `) })
+        const line = await ui.find({ type: 'Text', text: new RegExp(`${CALM}:$`) })
         expect(line).toBeDefined()
-        names.push(String(line?.text).split(' is ')[0]?.replace(/^\S+ /, '') ?? '')
+        names.push(String(line?.text).replace(/^\S+ /, '').replace(/:$/, ''))
         await ui.unmount()
       }
       expect(names[1]).toBe(names[0])
@@ -314,29 +320,156 @@ for (const bar of Object.keys(BARS)) {
     }
   })
 
-  test(`${bar}: each state change shows the next character of a shuffled round`, { options: { bar, narrate: false } }, async ($, on) => {
+  test(`${bar}: the same character stays through every state`, { options: { bar, narrate: false } }, async ($, on) => {
+    mock.clock(on)
+    let isError = false
+    on('prompt.submit', ($, e) => ({ text: e.text }))
+    on('tool.call', () => ({ result: 'x', isError }) as never)
+    on('turn.complete', ($, e) => ({ text: e.answer }))
+    const seen: string[] = []
+    const look = async () => {
+      const ui = await $.ui.mount(band('terminal'))
+      seen.push(String((await ui.find({ type: 'Text', text: TITLE }))?.text))
+      await ui.unmount()
+    }
+    for (const failing of [false, true, false]) {
+      isError = failing
+      await $.prompt.submit({ text: 'task' } as never)
+      await look()
+      await $.tool.call({ tool: 'Bash', command: 'x', tool_use_id: `u${seen.length}` } as never)
+      await $.turn.complete(TURN_END as never)
+      await look()
+    }
+    expect(new Set(seen).size).toBe(1)
+  })
+
+  test(`${bar}: the character greets at the start of a session, once`, { options: { bar } }, async ($, on) => {
+    const rules: string[] = []
+    const clock = mock.clock(on)
+    on('session.start', ($, e) => ({ cwd: e.cwd }))
+    on('command.register', ($, e) => ({ value: { command: e.name } }) as never)
+    on('model.complete', ($, e) => {
+      rules.push(String(e.system))
+      return { value: { isAnswered: true, text: 'Hello there.', usage: USAGE } } as never
+    })
+    await $.session.start(SESSION as never)
+    await clock.settle()
+    await $.session.start(SESSION as never)
+    await clock.settle()
+    expect(rules.length).toBe(1)
+    expect(rules[0]).toContain('session is just starting')
+    const ui = await $.ui.mount(band('terminal'))
+    expect(await ui.find({ type: 'Text', text: /Hello there\./ })).toBeDefined()
+    await ui.unmount()
+  })
+
+  test(`${bar}: no greeting costs a model call in a headless session`, { options: { bar } }, async ($, on) => {
+    let calls = 0
+    const clock = mock.clock(on)
+    on('session.start', ($, e) => ({ cwd: e.cwd }))
+    on('command.register', ($, e) => ({ value: { command: e.name } }) as never)
+    on('model.complete', () => {
+      calls += 1
+      return { value: { isAnswered: true, text: 'Hello.', usage: USAGE } } as never
+    })
+    await $.session.start({ ...SESSION, isInteractive: false } as never)
+    await clock.settle()
+    expect(calls).toBe(0)
+  })
+
+  test(`${bar}: the character says goodbye with the line from their profile`, { options: { bar } }, async ($, on) => {
+    const said: string[] = []
+    on('fs.read', () => ({ value: '# Someone\n\n- **Emoji:** 👊\n\n## Goodbye\nSo long, friend.\n' }) as never)
+    on('ui.log', ($, e) => {
+      said.push(String((e as { text?: unknown }).text))
+      return { value: undefined } as never
+    })
+    on('session.end', ($, e) => ({ sessionId: e.sessionId }) as never)
+    await $.session.end({ reason: 'prompt_input_exit', sessionId: 's1', resume: { id: 's1' } } as never)
+    expect(said.join(' ')).toContain('So long, friend.')
+    expect(said.join(' ')).toMatch(new RegExp(ANY))
+  })
+
+  test(`${bar}: each running helper has its own character`, { options: { bar, narrate: false } }, async ($, on) => {
+    mock.clock(on)
+    const described: string[] = []
+    let n = 0
+    on('prompt.submit', ($, e) => ({ text: e.text }))
+    on('agent.spawn', ($, e) => {
+      described.push(e.description)
+      n += 1
+      return { model: 'haiku', agentId: `a${n}` }
+    })
+    on('turn.complete', ($, e) => ({ text: e.answer }))
+    await $.prompt.submit({ text: 'go' } as never)
+    const lines = async () => {
+      const ui = await $.ui.mount(band('terminal'))
+      const found = await ui.findAll({ type: 'Text', text: /I'm / })
+      await ui.unmount()
+      return found.map(t => String(t.text))
+    }
+    const titled = await $.ui.mount(band('terminal'))
+    const main = String((await titled.find({ type: 'Text', text: TITLE }))?.text)
+    await titled.unmount()
+    for (const id of ['t1', 't2']) {
+      await $.agent.spawn({ tool_use_id: id, prompt: 'p', description: 'Set name', subagentType: 'general-purpose' } as never)
+    }
+    expect(new Set(described).size).toBe(Math.min(2, EVERYONE.length - 1))
+    for (const name of described) {
+      expect(EVERYONE.map(c => c.name)).toContain(name)
+      expect(main.endsWith(` ${name}:`)).toBe(false)
+    }
+    expect((await lines()).length).toBe(3)
+    await $.turn.complete({ ...TURN_END, agentId: 'a1' } as never)
+    expect((await lines()).length).toBe(2)
+    await $.turn.complete({ ...TURN_END, agentId: 'a2' } as never)
+    expect((await lines()).length).toBe(1)
+  })
+
+  test(`${bar}: a refused helper leaves no line behind`, { options: { bar, narrate: false } }, async ($, on) => {
+    on('agent.spawn', () => ({ deny: 'no' }))
+    await $.agent.spawn({ tool_use_id: 't1', prompt: 'p', description: 'x', subagentType: 'general-purpose' } as never).catch(() => undefined)
+    const ui = await $.ui.mount(band('terminal'))
+    expect((await ui.findAll({ type: 'Text', text: /I'm / })).length).toBe(1)
+    await ui.unmount()
+  })
+
+  test(`${bar}: a helper's row is labelled with the character`, { options: { bar } }, async ($, on) => {
+    const name = EVERYONE[0]!.name
+    on('fs.read', () => ({ value: '# Someone\n\n- **Emoji:** 🧪\n' }) as never)
+    on('ui.render', ($, e) => {
+      const { Text } = $.ui.resolve(e)
+      return <Text>{String((e.props as { label?: string }).label)}</Text>
+    })
+    const ui = await $.ui.mount({
+      plugin: 'sidekick-summary', surface: 'terminal', component: 'AgentRow',
+      props: { id: 'a1', description: name, rowIds: ['a1'], isHidden: false } as never,
+    })
+    expect(await ui.find({ type: 'Text', text: new RegExp(`^🧪 ${esc(name)}$`) })).toBeDefined()
+    await ui.unmount()
+  })
+
+  test(`${bar}: the character says what they are doing, from their own side`, { options: { bar, narrate: false } }, async ($, on) => {
     mock.clock(on)
     on('prompt.submit', ($, e) => ({ text: e.text }))
+    on('tool.call', () => ({ result: 'x', isError: true }) as never)
     on('turn.complete', ($, e) => ({ text: e.answer }))
-    const idle: string[] = []
-    for (let i = 0; i < CALM_SIZE * 2; i += 1) {
-      await $.prompt.submit({ text: `task ${i}` } as never)
-      await $.turn.complete(TURN_END as never)
-      const names: string[] = []
-      for (const surface of SURFACES) {
-        const ui = await $.ui.mount(band(surface))
-        const line = await ui.find({ type: 'Text', text: / is / })
-        names.push(String(line?.text).split(' is ')[0] ?? '')
-        await ui.unmount()
-      }
-      expect(names[1]).toBe(names[0])
-      idle.push(names[0] ?? '')
+    const line = async () => {
+      const ui = await $.ui.mount(band('terminal'))
+      expect(await ui.find({ type: 'Text', text: TITLE })).toBeDefined()
+      const text = String((await ui.find({ type: 'Text', text: THINKING }))?.text)
+      await ui.unmount()
+      return text
     }
-    expect(new Set(idle.slice(0, CALM_SIZE)).size).toBe(CALM_SIZE)
-    expect(new Set(idle.slice(CALM_SIZE)).size).toBe(CALM_SIZE)
-    if (CALM_SIZE > 1) {
-      idle.slice(1).forEach((who, i) => expect(who).not.toBe(idle[i]))
-    }
+    expect(await line()).toMatch(/until you give me a task$/)
+    await $.prompt.submit({ text: 'go' } as never)
+    expect(await line()).toMatch(/while the work gets done$/)
+    await $.turn.complete(TURN_END as never)
+    expect(await line()).toMatch(/before I fill you in$/)
+    await $.prompt.submit({ text: 'again' } as never)
+    await $.tool.call({ tool: 'Bash', command: 'x', tool_use_id: 'u1' } as never)
+    await $.turn.complete(TURN_END as never)
+    expect(await line()).toMatch(/while I size up this mess$/)
   })
 
   test(`${bar}: silent characters make sounds, then think the summary on the next line`, { options: { bar } }, async ($, on) => {
@@ -355,7 +488,7 @@ for (const bar of Object.keys(BARS)) {
     expect(rules[0]).toContain('Second line: their thoughts')
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      const said = await ui.find({ type: 'Text', text: /^“Hup! Hyaah!”$/ })
+      const said = await ui.find({ type: 'Text', text: /^- Hup! Hyaah!$/ })
       const thought = await ui.find({ type: 'Text', text: /^The login bug is fixed\. The tests pass\.$/ })
       expect(said?.props.color).toBe('#2e9e44')
       expect(thought?.props.color).toBe('#2e9e44')
@@ -374,7 +507,7 @@ for (const bar of Object.keys(BARS)) {
     await clock.settle()
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      expect(await ui.find({ type: 'Text', text: /^“Show me your moves! The tests pass!”$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^- Show me your moves! The tests pass!$/ })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /^The tests pass/ })).toBeUndefined()
       await ui.unmount()
     }
@@ -393,18 +526,18 @@ for (const bar of Object.keys(BARS)) {
     const thinkers: string[] = []
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      const line = await ui.find({ type: 'Text', text: new RegExp(`${CALM} is `) })
-      thinkers.push(String(line?.text).split(' is ')[0] ?? '')
-      expect(await ui.find({ type: 'Text', text: / says:/ })).toBeUndefined()
+      const line = await ui.find({ type: 'Text', text: new RegExp(`${CALM}:$`) })
+      thinkers.push(String(line?.text))
+      expect(await ui.find({ type: 'Text', text: SAID })).toBeUndefined()
       expect(await ui.find({ type: 'Text', text: /last turn \d+s, 0 tool calls/ })).toBeDefined()
       await ui.unmount()
     }
     await clock.advance(3000)
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      const speaking = String((await ui.find({ type: 'Text', text: / says:/ }))?.text).split(' says:')[0]
+      const speaking = String((await ui.find({ type: 'Text', text: TITLE }))?.text)
       expect(await ui.find({ type: 'Text', text: /All done here\./ })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: / is / })).toBeUndefined()
+      expect(await ui.find({ type: 'Text', text: THINKING })).toBeUndefined()
       expect(speaking).toBe(thinkers[0])
       await ui.unmount()
     }
@@ -424,15 +557,15 @@ for (const bar of Object.keys(BARS)) {
     const before: string[] = []
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      before.push(String((await ui.find({ type: 'Text', text: / is / }))?.text))
+      before.push(String((await ui.find({ type: 'Text', text: THINKING }))?.text))
       await ui.unmount()
     }
     await $.turn.complete({ ...TURN_END, agentId: 'helper-1' } as never)
     await clock.settle()
     for (const [i, surface] of SURFACES.entries()) {
       const ui = await $.ui.mount(band(surface))
-      expect(String((await ui.find({ type: 'Text', text: / is / }))?.text)).toBe(before[i])
-      expect(await ui.find({ type: 'Text', text: new RegExp(`${WORKING} is `) })).toBeDefined()
+      expect(String((await ui.find({ type: 'Text', text: THINKING }))?.text)).toBe(before[i])
+      expect(await ui.find({ type: 'Text', text: new RegExp(`${WORKING}:$`) })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /tool calls so far/ })).toBeDefined()
       await ui.unmount()
     }
@@ -454,7 +587,7 @@ for (const bar of Object.keys(BARS)) {
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
       expect(await ui.find({ type: 'Text', text: /Old news/ })).toBeUndefined()
-      expect(await ui.find({ type: 'Text', text: new RegExp(`${WORKING} is `) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: new RegExp(`${WORKING}:$`) })).toBeDefined()
       await ui.unmount()
     }
   })
@@ -470,9 +603,9 @@ for (const bar of Object.keys(BARS)) {
     await clock.settle()
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM} is `) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM}:$`) })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /last turn \d+s, 0 tool calls/ })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: / says:/ })).toBeUndefined()
+      expect(await ui.find({ type: 'Text', text: SAID })).toBeUndefined()
       expect(await ui.find({ type: 'Text', text: /undefined|null/ })).toBeUndefined()
       await ui.unmount()
     }
@@ -490,7 +623,7 @@ for (const bar of Object.keys(BARS)) {
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
       expect(await ui.find({ type: 'Text', text: /last turn \d+s, 0 tool calls/ })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: / says:/ })).toBeUndefined()
+      expect(await ui.find({ type: 'Text', text: SAID })).toBeUndefined()
       expect(await ui.find({ type: 'Text', text: /undefined|null/ })).toBeUndefined()
       await ui.unmount()
     }
@@ -507,8 +640,8 @@ for (const bar of Object.keys(BARS)) {
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
       expect(await ui.find({ type: 'Text', text: /last turn \d+s, 0 tool calls/ })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: / says:/ })).toBeUndefined()
-      expect(await ui.find({ type: 'Text', text: /“”/ })).toBeUndefined()
+      expect(await ui.find({ type: 'Text', text: SAID })).toBeUndefined()
+      expect(await ui.find({ type: 'Text', text: /^- $/ })).toBeUndefined()
       await ui.unmount()
     }
   })
@@ -525,7 +658,7 @@ for (const bar of Object.keys(BARS)) {
     on('turn.complete', ($, e) => ({ text: e.answer }))
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      const line = await ui.find({ type: 'Text', text: new RegExp(`${CALM} is `) })
+      const line = await ui.find({ type: 'Text', text: new RegExp(`${CALM}:$`) })
       expect(String(line?.text)).toMatch(/^🎮 /)
       expect(line?.props.color).toBe('#5fb4ff')
       await ui.unmount()
@@ -533,7 +666,7 @@ for (const bar of Object.keys(BARS)) {
     await $.prompt.submit({ text: 'fix it' } as never)
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      const line = await ui.find({ type: 'Text', text: new RegExp(`${WORKING} is `) })
+      const line = await ui.find({ type: 'Text', text: new RegExp(`${WORKING}:$`) })
       expect(line?.props.color).toBe('#f8d030')
       await ui.unmount()
     }
@@ -542,7 +675,7 @@ for (const bar of Object.keys(BARS)) {
     expect(asked[0]).toMatch(new RegExp(`Character profile:\\n# ${CALM}\\n`))
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      expect(await ui.find({ type: 'Text', text: /^“Done\.”$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^- Done\.$/ })).toBeDefined()
       await ui.unmount()
     }
   })
@@ -558,8 +691,8 @@ for (const bar of Object.keys(BARS)) {
     await clock.settle()
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      const said = String((await ui.find({ type: 'Text', text: /^“word/ }))?.text)
-      expect(said.endsWith('…”')).toBe(true)
+      const said = String((await ui.find({ type: 'Text', text: /^- word/ }))?.text)
+      expect(said.endsWith('…')).toBe(true)
       expect(said.length).toBe(362)
       await ui.unmount()
     }
@@ -578,7 +711,7 @@ for (const bar of Object.keys(BARS)) {
     await clock.settle()
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      expect(await ui.find({ type: 'Text', text: /^“Wahoo! The login bug is fixed, and all tests pass\.”$/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /^- Wahoo! The login bug is fixed, and all tests pass\.$/ })).toBeDefined()
       await ui.unmount()
     }
   })
@@ -591,7 +724,7 @@ for (const bar of Object.keys(BARS)) {
     for (const surface of SURFACES) {
       const target = band(surface) as { props: Record<string, unknown> }
       const ui = await $.ui.mount({ ...band(surface), props: { ...target.props, hasSurvey: true } } as never)
-      expect(await ui.find({ type: 'Text', text: / is | says:/ })).toBeUndefined()
+      expect(await ui.find({ type: 'Text', text: /^- / })).toBeUndefined()
       expect(await ui.find({ type: 'Text', text: /first prompt/ })).toBeUndefined()
       await ui.unmount()
     }
@@ -611,7 +744,7 @@ for (const bar of Object.keys(BARS)) {
     await $.turn.complete(TURN_END as never)
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM} is `) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM}:$`) })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /failed/ })).toBeUndefined()
       expect(await ui.find({ type: 'Text', text: /^last turn \d+s, 1 tool calls$/ })).toBeDefined()
       await ui.unmount()
@@ -643,8 +776,8 @@ for (const bar of Object.keys(BARS)) {
     expect(asked[0]).toContain('Compacted (ctrl+o to see full summary)')
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM} says:`) })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: /“All tidy now\.”/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM}:$`) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /All tidy now\./ })).toBeDefined()
       await ui.unmount()
     }
   })
@@ -660,7 +793,7 @@ for (const bar of Object.keys(BARS)) {
     expect(calls).toBe(0)
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(band(surface))
-      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM} is `) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM}:$`) })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /ran \/compact/ })).toBeDefined()
       expect(await ui.find({ type: 'Text', text: /first prompt/ })).toBeUndefined()
       await ui.unmount()
@@ -687,7 +820,7 @@ for (const bar of Object.keys(BARS)) {
     on('prompt.submit', ($, e) => ({ text: e.text }))
     await $.prompt.submit({ text: '/compact', command: { name: 'compact', args: '' } } as never)
     const ui = await $.ui.mount(band('terminal'))
-    expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM} is `) })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: new RegExp(`${CALM}:$`) })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /tool calls so far/ })).toBeUndefined()
     await ui.unmount()
   })
@@ -699,7 +832,7 @@ for (const bar of Object.keys(BARS)) {
     await $.prompt.submit({ text: '/review', command: { name: 'review', args: '' } } as never)
     await $.turn.start({ text: '', turnId: 't1' } as never)
     const ui = await $.ui.mount(band('terminal'))
-    expect(await ui.find({ type: 'Text', text: new RegExp(`${WORKING} is `) })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: new RegExp(`${WORKING}:$`) })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /0 tool calls so far/ })).toBeDefined()
     await ui.unmount()
   })
@@ -728,7 +861,7 @@ for (const bar of Object.keys(BARS)) {
     let error = ''
     try {
       const ui = await $.ui.mount(dialog(surface))
-      error = String(await ui.find({ type: 'Text', text: / says:| is reading/ }))
+      error = String(await ui.find({ type: 'Text', text: /^- / }))
       await ui.unmount()
     } catch (e) {
       error = String(e)
@@ -754,8 +887,8 @@ for (const bar of Object.keys(BARS)) {
     expect(asked[0]).toContain('One option is recommended')
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(dialog(surface))
-      expect(await ui.find({ type: 'Text', text: new RegExp(`${WORKING} says:|${CALM} says:`) })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: /“Postgres, a sturdy pick!”/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: new RegExp(`${WORKING}:$|${CALM}:$`) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /Postgres, a sturdy pick!/ })).toBeDefined()
       await ui.unmount()
     }
     answer()
@@ -778,7 +911,7 @@ for (const bar of Object.keys(BARS)) {
     await clock.settle()
     expect(asked[0]).toContain('No option is recommended')
     const ui = await $.ui.mount(dialog('terminal', open))
-    expect(await ui.find({ type: 'Text', text: /“Choose wisely\.”/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Choose wisely\./ })).toBeDefined()
     await ui.unmount()
   })
 
@@ -794,7 +927,7 @@ for (const bar of Object.keys(BARS)) {
     void $.tool.call({ tool: 'AskUserQuestion', questions: QUESTIONS, tool_use_id: 'q3' } as never)
     await until(() => calls > 0)
     const ui = await $.ui.mount(dialog('terminal'))
-    expect(await ui.find({ type: 'Text', text: / is reading the question/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: / I'm reading your question/ })).toBeDefined()
     await ui.unmount()
   })
 
@@ -854,3 +987,40 @@ test('the character sits in its own box', async $ => {
   }
 })
 
+
+const SETTINGS = '{"format": 1, "spinner": {"set": "sitcoms"}}'
+
+const AUTO: { title: string; env: Record<string, string>; path: string }[] = [
+  { title: 'the config folder', env: { CLAUDE_CONFIG_DIR: '/conf', HOME: '/home/me' }, path: '/conf/customize/settings.json' },
+  { title: 'the home folder', env: { HOME: '/home/me' }, path: '/home/me/.claude/customize/settings.json' },
+  { title: 'the Windows profile folder', env: { USERPROFILE: '/users/me' }, path: '/users/me/.claude/customize/settings.json' },
+]
+
+for (const { title, env, path } of AUTO) {
+  test(`auto follows the active set found under ${title}`, { options: { bar: 'auto' } }, async ($, on) => {
+    on('env.get', ($, e) => ({ value: env[e.name] }) as never)
+    on('fs.read', ($, e) => (String(e.path).replace(/\\/g, '/').endsWith(path) ? { value: SETTINGS } : { deny: 'no such file' }) as never)
+    const calm = BARS['sitcoms']!.calm.map(c => esc(c.name)).join('|')
+    const ui = await $.ui.mount(band('terminal'))
+    expect(await ui.find({ type: 'Text', text: new RegExp(`(${calm}):$`) })).toBeDefined()
+    await ui.unmount()
+  })
+}
+
+test('auto with no active set shows smash-bros', { options: { bar: 'auto' } }, async ($, on) => {
+  on('env.get', () => ({ value: '/home/me' }) as never)
+  on('fs.read', () => ({ deny: 'no such file' }))
+  const calm = BARS['smash-bros']!.calm.map(c => esc(c.name)).join('|')
+  const ui = await $.ui.mount(band('terminal'))
+  expect(await ui.find({ type: 'Text', text: new RegExp(`(${calm}):$`) })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a fixed Bar value wins over the active set', { options: { bar: 'legendary-birds' } }, async ($, on) => {
+  on('env.get', () => ({ value: '/home/me' }) as never)
+  on('fs.read', () => ({ value: SETTINGS }) as never)
+  const calm = BARS['legendary-birds']!.calm.map(c => esc(c.name)).join('|')
+  const ui = await $.ui.mount(band('terminal'))
+  expect(await ui.find({ type: 'Text', text: new RegExp(`(${calm}):$`) })).toBeDefined()
+  await ui.unmount()
+})

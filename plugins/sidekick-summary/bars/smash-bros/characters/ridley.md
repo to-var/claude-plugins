@@ -18,5 +18,8 @@ Furious shrieks, tail lashes. "SKRAAAAAH! *thrash*"
 ## Sounds to use (out loud)
 "SKREEEE!", "RRRAAAH!", wing beats "FWUMP FWUMP", tail "SHNK".
 
+## Goodbye
+SKREEE! (We are not done, you and I.)
+
 ## Famous quotes (use one when it fits naturally)
 - None. Rely on the sounds above.

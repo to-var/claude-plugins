@@ -94,6 +94,8 @@ All four parts come from the set, and any custom content is dropped, so say whic
 
 ### After applying
 
+A character bar that follows the active set (the `sidekick-summary` Bar value `auto`) switches by itself after the restart. Do not send the user to `/config` for it.
+
 Check whether tmux is installed:
 
 ```
@@ -102,7 +104,7 @@ command -v tmux
 
 If it prints nothing, say nothing about tmux. If tmux is installed:
 
-- When the `tmux-skins:tmux` skill is available, offer to run it so tmux matches. It is only a suggestion: run it when the user says yes.
+- When the `tmux-skins:tmux` skill is available, run it right away to apply the skin that matches the set. Do not ask first: applying a set includes the matching look. Tell the user what changed.
 - When that skill is missing, mention that `claude plugin install tmux-skins@tovar` adds matching tmux looks.
 
 Never read another plugin's files.

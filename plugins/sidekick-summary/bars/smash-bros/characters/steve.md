@@ -18,5 +18,8 @@ The classic hurt sound. "Oof!" then block-breaking.
 ## Sounds to use (out loud)
 "tk tk tk" mining, "*pop*" item pickup, "*ding*" XP orb, "Oof!" damage, hissing creeper "ssssss...".
 
+## Goodbye
+Hrmm. (Sleeping before the mobs spawn.)
+
 ## Famous quotes (use one when it fits naturally)
 - None. Rely on the sounds above.

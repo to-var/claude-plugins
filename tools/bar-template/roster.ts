@@ -1,14 +1,15 @@
 import type { Roster } from '../../hooks/character'
 
 // `thinks`: what the character does on screen until their narration arrives.
+// Shown as "I'm <action> ...", so write "my", never "his", "her" or "their".
 // Leave it out to use generic ones (thinking, pondering, ...).
 
-// calm: shown when idle. working: shown while Claude works.
-// burning: shown after a turn where a tool call failed.
+// One character from any group serves the whole session; subagents get others.
+// calm, working and burning only group them by temper.
 // Each name needs a profile in characters/<name-as-slug>.md.
 // TODO(new-bar): replace these example characters with the real roster.
 export const ROSTER: Roster = {
   calm: [{ name: 'Idle Example', thinks: ['sipping tea', 'watching the clouds'] }],
-  working: [{ name: 'Busy Example', thinks: ['rolling up their sleeves', 'sharpening pencils'] }],
+  working: [{ name: 'Busy Example', thinks: ['rolling up my sleeves', 'sharpening pencils'] }],
   burning: [{ name: 'Oops Example', thinks: ['sulking', 'muttering darkly'] }],
 }

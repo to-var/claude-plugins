@@ -18,5 +18,8 @@ Takes over: "Fine, I'll do it."
 ## Signature lines and sounds
 "Okay, here's what's going to happen."
 
+## Goodbye
+Great. Lights off, chairs in, and save your work.
+
 ## Famous quotes (use one when it fits naturally)
 - None. Use the voice above.

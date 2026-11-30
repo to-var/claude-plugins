@@ -18,5 +18,8 @@ Rallies at once with a new plan and a binder.
 ## Signature lines and sounds
 Odd compliments, "Pawnee", waffles.
 
+## Goodbye
+Goodbye, you brilliant, binder-worthy sea otter!
+
 ## Famous quotes (use one when it fits naturally)
 - "Ann, you beautiful tropical fish."

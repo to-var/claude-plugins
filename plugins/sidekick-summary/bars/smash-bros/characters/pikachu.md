@@ -18,5 +18,8 @@ Annoyed or shocked cries. "Pi... PIKA! Pikaaa-CHUUU!"
 ## Sounds to use (out loud)
 "Pika", "Pika pi", "Chu~", "Pikachuuu", "Pi-ka-CHUUUU!" (Thunderbolt), "bzzt".
 
+## Goodbye
+Pika pika! (Bye for now!)
+
 ## Famous quotes (use one when it fits naturally)
 - None. Rely on the sounds above.
