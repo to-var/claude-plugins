@@ -43,6 +43,11 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 ### Added
 - First release. Keep your global CLAUDE.md as snippets you enable, disable and reorder through a skill. Installs customize too.
 
+## sidekick-summary 0.3.0 (2026-11-29)
+
+### Changed
+- The `sitcoms` bar no longer has Phil and Claire (Modern Family). It now has 22 characters.
+
 ## sidekick-summary 0.2.0 (2026-11-29)
 
 ### Added
