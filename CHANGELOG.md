@@ -2,6 +2,11 @@
 
 Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entries are newest first, grouped by plugin. Versions follow [semantic versioning](https://semver.org). Releases are tagged `<plugin>-v<version>`, for example `tmux-skins-v0.0.1`.
 
+## customize 0.4.0 (2026-11-29)
+
+### Changed
+- The `sitcoms` set no longer has Modern Family spinner verbs, startup lines, tips or subagent names.
+
 ## customize 0.3.0 (2026-11-29)
 
 ### Changed
