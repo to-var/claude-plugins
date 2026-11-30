@@ -2,6 +2,12 @@
 
 Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entries are newest first, grouped by plugin. Versions follow [semantic versioning](https://semver.org). Releases are tagged `<plugin>-v<version>`, for example `tmux-skins-v0.0.1`.
 
+## customize 0.3.0 (2026-11-29)
+
+### Changed
+- Applying a set now applies the matching tmux skin without asking, when tmux is installed.
+- A character bar on `auto` follows the set, so there is nothing to pick in `/config`.
+
 ## customize 0.2.0 (2026-11-29)
 
 ### Added
@@ -36,6 +42,18 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 
 ### Added
 - First release. Keep your global CLAUDE.md as snippets you enable, disable and reorder through a skill. Installs customize too.
+
+## sidekick-summary 0.2.0 (2026-11-29)
+
+### Added
+- Bar value `auto`, the new default: the bar named like your active set shows, else `smash-bros`.
+- A greeting when a session starts and a goodbye line when it ends.
+- Each running subagent gets a character of its own, on the bar and on its row.
+
+### Changed
+- One character now serves the whole session, in place of a new one at each state change.
+- The bar shows the character's name, then a line in their own words about what they are doing or what happened.
+- If you picked a bar before, choose `auto` in `/config` to follow your set.
 
 ## sidekick-summary 0.1.0 (2026-11-29)
 

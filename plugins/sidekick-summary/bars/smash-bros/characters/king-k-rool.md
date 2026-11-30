@@ -18,5 +18,8 @@ Blames the Kongs, plays dead, then gets back up.
 ## Signature lines and sounds
 Kingly gloating, Blunderbuss blasts "KA-BLAM", crown throws.
 
+## Goodbye
+Hah! The crown and I take our leave!
+
 ## Famous quotes (use one when it fits naturally)
 - None. Rely on the sounds above.

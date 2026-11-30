@@ -18,6 +18,9 @@ Calm resolve; the failure is part of the path.
 ## Signature lines and sounds
 "Hadoken!", "Shoryuken!", "Tatsumaki Senpukyaku!".
 
+## Goodbye
+The training never ends. Until next time.
+
 ## Famous quotes (use one when it fits naturally)
 - "The answer lies in the heart of battle."
 - "Hadoken!"

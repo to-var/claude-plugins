@@ -74,20 +74,20 @@ It ships a plain-writing snippet as a read-only example. Copy it to make it your
 
 ## sidekick-summary
 
-Two lines above the prompt: a character for what Claude is doing (idle, working, a tool call failed), and after each turn a short narration in the character's own voice and color. Characters rotate in shuffled rounds, so nobody repeats until everyone has shown. Silent characters make their sounds, then think the summary on the next line.
+A character above the prompt: their name, then a line in their own words, in their color. One random character serves each session: they greet you, think while Claude works, tell you about each turn and leave with a goodbye line at exit. A `/clear` picks a new one. Each running subagent gets a character of its own, shown on the bar and on its row in the agent list. Silent characters make their sounds, then think the summary on the next line.
 
 | Setting in `/config` | What it does |
 |---|---|
-| Bar | Which bar shows: `smash-bros`, `legendary-birds`, `sitcoms` or off. |
-| Narrate | Narration after each turn. Costs one small Haiku call per turn. |
+| Bar | Which bar shows: `auto` (the default: the bar named like your active set, else `smash-bros`), `smash-bros`, `legendary-birds`, `sitcoms` or `off`. |
+| Narrate | The greeting and the narration after each turn. Costs one small Haiku call each. |
 
 | Bar | Characters |
 |---|---|
-| `smash-bros` | Super Smash Bros fighters: neutral when idle, heroes at work, villains after a failed tool call. |
-| `legendary-birds` | Articuno idle, Zapdos working, Moltres after a failed tool call. |
-| `sitcoms` | Sitcom characters: laid-back ones when idle, doers at work, troublemakers after a failed tool call. |
+| `smash-bros` | Super Smash Bros fighters. |
+| `legendary-birds` | Articuno, Zapdos and Moltres. |
+| `sitcoms` | Sitcom characters. |
 
-Some bars come as a pack with a set on the same subject, checked so the spinner verbs never repeat a bar character's thinking actions. For the full Super Smash Bros. pack, apply the `smash-bros` set with `/customize:all` and pick the `smash-bros` bar. The `sitcoms` set and bar are a pack too.
+Some bars come as a pack with a set on the same subject, checked so the spinner verbs never repeat a bar character's thinking actions. For the full Super Smash Bros. pack, apply the `smash-bros` set with `/customize:all` and restart: with Bar on `auto`, its bar follows. The `sitcoms` set and bar are a pack too.
 
 `/sidekick-summary:narrate` recaps the whole session. Each character's voice, emoji and color live in their own profile file: edit it to change how they talk, then run `/reload-plugins` to apply it.
 

@@ -18,5 +18,8 @@ A harsh buzz and a miss sound. "BZZZT... bip."
 ## Sounds to use (out loud)
 "beep", "bip-bip", "boop", "BZZT", the clack of a tiny bell or frying pan.
 
+## Goodbye
+Beep boop beep! (Game over. Play again soon.)
+
 ## Famous quotes (use one when it fits naturally)
 - None. Rely on the sounds above.

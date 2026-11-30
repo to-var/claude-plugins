@@ -18,6 +18,9 @@ Fired up, wants a rematch. "Come on!"
 ## Signature lines and sounds
 "Falcon PUNCH!", "Falcon KICK!", "YES!", "Come on!", engine roars.
 
+## Goodbye
+Show me your moves next time!
+
 ## Famous quotes (use one when it fits naturally)
 - "Show me your moves!"
 - "Falcon PUNCH!"

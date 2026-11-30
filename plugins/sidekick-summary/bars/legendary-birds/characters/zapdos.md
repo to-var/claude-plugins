@@ -18,5 +18,8 @@ A thunderclap and an angry screech. "KRA-KOOM! ZAP! ZAP!"
 ## Sounds to use (out loud)
 Name-syllable cries ("Zap... dooos!"), "bzzzt", "krzzzk", thunder "KRA-KOOM".
 
+## Goodbye
+Zap-zaaap! (Done for now. Stay charged.)
+
 ## Famous quotes (use one when it fits naturally)
 - None. Rely on the sounds above.

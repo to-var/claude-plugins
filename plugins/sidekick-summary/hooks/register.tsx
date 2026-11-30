@@ -4,8 +4,8 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Ask, Flight, Mood } from '../types'
 import { BARS } from './bars'
 import type { Character, Roster } from './character'
-import { chosen, draw, fill, START } from './flight'
-import { ASK_RULES, RECAP_RULES, TURN_RULES, caption, clip, isSilent, lookIn, questionsOf, shape, slug, thinking, transcript } from './narration'
+import { cast, chosen, everyone, fill, following, seat, setIn, START, turn } from './flight'
+import { ASK_RULES, GREET_RULES, RECAP_RULES, TURN_RULES, caption, clip, doing, goodbyeOf, isSilent, lookIn, momentOf, questionsOf, shape, slug, transcript } from './narration'
 import type { Look } from './narration'
 
 const roll = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0
@@ -14,16 +14,58 @@ const flight = atom({ plugin: 'sidekick-summary', key: 'flight' } as const, STAR
 const ask = atom({ plugin: 'sidekick-summary', key: 'ask' } as const, { id: 0, open: false, scene: 0, text: null } as Ask)
 // Counts questions in this load, so each one gets its own id.
 let questions = 0
+// Counts helpers starting in this load, to hold a character before they have an id.
+let spawns = 0
 
 // The bar the Bar setting picked when this module loaded; a change reloads it.
+// With auto it is picked on first use, from the active set.
 let bar = 'smash-bros'
 let roster: Roster = BARS['smash-bros']!
+let isAuto = false
+let settled: Promise<void> | null = null
 
-const pick = (pool: Character[], n: number): Character => pool[n % pool.length] ?? pool[0]!
-const whoOf = (now: Flight): Character => pick(roster[now.mood], now.pick)
+const show = (name: string): void => {
+  bar = name
+  roster = BARS[name]!
+}
+
+// The spinner set customize has on. Any failure reads as no set.
+async function activeSet($: EngineInterface): Promise<string | null> {
+  try {
+    let config = await $.env.get('CLAUDE_CONFIG_DIR')
+    if (!config) {
+      const home = (await $.env.get('HOME')) || (await $.env.get('USERPROFILE'))
+      config = `${home}/.claude`
+    }
+    const text = await $.fs.read(`${config}/customize/settings.json`)
+    return typeof text === 'string' ? setIn(text) : null
+  } catch {
+    return null
+  }
+}
+
+// Resolves once the bar to show is known. Call it before using bar or roster.
+async function ready($: EngineInterface): Promise<void> {
+  if (!isAuto) {
+    return
+  }
+  settled ??= activeSet($).then(set => show(following(set, BARS)))
+  await settled
+}
+
+const named = (name: string): Character | undefined => everyone(roster).find(c => c.name === name)
+// Before a character is picked, the first one stands in.
+const whoOf = (now: Flight): Character => named(now.who) ?? everyone(roster)[0]!
 
 async function land($: EngineInterface): Promise<Flight> {
+  await ready($)
   return fill(await read($, flight), bar)
+}
+
+// Changes the state, giving the session its character first when it has none.
+async function move($: EngineInterface, change: (now: Flight) => Flight): Promise<void> {
+  await ready($)
+  await update($, flight, (saved): Flight => change(seat(fill(saved, bar), roster, roll)))
 }
 
 // Profiles read this session; a reload starts fresh, so edits to a file show
@@ -76,16 +118,15 @@ async function voice(
   }
 }
 
-async function narrate($: EngineInterface, who: Character, scene: number, outcome: string, exchange: string): Promise<void> {
-  const text = await voice($, who, TURN_RULES, `Outcome: ${outcome}\n\nLast exchange:\n${exchange}`, 220)
+async function narrate($: EngineInterface, who: Character, scene: number, rules: string, context: string): Promise<void> {
+  const text = await voice($, who, rules, context, 220)
   if (text === null) {
     return
   }
   const silent = isSilent(await profileOf($, who))
   await update($, flight, (state): Flight => {
     const now = fill(state, bar)
-    // Only the character who was asked may speak: once another one is on
-    // screen, this narration is dropped.
+    // Once the state moved on, this narration is old news and is dropped.
     return now.scene === scene ? { ...now, narration: shape(text, silent, 360) } : now
   })
 }
@@ -101,10 +142,23 @@ async function takeOn($: EngineInterface, who: Character, id: number, context: s
   await update($, ask, (now): Ask => (now.id === id && now.open ? { ...now, text: shape(text, silent, 220) } : now))
 }
 
-// A working character comes on with fresh counts; resolves when the work began.
+// The first words of a session, said once.
+async function greet($: EngineInterface): Promise<void> {
+  let isNew = false
+  await move($, now => {
+    isNew = !now.greeted
+    return { ...now, greeted: true }
+  })
+  if (isNew) {
+    const shown = await land($)
+    void narrate($, whoOf(shown), shown.scene, GREET_RULES, 'The session starts now.').catch(() => undefined)
+  }
+}
+
+// The character gets to work with fresh counts; resolves when the work began.
 async function startWork($: EngineInterface): Promise<number> {
-  await update($, flight, (saved): Flight => ({
-    ...draw(fill(saved, bar), 'working', roster, roll),
+  await move($, now => ({
+    ...turn(now, 'working', roll),
     tools: 0,
     failures: 0,
     seconds: null,
@@ -115,14 +169,15 @@ async function startWork($: EngineInterface): Promise<number> {
 }
 
 export const register: Register = (on, options) => {
-  const wanted = typeof options.bar === 'string' ? options.bar : 'smash-bros'
+  const wanted = typeof options.bar === 'string' ? options.bar : 'auto'
   // Bar off (or a bar this version does not ship): every hook steps aside and
   // /sidekick-summary:narrate says how to turn one on.
+  isAuto = wanted === 'auto'
+  settled = null
   const picked = chosen(wanted, BARS)
-  const isOn = picked !== null
+  const isOn = isAuto || picked !== null
   if (picked !== null) {
-    bar = picked
-    roster = BARS[picked]!
+    show(picked)
   }
   const isNarrating = options.narrate !== false
   let startedAt = 0
@@ -134,26 +189,71 @@ export const register: Register = (on, options) => {
       await $.command.register({ name: 'narrate', description: 'The character above the prompt narrates the session' })
       return next(e)
     }
-    // Start on a random character, not the first in the list: before the
-    // first turn, or when the saved state belongs to another bar (the Bar
-    // setting changed mid-session). Otherwise a reload keeps the character
-    // on screen.
-    await update($, flight, (saved): Flight => {
-      const now = fill(saved, bar)
-      const isFresh = now.seconds === null && now.mood === 'calm'
-      return isFresh || saved.bar !== bar ? draw({ ...now, mood: 'calm' }, 'calm', roster, roll) : now
-    })
+    // The session gets its character here; a reload keeps it. A change of the
+    // Bar setting picks one from the new bar.
+    await move($, now => now)
     await $.command.register({
       name: 'narrate',
       description: 'The character above the prompt narrates the whole session so far',
     })
+    const started = await next(e)
+    if (isNarrating && e.isInteractive) {
+      await greet($)
+    }
+    return started
+  })
+
+  // The goodbye is a ready-made line: the engine gives an exit very little time,
+  // too little for a model call.
+  on('session.end', async ($, e, next) => {
+    if (!isOn) {
+      return next(e)
+    }
+    try {
+      const now = await land($)
+      const who = whoOf(now)
+      const profile = await profileOf($, who)
+      $.ui.log(`${lookIn(profile, now.mood).emoji} ${who.name}: ${goodbyeOf(profile)}`)
+      // After /clear the process goes on: the next conversation starts over.
+      if (e.reason === 'clear') {
+        await update($, flight, (): Flight => START(bar))
+      }
+    } catch {
+      // A goodbye is decoration: it never holds up the exit.
+    }
     return next(e)
   })
+
+  // Each helper gets a character of its own, which also names its row.
+  on('agent.spawn', async ($, e, next) => {
+    if (!isOn) {
+      return next(e)
+    }
+    spawns += 1
+    const held = `starting-${spawns}`
+    let name = ''
+    await move($, now => {
+      name = cast(now, roster, roll)
+      return { ...now, crew: { ...now.crew, [held]: { name, thought: roll() } } }
+    })
+    let id: string | undefined
+    try {
+      const spawned = await next({ ...e, description: name })
+      id = spawned.deny === undefined ? spawned.agentId : undefined
+      return spawned
+    } finally {
+      await move($, now => {
+        const { [held]: helper, ...crew } = now.crew
+        return { ...now, crew: id === undefined || helper === undefined ? crew : { ...crew, [id]: helper } }
+      })
+    }
+  }).catch(($, e, next) => next(e))
 
   on('command.run', { command: 'narrate' }, async $ => {
     if (!isOn) {
       return { text: 'No bar is on. Pick one with the Bar setting in /config.' }
     }
+    await move($, now => now)
     const now = await land($)
     const who = whoOf(now)
     const { emoji } = await lookOf($, who, now.mood)
@@ -197,19 +297,21 @@ export const register: Register = (on, options) => {
   // When one prints output, the idle character sums it up.
   on('command.run', async ($, e, next) => {
     const ran = await next(e)
+    if (isOn && isNarrating && e.command === 'clear') {
+      await greet($).catch(() => undefined)
+      return ran
+    }
     if (!isOn || e.command === 'narrate' || typeof ran.text !== 'string' || ran.text.trim() === '') {
       return ran
     }
     try {
       const line = `/${e.command}${e.args === '' ? '' : ` ${e.args}`}`
-      await update($, flight, (saved): Flight => {
-        const now = fill(saved, bar)
-        return { ...draw(now, now.failures > 0 ? 'burning' : 'calm', roster, roll), narration: null, ran: line }
-      })
+      await move($, now => ({ ...turn(now, now.failures > 0 ? 'burning' : 'calm', roll), narration: null, ran: line }))
       if (isNarrating) {
         const shown = await land($)
         const exchange = clip(`User ran: ${line}\nOutput: ${ran.text}`, 4000)
-        void narrate($, whoOf(shown), shown.scene, 'the command finished', exchange).catch(() => undefined)
+        const context = `Outcome: the command finished\n\nLast exchange:\n${exchange}`
+        void narrate($, whoOf(shown), shown.scene, TURN_RULES, context).catch(() => undefined)
       }
     } catch {
       // The bar is decoration: a failure here never touches the command.
@@ -248,23 +350,28 @@ export const register: Register = (on, options) => {
     toolsUsed.push(e.tool)
     const ran = await next(e)
     const hasFailed = ran.deny === undefined && ran.isError === true
-    await update($, flight, (saved): Flight => {
-      const now = fill(saved, bar)
+    await move($, now => {
       return { ...now, tools: now.tools + 1, failures: now.failures + (hasFailed ? 1 : 0) }
     })
     return ran
   }).catch(($, e, next) => next(e))
 
   on('turn.complete', async ($, e, next) => {
-    // A helper agent finishing is not the end of the user's turn.
-    if (!isOn || e.agentId !== undefined) {
+    if (!isOn) {
+      return next(e)
+    }
+    // A helper agent finishing is not the end of the user's turn: it only
+    // takes its character off the bar.
+    const helper = e.agentId
+    if (helper !== undefined) {
+      await move($, now => {
+        const { [helper]: gone, ...crew } = now.crew
+        return { ...now, crew }
+      }).catch(() => undefined)
       return next(e)
     }
     const seconds = Math.round(((await $.clock.now()) - startedAt) / 1000)
-    await update($, flight, (saved): Flight => {
-      const now = fill(saved, bar)
-      return draw({ ...now, seconds }, now.failures > 0 ? 'burning' : 'calm', roster, roll)
-    })
+    await move($, now => turn({ ...now, seconds }, now.failures > 0 ? 'burning' : 'calm', roll))
     const done = await next(e)
     if (isNarrating && e.answer.trim() !== '') {
       const tools = toolsUsed.length > 0 ? ` [tools: ${[...new Set(toolsUsed)].join(', ')}]` : ''
@@ -272,7 +379,8 @@ export const register: Register = (on, options) => {
       const shown = await land($)
       const outcome =
         shown.failures > 0 ? `${shown.failures} of ${shown.tools} tool calls failed` : `success, ${shown.tools} tool calls`
-      void narrate($, whoOf(shown), shown.scene, outcome, exchange).catch(() => undefined)
+      const context = `Outcome: ${outcome}\n\nLast exchange:\n${exchange}`
+      void narrate($, whoOf(shown), shown.scene, TURN_RULES, context).catch(() => undefined)
     }
     return done
   })
@@ -289,15 +397,16 @@ export const register: Register = (on, options) => {
     const shown = await land($)
     const who = whoOf(shown)
     const look = await lookOf($, who, shown.mood)
+    const silent = isSilent(await profileOf($, who))
     const [said, thought] = now.text !== null && now.scene === shown.scene ? now.text.split('\n') : []
     const { Box, Text } = $.ui.resolve(e)
     return (
       <Box flexDirection="column">
         <Text color={look.color} bold>
-          {look.emoji} {who.name} {said === undefined ? 'is reading the question' : 'says:'}
+          {look.emoji} {who.name}:
         </Text>
-        {said !== undefined && <Text color={look.color}>   “{said}”</Text>}
-        {thought !== undefined && <Text color={look.color}>   {thought}</Text>}
+        <Text color={look.color}>- {said ?? doing(who, 0, 'reading', silent)}</Text>
+        {thought !== undefined && <Text color={look.color}>  {thought}</Text>}
         {dialog}
       </Box>
     )
@@ -311,23 +420,64 @@ export const register: Register = (on, options) => {
     const now = await land($)
     const who = whoOf(now)
     const look = await lookOf($, who, now.mood)
+    const silent = isSilent(await profileOf($, who))
+    const [said, thought] = now.narration === null ? [] : now.narration.split('\n')
+    const crew = await Promise.all(
+      Object.values(now.crew).flatMap(helper => {
+        const other = named(helper.name)
+        if (other === undefined) {
+          return []
+        }
+        return [
+          profileOf($, other).then(profile => ({
+            name: helper.name,
+            color: lookIn(profile, 'working').color,
+            emoji: lookIn(profile, 'working').emoji,
+            line: doing(other, helper.thought, 'helping', isSilent(profile)),
+          })),
+        ]
+      }),
+    )
     const { Box, Text } = $.ui.resolve(e)
     return (
       <Box flexDirection="column" borderStyle="round" paddingX={1} alignSelf="flex-start">
         <Text color={look.color} bold>
-          {look.emoji} {who.name} {now.narration === null ? `is ${thinking(who, now.thought)}` : 'says:'}
+          {look.emoji} {who.name}:
         </Text>
-        <Box paddingLeft={3}>
-          {now.narration === null ? (
+        {said === undefined ? (
+          <Box flexDirection="column">
+            <Text color={look.color}>- {doing(who, now.thought, momentOf(now), silent)}</Text>
             <Text dimColor>{caption(now)}</Text>
-          ) : (
-            <Box flexDirection="column">
-              <Text color={look.color}>“{now.narration.split('\n')[0]}”</Text>
-              {now.narration.includes('\n') && <Text color={look.color}>{now.narration.split('\n')[1]}</Text>}
-            </Box>
-          )}
-        </Box>
+          </Box>
+        ) : (
+          <Box flexDirection="column">
+            <Text color={look.color}>- {said}</Text>
+            {thought !== undefined && (
+              <Box paddingLeft={2}>
+                <Text color={look.color}>{thought}</Text>
+              </Box>
+            )}
+          </Box>
+        )}
+        {crew.map(helper => (
+          <Text color={helper.color}>
+            ↳ {helper.emoji} {helper.name}: {helper.line}
+          </Text>
+        ))}
       </Box>
     )
+  })
+
+  on('ui.render', { component: 'AgentRow' }, async ($, e, next) => {
+    if (!isOn) {
+      return next(e)
+    }
+    await ready($)
+    const who = named(e.props.description)
+    if (who === undefined) {
+      return next(e)
+    }
+    const { emoji } = await lookOf($, who, 'working')
+    return next({ ...e, props: { ...e.props, label: `${emoji} ${who.name}` } })
   })
 }

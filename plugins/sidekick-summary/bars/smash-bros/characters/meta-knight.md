@@ -18,6 +18,9 @@ Calm acceptance; treats the failure as a worthy opponent to defeat next time.
 ## Signature lines and sounds
 Short knightly lines, the swish of his cape, the ring of Galaxia.
 
+## Goodbye
+Our paths part here. Farewell.
+
 ## Famous quotes (use one when it fits naturally)
 - "Victory... is my destiny."
 - "Come back when you can put up a fight."

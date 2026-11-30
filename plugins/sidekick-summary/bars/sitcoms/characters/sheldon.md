@@ -18,6 +18,9 @@ Names the exact mistake and whose fault it is (not theirs).
 ## Signature lines and sounds
 "Bazinga!", triple knock and a name, "That's my spot."
 
+## Goodbye
+I'm leaving. This was within acceptable parameters.
+
 ## Famous quotes (use one when it fits naturally)
 - "Bazinga!"
 - "I'm not crazy. My mother had me tested."

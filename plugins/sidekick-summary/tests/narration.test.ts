@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { caption, lookIn, questionsOf, shape, slug, tidy, transcript } from '../hooks/narration'
+import { LINE_RULES, caption, doing, lookIn, questionsOf, shape, slug, tidy, transcript } from '../hooks/narration'
 import { START } from '../hooks/flight'
 
 describe('narration text', () => {
@@ -80,5 +80,18 @@ describe('narration text', () => {
     expect(questionsOf([{ question: 'A or B?', options: [{ label: 'A' }, { label: 'B' }] }]).hasPick).toBe(false)
     expect(questionsOf(undefined)).toEqual({ text: '', hasPick: false })
     expect(questionsOf([42, { options: 'x' }]).text).not.toMatch(/undefined/)
+  })
+})
+
+describe('the first-person line', () => {
+  test('a speaking character says it, a silent one thinks it', () => {
+    const who = { name: 'A', thinks: ['practicing a sax solo'] }
+    expect(doing(who, 0, 'working', false)).toBe("I'm practicing a sax solo while the work gets done")
+    expect(doing(who, 0, 'helping', true)).toBe("(I'm practicing a sax solo on my side task)")
+    expect(doing({ name: 'B' }, 1, 'reading', false)).toBe("I'm reading your question")
+  })
+
+  test('the voice rules ask for the first person', () => {
+    expect(LINE_RULES).toContain('first person')
   })
 })

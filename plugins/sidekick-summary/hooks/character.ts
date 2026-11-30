@@ -4,6 +4,5 @@ import type { Mood } from '../types'
 // Leave it out to use generic ones (thinking, pondering, ...).
 export type Character = { name: string; thinks?: string[] }
 
-// calm: shown when idle. working: while Claude works. burning: after a turn
-// where a tool call failed.
+// A session has one character from any group; the groups only sort them.
 export type Roster = Record<Mood, Character[]>

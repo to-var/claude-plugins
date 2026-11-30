@@ -20,13 +20,13 @@ own answer. Skip a question the request already answers.
 If the user also wants a set (spinner verbs and more) on the same subject, use the `new-pack`
 skill instead: it builds both and keeps them from repeating each other.
 
-- **Character bar** (like smash-bros), added to `sidekick-summary`: two lines above the prompt. A character
-  per state, a thinking action until their narration arrives, then 2 to 3
-  sentences in their own voice and color after each turn, and `/sidekick-summary:narrate` for
-  a whole-session recap. Characters rotate in shuffled rounds per state: each
-  shows once before any repeats, and never twice in a row. Silent characters
-  make their sounds, then think the summary on the next line. Use the template:
-  section 2.
+- **Character bar** (like smash-bros), added to `sidekick-summary`: the character's name above
+  the prompt, then a line in their own words. One random character serves each
+  session: they greet, say what they are doing while Claude works, tell each
+  turn in their own voice and color, and leave with a goodbye line. Subagents
+  get other characters. `/sidekick-summary:narrate` recaps the session. Silent
+  characters make their sounds, then think the summary on the next line. Use
+  the template: section 2.
 - **Anything else** (a side panel, a status line entry, a tool-call guard, a
   slash command): load the `plugin-authoring` skill and follow it, but write
   the mod as a new plugin folder under `plugins/` here, not into its default
@@ -44,17 +44,19 @@ skill instead: it builds both and keeps them from repeating each other.
 
 1. **Subject and short name.** Take both from the request. The short name is
    lowercase letters, digits and hyphens (`zelda`).
-2. **What each state means.** The three states are fixed; who fills them is
-   not. Offer splits that fit the subject, for example:
+2. **Groups.** The roster has three fixed groups, `calm`, `working` and
+   `burning`. They only sort characters by temper: any of them can serve a
+   session. Offer splits that fit the subject, for example:
 
-   | State | When it shows | smash-bros used |
-   |---|---|---|
-   | `calm` | idle | neutral characters |
-   | `working` | while Claude works | heroes |
-   | `burning` | after a turn where a tool call failed | villains |
+   | Group | smash-bros used |
+   |---|---|
+   | `calm` | neutral characters |
+   | `working` | heroes |
+   | `burning` | villains |
 
-3. **Roster.** 3 to 10 characters per state, recognisable to most fans. More
-   characters means longer rounds before anyone repeats. Fictional
+3. **Roster.** 3 to 10 characters per state, recognisable to most fans. One
+   character is picked from any state for the whole session, and subagents get
+   others, so more characters means more variety. Fictional
    characters or mascots only. A show character who shares a real person's name
    (Larry David on Curb Your Enthusiasm) counts as fictional.
 
@@ -70,6 +72,8 @@ skill instead: it builds both and keeps them from repeating each other.
 2. **Roster** in `plugins/sidekick-summary/bars/<short-name>/roster.ts`: replace the examples and
    delete the `TODO(new-bar)` line. Give each character `thinks`: 2 things they
    would do while waiting, 30 characters or fewer ("brooding on a cliff").
+   The bar shows it as "I'm brooding on a cliff ...", so write it to read well
+   after "I'm", with "my", never "his", "her" or "their".
    These must not repeat the active set's spinner verbs.
 
 3. **Profiles.** Delete the three example files in
@@ -86,6 +90,7 @@ skill instead: it builds both and keeps them from repeating each other.
    | `- **Speaks:**` | `yes`, or `NO. Out loud, sounds only, never real words. Their thoughts go on the next line, in plain words.` |
    | Voice, On success, On errors | How they talk and react. |
    | Signature lines and sounds | Catchphrases; for a silent character, only the sounds they make out loud (the narrator writes their thoughts on the next line). |
+   | Goodbye | One line, said when the session ends. For a silent character, sounds with the meaning in brackets. |
    | Famous quotes | Real, well-known lines only. If unsure a quote is real, leave it out. |
 
 4. **Check** until it prints OK:
@@ -102,10 +107,13 @@ skill instead: it builds both and keeps them from repeating each other.
 1. Add a row for the bar (or the plugin) to the matching table in
    `README.md`: what it shows and when, in one sentence.
 2. Tell the user how to turn it on.
-   - **Bar branch:** no install of its own. Open `/config`, pick the bar with
-     the Bar setting, then run `/reload-plugins`. Only one bar is active at a
-     time, so say which bar was on before. If they installed `sidekick-summary`
-     earlier, run `claude plugin marketplace update tovar` first.
+   - **Bar branch:** no install of its own. With Bar on `auto`, a bar named
+     like the active set shows after a restart, so name pack bars like their
+     set. For a bar with no set, open `/config`, pick it with the Bar setting,
+     then run `/reload-plugins`. Only one bar is active at a time, so say which
+     bar was on before. If they installed `sidekick-summary` earlier, run
+     `claude plugin marketplace update tovar` and
+     `claude plugin update sidekick-summary@tovar` first.
    - **Plugin branch** (the "anything else" path):
 
      ```

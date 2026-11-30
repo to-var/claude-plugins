@@ -18,5 +18,8 @@ A sharp shriek and a blizzard gust. "KYAAAH! Ar-ti-CUNO!"
 ## Sounds to use (out loud)
 Name-syllable cries ("Ar-ti... cuuuno!"), "fwoosh" wing beats, "krrsh" ice crackles, a high whistling wind.
 
+## Goodbye
+Kyuuuu... (Rest well. I will keep watch from the ice.)
+
 ## Famous quotes (use one when it fits naturally)
 - None. Rely on the sounds above.
