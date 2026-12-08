@@ -23,7 +23,7 @@ export const ROSTER: Roster = {
 }
 """
 
-PROFILE = "# {name}\n\n- **Emoji:** 🗡️\n- **Color:** #2e9e44 (green)\n- **Speaks:** yes\n"
+PROFILE = "# {name}\n\n- **Emoji:** 🗡️\n- **Color:** #2e9e44 (green)\n- **Series:** Zelda\n- **Speaks:** yes\n"
 
 
 class ModsTestCase(unittest.TestCase):
@@ -222,6 +222,14 @@ class CheckBarTest(ModsTestCase):
         r = self.run_mods("check", "zelda")
         self.assertIn("impa.md: missing the Emoji line", r.stdout)
         self.assertIn("link.md: missing the Speaks line", r.stdout)
+
+    def test_check_flags_a_profile_without_series(self):
+        self.run_mods("new", "zelda")
+        self.finish("zelda")
+        (self.bar("zelda") / "characters" / "impa.md").write_text(
+            "# Impa\n\n- **Emoji:** 🥷\n- **Color:** #2e9e44\n- **Speaks:** yes\n", encoding="utf-8")
+        r = self.run_mods("check", "zelda")
+        self.assertIn("impa.md: missing the Series line", r.stdout)
 
     def test_check_flags_a_bar_missing_from_the_list_or_the_setting(self):
         self.run_mods("new", "zelda")

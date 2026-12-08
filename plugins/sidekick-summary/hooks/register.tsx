@@ -5,7 +5,7 @@ import type { Ask, Flight, Mood } from '../types'
 import { BARS } from './bars'
 import type { Character, Roster } from './character'
 import { cast, chosen, everyone, fill, following, seat, setIn, START, turn } from './flight'
-import { ASK_RULES, GREET_RULES, RECAP_RULES, TURN_RULES, caption, clip, doing, goodbyeOf, isSilent, lookIn, momentOf, questionsOf, shape, slug, transcript } from './narration'
+import { ASK_RULES, GIST_RULES, GREET_RULES, RECAP_RULES, TURN_RULES, caption, clip, doing, goodbyeOf, isSilent, lookIn, momentOf, questionsOf, seriesOf, shape, slug, tidy, transcript } from './narration'
 import type { Look } from './narration'
 
 const roll = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0
@@ -131,6 +131,35 @@ async function narrate($: EngineInterface, who: Character, scene: number, rules:
   })
 }
 
+// One sentence on the request just asked, said while the work runs; dropped
+// once the state moved to another scene.
+async function sumUp($: EngineInterface, who: Character, scene: number, request: string): Promise<void> {
+  if (request.trim() === '') {
+    return
+  }
+  const text = await voice($, who, GIST_RULES, `Request:\n${clip(request, 2000)}`, 80)
+  if (text === null) {
+    return
+  }
+  const line = tidy(text.split(/\n+/).filter(l => l.trim() !== '').pop() ?? '', 160)
+  if (line === '') {
+    return
+  }
+  const said = isSilent(await profileOf($, who)) ? `(${line})` : line
+  await update($, flight, (state): Flight => {
+    const now = fill(state, bar)
+    return now.scene === scene && now.mood === 'working' ? { ...now, gist: said } : now
+  })
+}
+
+// Each character's series, read from their profiles.
+async function seriesMap($: EngineInterface): Promise<Record<string, string>> {
+  const pairs = await Promise.all(
+    everyone(roster).map(async c => [c.name, seriesOf(await profileOf($, c))] as const),
+  )
+  return Object.fromEntries(pairs.filter((p): p is readonly [string, string] => p[1] !== null))
+}
+
 // The character's take on an open question; dropped if a newer question
 // opened or this one closed first.
 async function takeOn($: EngineInterface, who: Character, id: number, context: string): Promise<void> {
@@ -155,17 +184,15 @@ async function greet($: EngineInterface): Promise<void> {
   }
 }
 
-// The character gets to work with fresh counts; resolves when the work began.
-async function startWork($: EngineInterface): Promise<number> {
-  await move($, now => ({
-    ...turn(now, 'working', roll),
-    tools: 0,
-    failures: 0,
-    seconds: null,
-    narration: null,
-    ran: null,
-  }))
-  return $.clock.now()
+// The character gets to work with fresh counts; resolves when the work began,
+// with the state it began in.
+async function startWork($: EngineInterface): Promise<{ at: number; now: Flight }> {
+  let began = START(bar)
+  await move($, now => {
+    began = { ...turn(now, 'working', roll), tools: 0, failures: 0, seconds: null, narration: null, gist: null, ran: null }
+    return began
+  })
+  return { at: await $.clock.now(), now: began }
 }
 
 export const register: Register = (on, options) => {
@@ -183,6 +210,9 @@ export const register: Register = (on, options) => {
   let startedAt = 0
   let asked = ''
   let toolsUsed: string[] = []
+  // Only a session someone watches gets a sum-up of each request: a headless
+  // run shows no bar, so the call would be wasted.
+  let isWatched = false
 
   on('session.start', async ($, e, next) => {
     if (!isOn) {
@@ -197,6 +227,7 @@ export const register: Register = (on, options) => {
       description: 'The character above the prompt narrates the whole session so far',
     })
     const started = await next(e)
+    isWatched = e.isInteractive === true
     if (isNarrating && e.isInteractive) {
       await greet($)
     }
@@ -232,8 +263,10 @@ export const register: Register = (on, options) => {
     spawns += 1
     const held = `starting-${spawns}`
     let name = ''
+    await ready($)
+    const series = await seriesMap($)
     await move($, now => {
-      name = cast(now, roster, roll)
+      name = cast(now, roster, roll, series)
       return { ...now, crew: { ...now.crew, [held]: { name, thought: roll() } } }
     })
     let id: string | undefined
@@ -276,9 +309,13 @@ export const register: Register = (on, options) => {
     if (!isOn || e.command !== undefined) {
       return next(e)
     }
-    startedAt = await startWork($)
+    const began = await startWork($)
+    startedAt = began.at
     asked = e.text
     toolsUsed = []
+    if (isNarrating && isWatched) {
+      void sumUp($, whoOf(began.now), began.now.scene, e.text).catch(() => undefined)
+    }
     return next(e)
   }).catch(($, e, next) => next(e))
 
@@ -286,9 +323,13 @@ export const register: Register = (on, options) => {
     // A turn with no plain prompt before it, such as a command that asks the
     // model. Helper agents' turns are not the user's.
     if (isOn && e.agentId === undefined && (await land($)).mood !== 'working') {
-      startedAt = await startWork($)
+      const began = await startWork($)
+      startedAt = began.at
       asked = e.text
       toolsUsed = []
+      if (isNarrating && isWatched) {
+        void sumUp($, whoOf(began.now), began.now.scene, e.text).catch(() => undefined)
+      }
     }
     return next(e)
   })
@@ -446,7 +487,9 @@ export const register: Register = (on, options) => {
         </Text>
         {said === undefined ? (
           <Box flexDirection="column">
-            <Text color={look.color}>- {doing(who, now.thought, momentOf(now), silent)}</Text>
+            <Text color={look.color}>
+              - {now.mood === 'working' && now.gist !== null ? now.gist : doing(who, now.thought, momentOf(now), silent)}
+            </Text>
             <Text dimColor>{caption(now)}</Text>
           </Box>
         ) : (

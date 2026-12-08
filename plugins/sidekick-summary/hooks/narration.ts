@@ -44,6 +44,10 @@ export const TURN_RULES = `${LINE_RULES}
 export const GREET_RULES = `${LINE_RULES}
 - The session is just starting. Greet the user in 1 or 2 short sentences, at most 160 characters. There is no conversation yet, so report nothing.`
 
+export const GIST_RULES = `${LINE_RULES}
+- The user just asked for the request below and the work is starting. Sum up what you are about to do in ONE short sentence, at most 120 characters, in your voice, as something you say to yourself while you think.
+- If the profile says the character does not speak: write only that one sentence of thoughts, with no sounds.`
+
 export const RECAP_RULES = `${LINE_RULES}
 - A recap of the whole session: 3 to 5 short sentences, at most 600 characters.`
 
@@ -177,3 +181,6 @@ export const lookIn = (profile: string, mood: Mood): Look => ({
   emoji: /\*\*Emoji:\*\*\s*(\S+)/.exec(profile)?.[1] ?? '🎮',
   color: /\*\*Color:\*\*\s*(#[0-9a-fA-F]{6})/.exec(profile)?.[1] ?? COLORS[mood],
 })
+
+export const seriesOf = (profile: string): string | null =>
+  /\*\*Series:\*\*\s*([^\r\n]+)/.exec(profile)?.[1]?.trim() ?? null

@@ -13,7 +13,7 @@ Then restart Claude Code.
 
 ## How it works
 
-A box shows above the prompt: the character's name, then a line in their own words, then the facts of the turn. One random character serves each session: they greet you, think while Claude works, tell you about each turn and leave with a goodbye line at exit. A `/clear` picks a new one. Each running subagent gets a character of its own, shown on the bar and on its row in the agent list. The greeting and each narration cost one small Haiku call. The goodbye is a ready-made line, and your terminal may close before you can read it.
+A box shows above the prompt: the character's name, then a line in their own words, then the facts of the turn. One random character serves each session: they greet you, sum up your request in one sentence while Claude works, tell you about each turn and leave with a goodbye line at exit. A `/clear` picks a new one. Each running subagent gets a character of its own, from the same series as the main one when the bar has others from it, shown on the bar and on its row in the agent list. The greeting, the sum-up of each request and each narration cost one small Haiku call each. The goodbye is a ready-made line, and your terminal may close before you can read it.
 
 ## Commands and settings
 

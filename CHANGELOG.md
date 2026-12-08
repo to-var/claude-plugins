@@ -48,6 +48,14 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 ### Added
 - First release. Keep your global CLAUDE.md as snippets you enable, disable and reorder through a skill. Installs customize too.
 
+## sidekick-summary 0.4.0 (2026-12-08)
+
+### Changed
+
+- While Claude works, the character now sums up your request in one sentence, in their own voice, in place of the fixed "while the work gets done" line. The old line shows only until the sum-up arrives, or when Narrate is off.
+- Subagents get characters from the same series as the main character, when the bar has others from it.
+- `tools/bars.py check` now requires a `Series` line in every profile, so new bars get both features.
+
 ## sidekick-summary 0.3.0 (2026-11-29)
 
 ### Changed

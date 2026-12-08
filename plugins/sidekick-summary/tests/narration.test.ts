@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { LINE_RULES, caption, doing, lookIn, questionsOf, shape, slug, tidy, transcript } from '../hooks/narration'
+import { LINE_RULES, caption, doing, lookIn, questionsOf, shape, slug, tidy, transcript , seriesOf } from '../hooks/narration'
 import { START } from '../hooks/flight'
 
 describe('narration text', () => {
@@ -94,4 +94,9 @@ describe('the first-person line', () => {
   test('the voice rules ask for the first person', () => {
     expect(LINE_RULES).toContain('first person')
   })
+})
+
+test('the series is read from a profile', () => {
+  expect(seriesOf('- **Series:** The Simpsons\n- **Speaks:** yes')).toBe('The Simpsons')
+  expect(seriesOf('# Nobody')).toBeNull()
 })

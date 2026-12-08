@@ -38,6 +38,10 @@ const TITLE = /^\S+ [^↳]+:$/
 const THINKING = /^- \(?I'm /
 const SAID = /^- (?!\(?I'm )/
 
+// The sum-up call a prompt starts, told apart from the narrations by its rules.
+const isGist = (e: { system?: unknown }): boolean => String(e.system).includes('Sum up what you are about to do')
+const NO_GIST = { value: { isAnswered: false, reason: 'aborted', usage: USAGE } } as never
+
 const SESSION = { cwd: '/tmp', surface: 'terminal', isInteractive: true }
 
 test('off draws nothing and never calls the model', { options: { bar: 'off' } }, async ($, on) => {
@@ -139,6 +143,9 @@ for (const bar of Object.keys(BARS)) {
     const clock = mock.clock(on)
     on('prompt.submit', ($, e) => ({ text: e.text }))
     on('model.complete', ($, e) => {
+      if (isGist(e)) {
+        return NO_GIST
+      }
       asked.push(String(e.prompt))
       return { value: { isAnswered: true, text: '"Bug squashed, hooray!"', usage: USAGE } } as never
     })
@@ -548,7 +555,10 @@ for (const bar of Object.keys(BARS)) {
     let calls = 0
     const clock = mock.clock(on)
     on('prompt.submit', ($, e) => ({ text: e.text }))
-    on('model.complete', () => {
+    on('model.complete', ($, e) => {
+      if (isGist(e)) {
+        return NO_GIST
+      }
       calls += 1
       return { value: { isAnswered: true, text: 'Too early.', usage: USAGE } } as never
     })
@@ -575,7 +585,10 @@ for (const bar of Object.keys(BARS)) {
   test(`${bar}: a late narration never lands under a newer character`, { options: { bar } }, async ($, on) => {
     const clock = mock.clock(on)
     on('prompt.submit', ($, e) => ({ text: e.text }))
-    on('model.complete', async () => {
+    on('model.complete', async ($, e) => {
+      if (isGist(e)) {
+        return NO_GIST
+      }
       await clock.sleep(3000)
       return { value: { isAnswered: true, text: 'Old news.', usage: USAGE } } as never
     })
@@ -1023,4 +1036,38 @@ test('a fixed Bar value wins over the active set', { options: { bar: 'legendary-
   const ui = await $.ui.mount(band('terminal'))
   expect(await ui.find({ type: 'Text', text: new RegExp(`(${calm}):$`) })).toBeDefined()
   await ui.unmount()
+})
+
+// Last in the file: its session start leaves calls running that would reach
+// the model of a later test.
+test(`while working, the character sums up the request in one sentence`, { options: { bar: 'sitcoms' } }, async ($, on) => {
+  const asked: string[] = []
+  const clock = mock.clock(on)
+  on('prompt.submit', ($, e) => ({ text: e.text }))
+  on('model.complete', ($, e) => {
+    if (!isGist(e)) {
+      return NO_GIST
+    }
+    asked.push(String(e.prompt))
+    return { value: { isAnswered: true, text: '"Time to fix that login bug!"', usage: USAGE } } as never
+  })
+  on('turn.complete', ($, e) => ({ text: e.answer }))
+  on('command.register', ($, e) => ({ value: { command: e.name } }) as never)
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+  await $.session.start(SESSION as never)
+  await $.prompt.submit({ text: 'fix the login bug' } as never)
+  await clock.settle()
+  expect(asked[0]).toContain('fix the login bug')
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount(band(surface))
+    expect(await ui.find({ type: 'Text', text: /- \(?Time to fix that login bug!\)?$/ })).toBeDefined()
+    await ui.unmount()
+  }
+  await $.turn.complete(TURN_END as never)
+  await clock.settle()
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount(band(surface))
+    expect(await ui.find({ type: 'Text', text: /Time to fix that login bug/ })).toBeUndefined()
+    await ui.unmount()
+  }
 })
