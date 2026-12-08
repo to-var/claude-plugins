@@ -16,6 +16,9 @@ export type Flight = {
   // newer one.
   scene: number
   narration: string | null
+  // A one-sentence sum-up of the request being worked on, in the character's
+  // voice; null until it arrives, and cleared when the turn ends.
+  gist: string | null
   // The slash command that ran last, shown on the facts line until the next
   // turn; null after a model turn.
   ran: string | null

@@ -12,6 +12,7 @@ export const START = (bar: string): Flight => ({
   thought: 0,
   scene: 0,
   narration: null,
+  gist: null,
   ran: null,
   crew: {},
 })
@@ -42,6 +43,7 @@ export const fill = (saved: Partial<Flight>, bar: string): Flight => {
     scene: whole(saved.scene, 0),
     narration:
       sameBar && typeof saved.narration === 'string' && saved.narration.trim() !== '' ? saved.narration : null,
+    gist: sameBar && typeof saved.gist === 'string' && saved.gist.trim() !== '' ? saved.gist : null,
     ran: typeof saved.ran === 'string' && saved.ran !== '' ? saved.ran : null,
     crew: sameBar ? crewOf(saved.crew) : {},
   }
@@ -61,10 +63,20 @@ export const seat = (now: Flight, roster: Roster, roll: () => number): Flight =>
   return { ...now, who: oneOf(all, roll)?.name ?? '', greeted: false }
 }
 
-// A character for a new helper: one nobody has. When everyone is busy, helpers
-// share, but never with the main character (unless the bar has only one).
-export const cast = (now: Flight, roster: Roster, roll: () => number): string => {
-  const others = everyone(roster).map(c => c.name).filter(name => name !== now.who)
+// A character for a new helper: one nobody has, from the main character's
+// series when the bar has others from it (`series` maps names to series).
+// When everyone is busy, helpers share, but never with the main character
+// (unless the bar has only one).
+export const cast = (
+  now: Flight,
+  roster: Roster,
+  roll: () => number,
+  series: Record<string, string> = {},
+): string => {
+  const all = everyone(roster).map(c => c.name).filter(name => name !== now.who)
+  const mine = series[now.who]
+  const kin = mine === undefined ? [] : all.filter(name => series[name] === mine)
+  const others = kin.length > 0 ? kin : all
   const taken = new Set(Object.values(now.crew).map(helper => helper.name))
   const free = others.filter(name => !taken.has(name))
   return oneOf(free.length > 0 ? free : others, roll) ?? now.who
@@ -72,7 +84,7 @@ export const cast = (now: Flight, roster: Roster, roll: () => number): string =>
 
 // Moves to `mood` with a fresh thinking action.
 export const turn = (now: Flight, mood: Mood, roll: () => number): Flight =>
-  ({ ...now, mood, thought: roll(), scene: now.scene + 1 })
+  ({ ...now, mood, thought: roll(), scene: now.scene + 1, gist: mood === 'working' ? now.gist : null })
 
 // The set whose spinner verbs are on, read from customize's settings.json, or
 // null: a missing, broken or newer file names none.

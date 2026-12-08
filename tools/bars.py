@@ -36,6 +36,8 @@ MOODS = ("calm", "working", "burning")
 HEX = re.compile(r"^- \*\*Color:\*\* #[0-9a-fA-F]{6}\b", re.M)
 EMOJI = re.compile(r"^- \*\*Emoji:\*\* \S+", re.M)
 SPEAKS = re.compile(r"^- \*\*Speaks:\*\* \S+", re.M)
+# Helpers come from the main character's series, so every profile names one.
+SERIES = re.compile(r"^- \*\*Series:\*\* \S+", re.M)
 
 
 def read_json(path):
@@ -234,7 +236,7 @@ def roster_problems(d):
         body = profile.read_text(encoding="utf-8")
         if TODO in body:
             found.append(f"characters/{file_slug}.md still has the TODO line")
-        for pattern, label in ((EMOJI, "Emoji"), (HEX, "Color (#rrggbb)"), (SPEAKS, "Speaks")):
+        for pattern, label in ((EMOJI, "Emoji"), (HEX, "Color (#rrggbb)"), (SPEAKS, "Speaks"), (SERIES, "Series")):
             if not pattern.search(body):
                 found.append(f"characters/{file_slug}.md: missing the {label} line")
     if folder.is_dir():
