@@ -48,6 +48,12 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 ### Added
 - First release. Keep your global CLAUDE.md as snippets you enable, disable and reorder through a skill. Installs customize too.
 
+## sidekick-summary 0.5.0 (2026-12-08)
+
+### Added
+
+- `/sidekick-summary:pick` changes the character mid-session. With no name it opens a list of the bar's series, then the characters of the series you pick. With a name (`/sidekick-summary:pick chandler`) it switches at once. The new character greets you when Narrate is on.
+
 ## sidekick-summary 0.4.0 (2026-12-08)
 
 ### Changed
