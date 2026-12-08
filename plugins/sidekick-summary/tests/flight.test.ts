@@ -96,4 +96,14 @@ describe('the auto Bar value', () => {
       expect(setIn(text)).toBe(null)
     }
   })
+
+  test('a helper comes from the main character series when the bar has one', () => {
+    const roster = { calm: [{ name: 'A' }, { name: 'B' }], working: [{ name: 'C' }], burning: [] }
+    const series = { A: 'X', B: 'Y', C: 'X' }
+    const now = { ...fill({}, 'b'), who: 'A' }
+    for (let n = 0; n < 6; n++) {
+      expect(cast(now, roster, () => n, series)).toBe('C')
+    }
+    expect(cast({ ...now, who: 'B' }, roster, () => 0, series)).not.toBe('B')
+  })
 })
