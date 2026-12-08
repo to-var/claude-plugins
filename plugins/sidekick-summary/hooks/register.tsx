@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Ask, Flight, Mood } from '../types'
 import { BARS } from './bars'
 import type { Character, Roster } from './character'
-import { cast, chosen, everyone, fill, following, seat, setIn, START, turn } from './flight'
+import { cast, chosen, everyone, fill, following, groups, match, pickAs, seat, setIn, START, turn } from './flight'
 import { ASK_RULES, GIST_RULES, GREET_RULES, RECAP_RULES, TURN_RULES, caption, clip, doing, goodbyeOf, isSilent, lookIn, momentOf, questionsOf, seriesOf, shape, slug, tidy, transcript } from './narration'
 import type { Look } from './narration'
 
@@ -52,6 +52,11 @@ async function ready($: EngineInterface): Promise<void> {
   settled ??= activeSet($).then(set => show(following(set, BARS)))
   await settled
 }
+
+// /sidekick-summary:pick: its pane, and the list the pane shows now.
+const PICK_PANE = 'sidekick-pick'
+const PICK_DESCRIPTION = 'Pick the character above the prompt, from a list or by name'
+let picking: { step: 'series' } | { step: 'names'; series: string } = { step: 'series' }
 
 const named = (name: string): Character | undefined => everyone(roster).find(c => c.name === name)
 // Before a character is picked, the first one stands in.
@@ -195,6 +200,20 @@ async function startWork($: EngineInterface): Promise<{ at: number; now: Flight 
   return { at: await $.clock.now(), now: began }
 }
 
+// Hands the session to `name`; the newcomer greets when `greets` is true.
+async function switchTo($: EngineInterface, name: string, greets: boolean): Promise<string> {
+  const before = await land($)
+  if (before.who === name) {
+    return `${name} is already here.`
+  }
+  await move($, now => pickAs(now, name))
+  if (greets) {
+    await greet($)
+  }
+  const { emoji } = await lookOf($, whoOf(await land($)), before.mood)
+  return `${emoji} ${name} is here now.`
+}
+
 export const register: Register = (on, options) => {
   const wanted = typeof options.bar === 'string' ? options.bar : 'auto'
   // Bar off (or a bar this version does not ship): every hook steps aside and
@@ -217,6 +236,7 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     if (!isOn) {
       await $.command.register({ name: 'narrate', description: 'The character above the prompt narrates the session' })
+      await $.command.register({ name: 'pick', description: PICK_DESCRIPTION })
       return next(e)
     }
     // The session gets its character here; a reload keeps it. A change of the
@@ -226,6 +246,7 @@ export const register: Register = (on, options) => {
       name: 'narrate',
       description: 'The character above the prompt narrates the whole session so far',
     })
+    await $.command.register({ name: 'pick', description: PICK_DESCRIPTION })
     const started = await next(e)
     isWatched = e.isInteractive === true
     if (isNarrating && e.isInteractive) {
@@ -301,6 +322,78 @@ export const register: Register = (on, options) => {
     }
     const [said, thought] = shape(text, isSilent(await profileOf($, who)), 700).split('\n')
     return { text: `${emoji} ${who.name}: ${thought === undefined ? said : `“${said}”\n${thought}`}` }
+  })
+
+  on('command.run', { command: 'pick' }, async ($, e) => {
+    if (!isOn) {
+      return { text: 'No bar is on. Pick one with the Bar setting in /config.' }
+    }
+    await move($, now => now)
+    const typed = e.args.trim()
+    if (typed !== '') {
+      const found = match(roster, typed)
+      if (found !== undefined) {
+        return { text: await switchTo($, found.name, isNarrating && isWatched) }
+      }
+      const elsewhere = Object.entries(BARS).find(([name, r]) => name !== bar && match(r, typed) !== undefined)
+      return {
+        text: elsewhere
+          ? `${match(elsewhere[1], typed)!.name} is in the ${elsewhere[0]} bar, not this one.`
+          : `No character named ${typed} in this bar.`,
+      }
+    }
+    const list = groups(roster, await seriesMap($))
+    // A surface to draw on, asked now: a reload mid-session may skip session.start.
+    if ((await $.session.surfaces()).length === 0) {
+      return { text: list.map(g => `${g.series}: ${g.names.join(', ')}`).join('\n') }
+    }
+    picking = list.length === 1 ? { step: 'names', series: list[0]!.series } : { step: 'series' }
+    await $.ui.open({ id: PICK_PANE, title: 'Pick a character', focus: true, closeOnEscape: true })
+    return {}
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PICK_PANE }, async ($, e) => {
+    const { Box, Text, Select } = $.ui.resolve(e)
+    const now = await land($)
+    const list = groups(roster, await seriesMap($))
+    if (picking.step === 'series') {
+      return (
+        <Box flexDirection="column">
+          <Text bold>Pick a series</Text>
+          <Select
+            key={`${PICK_PANE}-series`}
+            autoFocus
+            options={list.map(g => ({ value: g.series, label: `${g.series} (${g.names.length})` }))}
+            onSelect={value => {
+              const names = list.find(g => g.series === value)?.names ?? []
+              if (names.length === 1) {
+                void switchTo($, names[0]!, isNarrating && isWatched).then(() => $.ui.close({ id: PICK_PANE })).catch(() => undefined)
+                return
+              }
+              picking = { step: 'names', series: value }
+              $.ui.invalidate('ui.render')
+              void $.ui.open({ id: PICK_PANE, title: value, focus: true, closeOnEscape: true }).catch(() => undefined)
+            }}
+          />
+        </Box>
+      )
+    }
+    const series = picking.series
+    const names = list.find(g => g.series === series)?.names ?? []
+    return (
+      <Box flexDirection="column">
+        <Text bold>{series}</Text>
+        <Select
+          key={`${PICK_PANE}-names`}
+          autoFocus
+          value={names.includes(now.who) ? now.who : undefined}
+          options={names.map(name => ({ value: name, label: name === now.who ? `${name} (now)` : name }))}
+          onSelect={value => {
+            void switchTo($, value, isNarrating && isWatched).then(() => $.ui.close({ id: PICK_PANE })).catch(() => undefined)
+          }}
+        />
+      </Box>
+    )
   })
 
   on('prompt.submit', async ($, e, next) => {
