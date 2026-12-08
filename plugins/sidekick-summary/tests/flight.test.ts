@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { cast, chosen, everyone, fill, following, seat, setIn, turn } from '../hooks/flight'
+import { cast, chosen, everyone, fill, following, groups, match, pickAs, seat, setIn, START, turn } from '../hooks/flight'
 import type { Roster } from '../hooks/character'
 
 const ROSTER: Roster = {
@@ -106,4 +106,27 @@ describe('the auto Bar value', () => {
     }
     expect(cast({ ...now, who: 'B' }, roster, () => 0, series)).not.toBe('B')
   })
+})
+
+test('characters are grouped by series, Other last', () => {
+  const r = { calm: [{ name: 'A' }, { name: 'B' }], working: [{ name: 'C' }], burning: [] }
+  expect(groups(r, { A: 'Y', C: 'X' })).toEqual([
+    { series: 'X', names: ['C'] },
+    { series: 'Y', names: ['A'] },
+    { series: 'Other', names: ['B'] },
+  ])
+})
+
+test('a typed name matches the name or the slug, case ignored', () => {
+  const r = { calm: [{ name: 'George Costanza' }], working: [], burning: [] }
+  expect(match(r, ' george costanza ')?.name).toBe('George Costanza')
+  expect(match(r, 'George-Costanza')?.name).toBe('George Costanza')
+  expect(match(r, 'kramer')).toBeUndefined()
+  expect(match(r, '')).toBeUndefined()
+})
+
+test('a pick switches the character and greets again', () => {
+  const now = { ...START('sitcoms'), who: 'Dwight', greeted: true, narration: 'x', gist: 'y' }
+  expect(pickAs(now, 'Chandler')).toMatchObject({ who: 'Chandler', greeted: false, narration: null, gist: null })
+  expect(pickAs(now, 'Dwight')).toBe(now)
 })

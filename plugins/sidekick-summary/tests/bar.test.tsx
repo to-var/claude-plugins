@@ -764,7 +764,7 @@ for (const bar of Object.keys(BARS)) {
     }
   })
 
-  test(`${bar}: a session start registers /sidekick-summary:narrate`, { options: { bar } }, async ($, on) => {
+  test(`${bar}: a session start registers /sidekick-summary:narrate and pick`, { options: { bar } }, async ($, on) => {
     const names: string[] = []
     on('session.start', ($, e) => ({ cwd: e.cwd }))
     on('command.register', ($, e) => {
@@ -772,7 +772,7 @@ for (const bar of Object.keys(BARS)) {
       return { value: { command: e.name } } as never
     })
     await $.session.start(SESSION as never)
-    expect(names).toEqual(['narrate'])
+    expect(names).toEqual(['narrate', 'pick'])
   })
 
   test(`${bar}: a command that prints output gets a summary`, { options: { bar } }, async ($, on) => {
@@ -1070,4 +1070,145 @@ test(`while working, the character sums up the request in one sentence`, { optio
     expect(await ui.find({ type: 'Text', text: /Time to fix that login bug/ })).toBeUndefined()
     await ui.unmount()
   }
+})
+
+// /sidekick-summary:pick, on the sitcoms bar.
+const PICK = { bar: 'sitcoms', narrate: false }
+const pane = (surface: (typeof SURFACES)[number]) => ({
+  plugin: 'sidekick-summary',
+  surface,
+  component: 'Pane' as const,
+  requestId: 'sidekick-pick',
+  props: { title: 'Pick a character', isFocused: true, bodyColumns: 60, placement: 'dock' } as never,
+})
+const shows = async ($: Parameters<TestBody>[0], name: string): Promise<boolean> => {
+  const ui = await $.ui.mount(band('terminal'))
+  const found = await ui.find({ type: 'Text', text: new RegExp(`${esc(name)}:$`) })
+  await ui.unmount()
+  return found !== undefined
+}
+
+// The engine reads no real files in tests: each profile names its series.
+const SITCOM_SERIES: Record<string, string> = {
+  chandler: 'Friends', monica: 'Friends', phoebe: 'Friends', ross: 'Friends',
+  'jerry-seinfeld': 'Seinfeld', kramer: 'Seinfeld', 'george-costanza': 'Seinfeld',
+  rick: 'Rick and Morty',
+}
+const withSeries = (on: Parameters<TestBody>[1]): void => {
+  on('fs.read', ($, e) => {
+    const file = /([^/\\]+)\.md$/.exec(String((e as { path?: string }).path))?.[1] ?? ''
+    return { value: `# X\n\n- **Series:** ${SITCOM_SERIES[file] ?? 'Misc'}\n` } as never
+  })
+}
+
+test('pick with a typed name switches the character', { options: PICK }, async $ => {
+  // Kramer first, so the random first character is never Chandler.
+  await $.command.run({ command: 'pick', args: 'kramer' } as never)
+  const ran = await $.command.run({ command: 'pick', args: 'chandler' } as never)
+  expect(ran.text).toContain('Chandler is here now.')
+  expect(await shows($, 'Chandler')).toBe(true)
+})
+
+test('a series with one character switches on the series pick', { options: PICK }, async ($, on) => {
+  withSeries(on)
+  on('session.surfaces', () => ({ value: ['terminal'] }) as never)
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+  on('command.register', ($, e) => ({ value: { command: e.name } }) as never)
+  on('ui.open', () => ({ value: { isPlaced: true } }) as never)
+  on('ui.close', () => ({ value: undefined }) as never)
+  await $.session.start(SESSION as never)
+  await $.command.run({ command: 'pick', args: '' } as never)
+  const ui = await $.ui.mount(pane('terminal'))
+  await ui.select({ key: 'sidekick-pick-series', value: 'Rick and Morty' })
+  await ui.unmount()
+  expect(await shows($, 'Rick')).toBe(true)
+})
+
+test('pick takes the file slug, case ignored', { options: PICK }, async $ => {
+  await $.command.run({ command: 'pick', args: 'kramer' } as never)
+  const ran = await $.command.run({ command: 'pick', args: 'George-Costanza' } as never)
+  expect(ran.text).toContain('George Costanza is here now.')
+})
+
+test('pick with an unknown name changes nothing', { options: PICK }, async $ => {
+  const ran = await $.command.run({ command: 'pick', args: 'nobody' } as never)
+  expect(ran.text).toContain('No character named nobody in this bar.')
+})
+
+test('pick with a name from another bar says so', { options: PICK }, async $ => {
+  const ran = await $.command.run({ command: 'pick', args: 'kirby' } as never)
+  expect(ran.text).toContain('Kirby is in the smash-bros bar, not this one.')
+})
+
+test('pick of the current character changes nothing and calls no model', { options: { bar: 'sitcoms' } }, async ($, on) => {
+  let calls = 0
+  on('model.complete', () => {
+    calls += 1
+    return { value: { isAnswered: true, text: 'Hi.', usage: USAGE } } as never
+  })
+  await $.command.run({ command: 'pick', args: 'chandler' } as never)
+  const before = calls
+  const ran = await $.command.run({ command: 'pick', args: 'Chandler' } as never)
+  expect(ran.text).toContain('Chandler is already here.')
+  expect(calls).toBe(before)
+})
+
+test('pick with the bar off points to the Bar setting', { options: { bar: 'off' } }, async $ => {
+  const ran = await $.command.run({ command: 'pick', args: '' } as never)
+  expect(ran.text).toBe('No bar is on. Pick one with the Bar setting in /config.')
+})
+
+test('pick with no name in a headless run lists the series', { options: PICK }, async ($, on) => {
+  withSeries(on)
+  on('session.surfaces', () => ({ value: [] }) as never)
+  let opened = 0
+  on('ui.open', () => {
+    opened += 1
+    return { value: { isPlaced: true } } as never
+  })
+  const ran = await $.command.run({ command: 'pick', args: '' } as never)
+  expect(ran.text).toContain('Friends: ')
+  expect(ran.text).toContain('Seinfeld: ')
+  expect(opened).toBe(0)
+})
+
+test('pick with no name opens the series list, then the characters', { options: PICK }, async ($, on) => {
+  withSeries(on)
+  on('session.surfaces', () => ({ value: ['terminal'] }) as never)
+  const opens: unknown[] = []
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+  on('command.register', ($, e) => ({ value: { command: e.name } }) as never)
+  on('ui.open', ($, e) => {
+    opens.push(e)
+    return { value: { isPlaced: true } } as never
+  })
+  on('ui.close', () => ({ value: undefined }) as never)
+  await $.session.start(SESSION as never)
+  await $.command.run({ command: 'pick', args: '' } as never)
+  expect(opens[0]).toMatchObject({ id: 'sidekick-pick', focus: true, closeOnEscape: true })
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount(pane(surface))
+    expect(await ui.find({ type: 'Select', key: 'sidekick-pick-series' })).toBeDefined()
+    await ui.unmount()
+  }
+  const ui = await $.ui.mount(pane('terminal'))
+  await ui.select({ key: 'sidekick-pick-series', value: 'Friends' })
+  await ui.unmount()
+  const names = await $.ui.mount(pane('terminal'))
+  await names.select({ key: 'sidekick-pick-names', value: 'Chandler' })
+  await names.unmount()
+  expect(await shows($, 'Chandler')).toBe(true)
+})
+
+test('pick opens the pane after a reload, with no new session start', { options: PICK }, async ($, on) => {
+  withSeries(on)
+  let opened = 0
+  on('session.surfaces', () => ({ value: ['terminal'] }) as never)
+  on('ui.open', () => {
+    opened += 1
+    return { value: { isPlaced: true } } as never
+  })
+  const ran = await $.command.run({ command: 'pick', args: '' } as never)
+  expect(opened).toBe(1)
+  expect(ran.text).toBeUndefined()
 })
