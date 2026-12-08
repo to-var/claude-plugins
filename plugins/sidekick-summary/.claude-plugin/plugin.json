@@ -1,6 +1,6 @@
 {
   "name": "sidekick-summary",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Character bars above the prompt: a character for what Claude is doing, then a narration of each turn in their own voice and color.",
   "author": { "name": "Jose Tovar" },
   "types": "./types/index.d.ts",
@@ -15,7 +15,7 @@
     "narrate": {
       "type": "boolean",
       "title": "Narrate",
-      "description": "After each turn, the character on screen narrates what happened (one small Haiku call per turn).",
+      "description": "After each turn, the character on screen sums up your request, then narrates what happened (two small Haiku calls per turn).",
       "default": true
     }
   }
