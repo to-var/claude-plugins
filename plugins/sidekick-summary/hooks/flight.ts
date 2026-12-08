@@ -1,5 +1,6 @@
 import type { Flight, Helper, Mood } from '../types'
 import type { Character, Roster } from './character'
+import { slug } from './narration'
 
 export const START = (bar: string): Flight => ({
   bar,
@@ -106,3 +107,26 @@ export const following = (set: string | null, bars: Record<string, Roster>): str
 // list (an inherited object key such as toString counts as no bar).
 export const chosen = (wanted: unknown, bars: Record<string, Roster>): string | null =>
   typeof wanted === 'string' && wanted !== 'off' && Object.hasOwn(bars, wanted) ? wanted : null
+
+// The bar's characters by series for the pick list: series by name, the ones
+// with no series under Other at the end, names in roster order.
+export const groups = (roster: Roster, series: Record<string, string>): { series: string; names: string[] }[] => {
+  const byName = new Map<string, string[]>()
+  for (const { name } of everyone(roster)) {
+    const key = series[name] ?? 'Other'
+    byName.set(key, [...(byName.get(key) ?? []), name])
+  }
+  return [...byName.entries()]
+    .sort(([a], [b]) => (a === 'Other' ? 1 : b === 'Other' ? -1 : a.localeCompare(b)))
+    .map(([key, names]) => ({ series: key, names }))
+}
+
+// The character a typed name means: the name or the file slug, case ignored.
+export const match = (roster: Roster, typed: string): Character | undefined => {
+  const wanted = slug(typed.trim())
+  return wanted === '' ? undefined : everyone(roster).find(c => slug(c.name) === wanted)
+}
+
+// Hands the session to `name`, who greets again; the same character changes nothing.
+export const pickAs = (now: Flight, name: string): Flight =>
+  name === now.who ? now : { ...now, who: name, greeted: false, narration: null, gist: null }
