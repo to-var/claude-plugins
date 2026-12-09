@@ -9,19 +9,19 @@ How to run everything:
 
 ```
 python3 -m unittest discover -s tests
-claude plugin test plugins/customize
-claude plugin test plugins/sidekick-summary
-claude plugin test plugins/status-bar
+claude plugin test plugins/tovar-customize
+claude plugin test plugins/tovar-sidekick
+claude plugin test plugins/tovar-status-bar
 claude plugin validate .
 python3 tools/bars.py check
 ```
 
 Python test names are `file > Class.test_name`. Plugin test names are
-`file > test title`; in `plugins/sidekick-summary/tests/bar.test.tsx` every per-bar title
+`file > test title`; in `plugins/tovar-sidekick/tests/bar.test.tsx` every per-bar title
 runs once for each bar (`legendary-birds: ...`, `smash-bros: ...`), and every
 drawing test mounts on both the `terminal` and `desktop` surfaces.
 
-## customize engine: sets
+## tovar-customize engine: sets
 
 | User does | Must happen | Tests |
 |---|---|---|
@@ -41,7 +41,7 @@ drawing test mounts on both the `terminal` and `desktop` surfaces.
 | Plugin tips | Five fresh tips first, display name follows | test_parts_apply > ApplyTest.test_the_five_plugin_tips; test_parts > MixTest.test_the_plugin_tips_name_the_agent_names_set_else_the_tips_set |
 | Accented text | Survives create, read, export and printing | test_set_actions > CreateTest.test_accents_survive_create_read_and_export; test_cli > CliTest.test_accents_print_without_crashing |
 
-## customize engine: parts
+## tovar-customize engine: parts
 
 | User does | Must happen | Tests |
 |---|---|---|
@@ -53,10 +53,10 @@ drawing test mounts on both the `terminal` and `desktop` surfaces.
 | `<part> custom --file` and `clear` | Custom content wins over the set until cleared; rules checked | test_custom > CustomTest, CustomRulesTest (all tests) |
 | `<part> off`, `all off` | Your earlier values come back; a part never turned on is left alone | test_parts > BaselineTest (all tests), AllTest.test_off_turns_all_four_off_and_removes_the_active_files; test_parts_apply > ApplyTest.test_off_leaves_values_that_customize_did_not_write |
 | `agent-names active` | The set and names as JSON; none is an error; junk dropped | test_parts > ActiveNamesTest (all tests) |
-| A file edited outside customize | Reported with a diff, written again, the backup keeps the edit, status lists it per part | test_drift > PartDriftTest (all tests) |
+| A file edited outside tovar-customize | Reported with a diff, written again, the backup keeps the edit, status lists it per part | test_drift > PartDriftTest (all tests) |
 | A master written by a newer version | Every write refused | test_parts > NewerMasterTest.test_a_newer_master_stops_every_write |
 
-## customize engine: styles
+## tovar-customize engine: styles
 
 Run by the `answer-styles` plugin (`answer_styles.py`).
 
@@ -66,14 +66,14 @@ Run by the `answer-styles` plugin (`answer_styles.py`).
 | `style create --file / --from` | Saved when frontmatter name, description and body exist; bad drafts refused | test_style > StyleTest.test_create_saves_the_file_and_refuses_bad_ones, StyleTest.test_create_from_an_example, RulesTest.test_frontmatter_parses, RulesTest.test_problems |
 | `style update` and `delete` | Yours replaced or removed; the active one told to apply again or refused; examples refused | test_style > StyleTest.test_update_and_delete_rules, StyleTest.test_examples_cannot_be_updated_or_deleted |
 | `style apply` | `customize-<name>.md` written and `outputStyle` set; dry run and broken settings change nothing; switching removes the old file | test_style > StyleTest.test_apply_writes_the_style_file_and_the_setting, StyleTest.test_apply_dry_run_and_invalid_settings_change_nothing, StyleTest.test_apply_twice_changes_nothing_and_switching_removes_the_old_file; test_scenarios > StyleScenarioTest.test_apply_on_an_empty_settings_file |
-| `style off` | File and setting removed only when customize owns them; your own files left alone | test_style > StyleTest.test_off_removes_the_file_and_the_setting_only_if_customize_owns_it, StyleTest.test_off_leaves_a_style_the_user_picked_later; test_scenarios > StyleScenarioTest.test_off_never_touches_the_users_own_style_files, StyleScenarioTest.test_off_dry_run_changes_nothing, StyleScenarioTest.test_off_leaves_a_broken_settings_file_untouched |
+| `style off` | File and setting removed only when tovar-customize owns them; your own files left alone | test_style > StyleTest.test_off_removes_the_file_and_the_setting_only_if_customize_owns_it, StyleTest.test_off_leaves_a_style_the_user_picked_later; test_scenarios > StyleScenarioTest.test_off_never_touches_the_users_own_style_files, StyleScenarioTest.test_off_dry_run_changes_nothing, StyleScenarioTest.test_off_leaves_a_broken_settings_file_untouched |
 | Active detection and undo | A managed file whose name equals `outputStyle`; follows restores; later settings edits stay | test_scenarios > StyleScenarioTest.test_active_needs_a_managed_prefix_and_a_matching_frontmatter_name; test_style > StyleTest.test_active_name_follows_a_restore, StyleTest.test_undo_keeps_later_settings_edits |
-| A style edited outside customize | Reported and written again | test_drift > StyleDriftTest (all tests) |
+| A style edited outside tovar-customize | Reported and written again | test_drift > StyleDriftTest (all tests) |
 | `style show / check / list` | Text shown, check fails on a broken file | test_style > StyleTest.test_show_check_list |
 
-## customize engine: memory
+## tovar-customize engine: memory
 
-Run by the `memory-snippets` plugin (`memory_snippets.py`).
+Run by the `memory-snippets` plugin (`global_claudemd.py`).
 
 | User does | Must happen | Tests |
 |---|---|---|
@@ -84,10 +84,10 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 | `memory apply` | Writes edited snippets; nothing enabled leaves CLAUDE.md alone; missing snippet a clear error | test_memory > MemoryTest.test_update_of_an_enabled_snippet_needs_apply_to_reach_claude_md, MemoryTest.test_a_missing_enabled_snippet_is_a_clear_error; test_scenarios > MemoryScenarioTest.test_apply_with_nothing_enabled_leaves_claude_md_alone |
 | Text outside the block, CRLF | Kept byte for byte; a CRLF file stays CRLF | test_memory > MergeTest.test_windows_line_endings_are_kept; test_scenarios > MemoryScenarioTest.test_text_outside_the_block_is_kept_byte_for_byte, MemoryScenarioTest.test_a_crlf_claude_md_stays_crlf_through_enable_and_disable |
 | Broken or doubled block | Every write refused, file untouched | test_memory > MergeTest.test_half_or_repeated_or_reversed_markers_stop_the_write, MemoryTest.test_two_blocks_stop_every_write; test_scenarios > MemoryScenarioTest.test_a_broken_block_stops_disable_order_and_apply_too |
-| A block edited outside customize | Reported and written again | test_drift > MemoryDriftTest (all tests) |
+| A block edited outside tovar-customize | Reported and written again | test_drift > MemoryDriftTest (all tests) |
 | Dry run, delete, enabled after restore | Diff only; enabled refused; list follows the files | test_memory > MemoryTest.test_dry_run_shows_a_diff_and_writes_nothing, MemoryTest.test_delete_of_an_enabled_snippet_is_refused, MemoryTest.test_enabled_follows_the_real_file_after_a_restore |
 
-## customize engine: undo and status
+## tovar-customize engine: undo and status
 
 | User does | Must happen | Tests |
 |---|---|---|
@@ -98,7 +98,7 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 | Restore of files a change created | They are deleted | test_engine > ApplyChangesTest.test_restore_deletes_files_the_change_created; test_scenarios > UndoTest.test_restore_after_apply_on_no_settings_deletes_the_created_file |
 | Restore of a bad, unknown or newer backup, or over a newer master | Clear error, nothing written | test_backups > NewerAndBrokenManifestTest, NewerMasterRestoreTest (all tests); test_scenarios > UndoTest.test_restore_of_an_unknown_backup_fails_cleanly |
 
-## customize engine: errors
+## tovar-customize engine: errors
 
 | User does | Must happen | Tests |
 |---|---|---|
@@ -111,17 +111,17 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 | A file write fails | Reported on stderr, exit 1, no traceback | test_cli > CliTest.test_a_file_error_is_reported_not_a_traceback, CliTest.test_errors_go_to_stderr_with_exit_code_one |
 | Safe writes | Changed files backed up, unchanged skipped, accents and line endings kept | test_engine > ApplyChangesTest (all tests) |
 
-## customize skills
+## tovar-customize skills
 
 | User does | Must happen | Tests |
 |---|---|---|
-| Runs any `/customize:*` or `manage` skill | Each has a name and description, every command is a real action of its own plugin's script, every action is taught, changes are previewed, it never says to edit files by hand | test_skills > SkillsTest (all tests) |
+| Runs any `/tovar-customize:*` or `manage` skill | Each has a name and description, every command is a real action of its own plugin's script, every action is taught, changes are previewed, it never says to edit files by hand | test_skills > SkillsTest (all tests) |
 | Runs a part skill | Shows what is on, uses a set, custom, clear, off, only its own part | test_skills > PartSkillTest (all tests) |
-| Runs `/customize:all` | One set, one preview, one apply and one undo; tmux only suggested | test_skills > AllSkillTest (all tests) |
+| Runs `/tovar-customize:all` | One set, one preview, one apply and one undo; tmux only suggested | test_skills > AllSkillTest (all tests) |
 | Talks a set, style or snippet into shape | One question per step, preview, dry run, yes prompt | Not testable here: a skill is a conversation with the model. Hand check in SMOKE_TESTS.md |
 | Restarts Claude Code after apply | Spinner verbs, tips, announcements and output style show | Not testable here: needs a real Claude Code restart reading the settings file. Hand check in SMOKE_TESTS.md |
 
-## customize sub-agent names
+## tovar-customize sub-agent names
 
 | User does | Must happen | Tests |
 |---|---|---|
@@ -131,14 +131,14 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 | Spawns a sub-agent with no names | The description is left alone | hooks.test.ts > with no names, the description is left alone; with no active names, the description is left alone |
 | Engine answer is broken | Treated as no names | names-data.test.ts |
 
-## sidekick-summary
+## tovar-sidekick
 
 | User does | Must happen | Tests |
 |---|---|---|
 | Bar setting `legendary-birds` or `smash-bros` | That bar's characters show, looks read from its own profile files | bar.test.tsx > (per bar) an idle character thinks before the first prompt; the look comes from the bar's own profile files |
-| Bar setting `off` | Nothing drawn, no model call, `/sidekick-narrate` says how to turn a bar on | bar.test.tsx > off draws nothing and never calls the model |
+| Bar setting `off` | Nothing drawn, no model call, `/tovar-sidekick:narrate` says how to turn a bar on | bar.test.tsx > off draws nothing and never calls the model |
 | Bar setting with an unknown value | Read as the default bar, never "undefined" | bar.test.tsx > an unknown Bar value no-such-bar reads as the default bar; an unknown Bar value toString reads as the default bar; flight.test.ts > only a bar the list really holds is on |
-| Session starts | `/sidekick-narrate` registered, a random idle character on screen | bar.test.tsx > (per bar) a session start registers /sidekick-narrate (added); a new session starts on a random character |
+| Session starts | `/tovar-sidekick:narrate` registered, a random idle character on screen | bar.test.tsx > (per bar) a session start registers /tovar-sidekick:narrate (added); a new session starts on a random character |
 | Looks above the prompt | The character sits in its own box | bar.test.tsx > the character sits in its own box |
 | Prompt sent | Working character and "N tool calls so far" | bar.test.tsx > (per bar) a working character shows while a turn runs |
 | Tool call fails | Burning character with the failure count | bar.test.tsx > (per bar) a failed tool call brings on a burning character |
@@ -150,14 +150,14 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 | Profile file missing | Default emoji and the mood's color, prompt still sent | bar.test.tsx > (per bar) a missing profile file falls back to the default emoji and mood color (added); narration.test.ts > a profile without emoji or color uses the defaults (added) |
 | Model sends very long text | Clipped with an ellipsis | bar.test.tsx > (per bar) a very long narration is clipped (added); narration.test.ts > tidy clips long text to the limit with an ellipsis (added) |
 | Model sends markdown or wrapping quotes | Line-start marks, paired emphasis, paired code ticks and wrapping quotes tidied away; lone stars, ticks and underscores (2*3=6, footnote*, __init__, snake_case) kept | bar.test.tsx > (per bar) markdown and wrapping quotes from the model are tidied away (added, was a bug); narration.test.ts > tidy drops markdown and wrapping quotes but keeps snake_case words; tidy keeps lone stars, ticks and underscores, which are facts; tidy drops paired emphasis and a list mark around sounds (added) |
-| `/sidekick-narrate` | Recap in the character voice; empty session has nothing to say; silent character gets sounds then thoughts; model failure says the voice was lost; works with Narrate off | bar.test.tsx > (per bar) /sidekick-narrate recaps the whole session in the character voice; /sidekick-narrate with an empty session has nothing to say; /sidekick-narrate gives a silent character sounds, then thoughts; /sidekick-narrate says so when the model gives no answer; /sidekick-narrate says so when the model call fails outright (was a bug); /sidekick-narrate still recaps when Narrate is off (added) |
+| `/tovar-sidekick:narrate` | Recap in the character voice; empty session has nothing to say; silent character gets sounds then thoughts; model failure says the voice was lost; works with Narrate off | bar.test.tsx > (per bar) /tovar-sidekick:narrate recaps the whole session in the character voice; /tovar-sidekick:narrate with an empty session has nothing to say; /tovar-sidekick:narrate gives a silent character sounds, then thoughts; /tovar-sidekick:narrate says so when the model gives no answer; /tovar-sidekick:narrate says so when the model call fails outright (was a bug); /tovar-sidekick:narrate still recaps when Narrate is off (added) |
 | Helper agent finishes | Nothing changes on the bar | bar.test.tsx > (per bar) a helper agent finishing changes nothing on the bar |
 | Next prompt before a narration lands | Late narration dropped | bar.test.tsx > (per bar) a late narration never lands under a newer character |
 | Survey shows above the prompt | Bar steps aside | bar.test.tsx > (per bar) the bar steps aside while a survey shows (added) |
 | Old or other-bar saved state | Filled in, never "undefined", never leaks | bar.test.tsx > (per bar) state saved by an older version never shows "undefined"; state saved by another bar never leaks in; switching bars mid-session opens on a random character of the new bar; flight.test.ts > state from another bar starts fresh; state with missing fields fills in, never undefined; narration.test.ts > the caption never shows undefined for any mood (added) |
 | Many state changes | Shuffled rounds, never the same character twice in a row | bar.test.tsx > (per bar) each state change shows the next character of a shuffled round; flight.test.ts > a round shows every character once, never twice in a row; indexes past the end of a shorter roster are dropped |
 | Profile file names | Built from the character name as the script expects | narration.test.ts > slug matches the profile file names (added) |
-| `/sidekick-narrate` on a long session | Newest text kept, tools named | narration.test.ts > the transcript keeps the newest text and names the tools (added) |
+| `/tovar-sidekick:narrate` on a long session | Newest text kept, tools named | narration.test.ts > the transcript keeps the newest text and names the tools (added) |
 | Changes Bar in `/config` then `/reload-plugins` | New bar shows | Not testable here: the test kit sets options per test and cannot reload a plugin mid-test. Covered per bar by the option tests; hand check in SMOKE_TESTS.md |
 | Real Haiku narration quality | Voice fits the profile | Not testable here: needs a live model. Hand check in SMOKE_TESTS.md |
 
@@ -170,7 +170,7 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 | Apply over your own config, then `tmux off` | Saved twice, never overwritten by a managed file, restored byte for byte | test_tmux_skins > BackupAndOffTest (all tests) |
 | `tmux off` with copies or the record lost or broken | Restored from what is left, else refused with nothing changed | test_tmux_skins > LostOriginalTest (all tests) |
 | Opens the menu | Layout sketches fit the window; the popup gets the client | test_tmux_skins > MenuTest (all tests; three need curses) |
-| Runs `/tmux-skins:tmux` | Every command is a real action; the refusal is explained; current names only | test_tmux_skins > SkillTest (all tests) |
+| Runs `/tovar-tmux-skin:add` | Every command is a real action; the refusal is explained; current names only | test_tmux_skins > SkillTest (all tests) |
 | Uses a real tmux | The config loads and the menu works | test_tmux_skins > ApplyTest.test_every_skin_renders_a_config_tmux_accepts (needs tmux). Hand check in SMOKE_TESTS.md |
 
 ## shared master file
@@ -193,18 +193,18 @@ Run by the `memory-snippets` plugin (`memory_snippets.py`).
 | `overlap <bar> <set>` | Verbs equal to a thinking action (own or generic) or naming a character flagged; unknown bar or set fails; quoted brackets parsed; no data folder argument | test_bars > OverlapTest (all tests), RosterParsingTest.test_a_bracket_inside_a_quoted_thinking_action_does_not_cut_the_list |
 | No command, unknown command, wrong arguments | Usage printed, non-zero exit | test_bars > ScriptUsageTest.test_no_command_or_an_unknown_one_prints_the_usage, ScriptUsageTest.test_each_command_explains_wrong_arguments (added) |
 
-## architect-mode
+## tovar-sme
 
 | User does | Must happen | Tests |
 |---|---|---|
-| Installs it | No lock, pane, popup or settings | test_architect_mode > PluginTest.test_it_is_not_a_gate |
-| Starts a run | Picks jobs and checklists; the skill loads small files only when needed | test_architect_mode > PluginTest.test_skill_is_small_and_links_every_file, PluginTest.test_skill_picks_jobs_and_checklists |
-| Reaches a decision | A pros and cons table, then a question | test_architect_mode > PluginTest.test_every_decision_shows_a_table_then_asks |
-| Picks a design talk | One teacher per topic, closed by the user | test_architect_mode > PluginTest.test_design_talk_uses_one_teacher_per_topic, PluginTest.test_teacher_closes_with_the_notification, PluginTest.test_teacher_is_the_only_agent_and_cannot_write |
-| Says go | Nothing changes before it; drift is recorded and reported | test_architect_mode > PluginTest.test_run_waits_records_drift_and_reports |
-| Audits or refactors | Backlog kept, tests and proof required | test_architect_mode > PluginTest.test_audit_and_refactor_keep_their_safety |
-| Learns something | Saved as general data in the memory folder | test_architect_mode > PluginTest.test_memory_is_general_data |
-| Needs a library | Official MCP, plugin and docs first, nothing installed without a yes | test_architect_mode > PluginTest.test_libraries_prefer_official_sources |
+| Installs it | No lock, pane, popup or settings | test_sme > PluginTest.test_it_is_not_a_gate |
+| Starts a run | Picks jobs and checklists; the skill loads small files only when needed | test_sme > PluginTest.test_skill_is_small_and_links_every_file, PluginTest.test_skill_picks_jobs_and_checklists |
+| Reaches a decision | A pros and cons table, then a question | test_sme > PluginTest.test_every_decision_shows_a_table_then_asks |
+| Picks a design talk | One teacher per topic, closed by the user | test_sme > PluginTest.test_design_talk_uses_one_teacher_per_topic, PluginTest.test_teacher_closes_with_the_notification, PluginTest.test_teacher_is_the_only_agent_and_cannot_write |
+| Says go | Nothing changes before it; drift is recorded and reported | test_sme > PluginTest.test_run_waits_records_drift_and_reports |
+| Audits or refactors | Backlog kept, tests and proof required | test_sme > PluginTest.test_audit_and_refactor_keep_their_safety |
+| Learns something | Saved as general data in the memory folder | test_sme > PluginTest.test_memory_is_general_data |
+| Needs a library | Official MCP, plugin and docs first, nothing installed without a yes | test_sme > PluginTest.test_libraries_prefer_official_sources |
 
 ## status-bar
 

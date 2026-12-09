@@ -2,45 +2,45 @@
 
 Skills cannot be tested by a script. Run these by hand after a change to a skill.
 Use a scratch config folder so nothing real changes:
-`CLAUDE_CONFIG_DIR=/tmp/customize-try claude --plugin-dir plugins/customize --plugin-dir plugins/answer-styles --plugin-dir plugins/memory-snippets`
+`CLAUDE_CONFIG_DIR=/tmp/customize-try claude --plugin-dir plugins/tovar-customize --plugin-dir plugins/tovar-styles --plugin-dir plugins/memory-snippets`
 
-## /customize:all
+## /tovar-customize:all
 1. Say "make a Pokemon-lite set". Expect one question per step, each with a recommended option and one context question for tone and topics.
 2. Reach the preview and ask for one change. Expect only that part to change.
-3. Expect the draft to be saved with `set create`. Run `/customize:all` and list: the new set shows as `yours`.
+3. Expect the draft to be saved with `set create`. Run `/tovar-customize:all` and list: the new set shows as `yours`.
 4. Apply it. Expect a dry run first, then a yes prompt, then a restart reminder.
 5. Turn everything off. Expect the same dry run and yes prompt.
 
-## /customize:spinner, :tips, :startup, :agent-names
+## /tovar-customize:spinner, :tips, :startup, :agent-names
 1. In each, pick a set for that part only. Expect a dry run, a yes prompt, and the other parts unchanged in `status`.
 2. Give the part your own content, then clear it. Expect your content to win until it is cleared.
 3. Turn the part off. Expect your earlier value back.
 
-## /answer-styles:manage
+## /tovar-styles:change
 1. Create a style. Expect purpose, voice and rules questions, and a preview.
 2. Apply and turn off. Expect the dry run, the yes prompt and a restart reminder.
 
-## /memory-snippets:manage
+## /tovar-customize:global-claudemd
 1. Create a snippet, then enable it. Expect the dry run to show a diff of `CLAUDE.md` before anything is written.
 2. Put your own text above the block in `CLAUDE.md`, then disable the snippet. Expect your text to stay.
 
-## /customize:undo
+## /tovar-customize:undo
 1. Run status. Expect the parts, style and snippets to match the steps above.
 2. Restore the backup from step 4 of the set test. Expect a dry run, a yes prompt, and status to match the state before that apply.
 
 ## Sub-agent names
 1. Apply a set, restart, then ask Claude to start two sub-agents. Expect each to show a different name from the set.
 
-## sidekick-summary
+## tovar-sidekick
 1. Install it, open `/config`, set Bar to `legendary-birds`, run `/reload-plugins`. Expect two lines above the prompt with a bird.
-2. Finish a turn. Expect a short narration in that character's voice, then `/sidekick-narrate` for a recap.
+2. Finish a turn. Expect a short narration in that character's voice, then `/tovar-sidekick:narrate` for a recap.
 3. Run `/compact`. Expect an idle character, the facts line "ran /compact", then a short summary of the command.
 4. Ask Claude to ask you a question with a recommended option. Expect the character above the dialog, "is reading the question", then a short take on why the recommended option fits. With no recommended option, expect a short line for the moment instead.
 5. Set Narrate off. Expect no narration after the next turn. Set Bar to off. Expect the lines to go away.
 
 ## tmux-skins
-Use a scratch home so nothing real changes: `HOME=/tmp/tmux-skins-try claude --plugin-dir plugins/tmux-skins`. Put a `~/.tmux.conf` of your own there first.
-1. Run `/tmux-skins:tmux` with a set active. Expect the matching skin suggested first, a dry run, a yes prompt, then a note that your config was saved. Check that `~/.tmux.conf.before-tmux-skins` holds it.
+Use a scratch home so nothing real changes: `HOME=/tmp/tmux-skins-try claude --plugin-dir plugins/tovar-tmux-skin`. Put a `~/.tmux.conf` of your own there first.
+1. Run `/tovar-tmux-skin:add` with a set active. Expect the matching skin suggested first, a dry run, a yes prompt, then a note that your config was saved. Check that `~/.tmux.conf.before-tmux-skins` holds it.
 2. In tmux press `Ctrl+b`, then `Ctrl+b` again. Expect the menu in the skin's colors. Open Windows and Panes: expect a visual map, arrow keys moving the highlight, `Enter` switching to it.
 3. Ask for a skin for a set with none. Expect questions about colors, frame and layout, then a saved skin that `tmux list` shows as `yours`.
 4. Open Layouts with 3 panes. Expect five previews. Apply one: the real panes rearrange. Press `r` for Rotate.

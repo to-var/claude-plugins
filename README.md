@@ -1,16 +1,15 @@
 # claude-plugins
 
-Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins, a status bar and architect mode. Seven plugins in one marketplace.
+Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins, a status bar and subject matter experts (SME). Six plugins in one marketplace, all named `tovar-*`.
 
 | Plugin | What it does |
 |---|---|
-| [customize](plugins/customize/README.md) | Spinner verbs, tips, startup lines and subagent names. |
-| [answer-styles](plugins/answer-styles/README.md) | Output styles, which change how Claude words answers. |
-| [memory-snippets](plugins/memory-snippets/README.md) | Snippets of your global `CLAUDE.md`. |
-| [sidekick-summary](plugins/sidekick-summary/README.md) | Character bars that narrate each turn. |
-| [tmux-skins](plugins/tmux-skins/README.md) | A tmux config and menu with skins. |
-| [status-bar](plugins/status-bar/README.md) | A status line with usage limits, codegraph state and token use. |
-| [architect-mode](plugins/architect-mode/README.md) | Teaches while you decide, plans the run, and reports how it went. |
+| [tovar-customize](plugins/tovar-customize/README.md) | Spinner verbs, tips, startup lines, subagent names and snippets of your global `CLAUDE.md`. |
+| [tovar-styles](plugins/tovar-styles/README.md) | Output styles, which change how Claude words answers. |
+| [tovar-sidekick](plugins/tovar-sidekick/README.md) | Character bars that narrate each turn. |
+| [tovar-tmux-skin](plugins/tovar-tmux-skin/README.md) | A tmux config and menu with skins. |
+| [tovar-status-bar](plugins/tovar-status-bar/README.md) | A status line with usage limits, codegraph state and token use. |
+| [tovar-sme](plugins/tovar-sme/README.md) | Subject matter experts (SME) teach while you decide, plan the run, and report how it went. |
 
 ## Install
 
@@ -18,31 +17,41 @@ Needs `python3`.
 
 ```
 claude plugin marketplace add to-var/claude-plugins
-claude plugin install customize@tovar
-claude plugin install answer-styles@tovar
-claude plugin install memory-snippets@tovar
-claude plugin install sidekick-summary@tovar
-claude plugin install tmux-skins@tovar
-claude plugin install status-bar@tovar
-claude plugin install architect-mode@tovar
+claude plugin install tovar-customize@tovar
+claude plugin install tovar-styles@tovar
+claude plugin install tovar-sidekick@tovar
+claude plugin install tovar-tmux-skin@tovar
+claude plugin install tovar-status-bar@tovar
+claude plugin install tovar-sme@tovar
 ```
 
 Then restart Claude Code. Versions and what changed are in [CHANGELOG.md](CHANGELOG.md).
 
+### Moving from the old names
+
+Before version 1.0.0 the plugins had other names. An update does not move you over. Uninstall the old ones, then install the new ones above:
+
+```
+claude plugin uninstall customize@tovar answer-styles@tovar memory-snippets@tovar sidekick-summary@tovar tmux-skins@tovar status-bar@tovar architect-mode@tovar
+```
+
+Your saved sets, styles and snippets move from `<config>/customize` to `<config>/tovar-customize` the first time a tovar-customize command runs, with a backup. SME notes move from `<config>/architect-mode` to `<config>/tovar-sme` the first time you run `/tovar-sme:start`. Plugin options (the sidekick Bar and Narrate) start at their defaults: set them again in `/config`.
+
 To work on the plugins from a local copy, use `claude plugin marketplace add <path to this repo>` as the first command instead.
 
-## customize
+## tovar-customize
 
 You make and change your own items through skills. A small program writes the files and backs them up first, so you never edit settings by hand.
 
 | Command | What you can do |
 |---|---|
-| `/customize:all` | One subject builds one set of UI text (spinner verbs, tips, startup lines, subagent names) and applies it with one undo. List, show, change, check, import, export and delete sets, or turn all four off. |
-| `/customize:spinner` | Spinner verbs only: use a set, write your own, clear them or turn it off. |
-| `/customize:tips` | The same for the spinner tips and their label. |
-| `/customize:startup` | The same for the startup lines. |
-| `/customize:agent-names` | The same for subagent names. |
-| `/customize:undo` | See what is active. Restore a backup, also one made by `answer-styles` or `memory-snippets`. |
+| `/tovar-customize:all` | One subject builds one set of UI text (spinner verbs, tips, startup lines, subagent names) and applies it with one undo. List, show, change, check, import, export and delete sets, or turn all four off. |
+| `/tovar-customize:spinner` | Spinner verbs only: use a set, write your own, clear them or turn it off. |
+| `/tovar-customize:tips` | The same for the spinner tips and their label. |
+| `/tovar-customize:startup` | The same for the startup lines. |
+| `/tovar-customize:agents` | The same for subagent names. |
+| `/tovar-customize:undo` | See what is active. Restore a backup, also one made by `tovar-styles`. |
+| `/tovar-customize:global-claudemd` | Snippets of your global `CLAUDE.md`: make, change, enable, disable, reorder, delete or list. |
 
 It ships examples: the Pokemon, Movies, Videogames, Memes, Pop culture, Sitcoms and Super Smash Bros. sets. They are read-only. Copy one to make it yours ("start from an example"), then change your copy. A name you make hides an example with the same name.
 
@@ -52,27 +61,23 @@ Each of the four parts is chosen on its own, so you can mix sets. A part shows y
 
 When subagent names are on, each sub-agent Claude starts gets a name from that list, without repeats until every name was used. Needs `python3`, and a restart after changing the names.
 
-## answer-styles
+## tovar-styles
 
-An output style changes how Claude words its answers. Installing it installs `customize` too, which handles status and undo.
+An output style changes how Claude words its answers. Installing it installs `tovar-customize` too, which handles status and undo.
 
 | Command | What you can do |
 |---|---|
-| `/answer-styles:manage` | Make an output style, change, apply, turn off, delete or list. |
+| `/tovar-styles:add` | Make a new output style. |
+| `/tovar-styles:change` | Change, apply, delete or list your styles. |
+| `/tovar-styles:off` | Turn the active style off. |
 
 It ships the ELI5 style as a read-only example. Copy it to make it yours.
 
-## memory-snippets
+## Global CLAUDE.md snippets (tovar-customize)
 
-Snippets are short pieces of your global `CLAUDE.md`, for example commit rules. The text of each enabled snippet is copied into one marked block, and the rest of the file is never touched. Installing it installs `customize` too, which handles status and undo.
+Snippets are short pieces of your global `CLAUDE.md`, for example commit rules. The text of each enabled snippet is copied into one marked block, and the rest of the file is never touched. Use `/tovar-customize:global-claudemd`. It ships a plain-writing snippet as a read-only example.
 
-| Command | What you can do |
-|---|---|
-| `/memory-snippets:manage` | Make a snippet, change, enable, disable, reorder, delete or list. |
-
-It ships a plain-writing snippet as a read-only example. Copy it to make it yours.
-
-## sidekick-summary
+## tovar-sidekick
 
 A character above the prompt: their name, then a line in their own words, in their color. One random character serves each session: they greet you, think while Claude works, tell you about each turn and leave with a goodbye line at exit. A `/clear` picks a new one. Each running subagent gets a character of its own, shown on the bar and on its row in the agent list. Silent characters make their sounds, then think the summary on the next line.
 
@@ -87,17 +92,17 @@ A character above the prompt: their name, then a line in their own words, in the
 | `legendary-birds` | Articuno, Zapdos and Moltres. |
 | `sitcoms` | Sitcom characters. |
 
-Some bars come as a pack with a set on the same subject, checked so the spinner verbs never repeat a bar character's thinking actions. For the full Super Smash Bros. pack, apply the `smash-bros` set with `/customize:all` and restart: with Bar on `auto`, its bar follows. The `sitcoms` set and bar are a pack too.
+Some bars come as a pack with a set on the same subject, checked so the spinner verbs never repeat a bar character's thinking actions. For the full Super Smash Bros. pack, apply the `smash-bros` set with `/tovar-customize:all` and restart: with Bar on `auto`, its bar follows. The `sitcoms` set and bar are a pack too.
 
-`/sidekick-narrate` recaps the whole session. Each character's voice, emoji and color live in their own profile file: edit it to change how they talk, then run `/reload-plugins` to apply it.
+`/tovar-sidekick:narrate` recaps the whole session. Each character's voice, emoji and color live in their own profile file: edit it to change how they talk, then run `/reload-plugins` to apply it.
 
 ### Making a bar or a pack
 
-Open Claude Code in this repo and ask for a bar ("make a Zelda bar") or a pack ("make a Zelda pack", a set and a matching bar, checked so the spinner verbs never repeat the bar). The `new-bar` and `new-pack` skills plan it with you and build it. By hand:
+Open Claude Code in this repo and ask for a bar ("make a Zelda bar") or a pack ("make a Zelda pack", a set and a matching bar, checked so the spinner verbs never repeat the bar). The `tovar-sidekick-add` and `tovar-pack-add` skills plan it with you and build it. By hand:
 
 ```
 python3 tools/bars.py new zelda   # scaffold from tools/bar-template
-# fill in plugins/sidekick-summary/bars/zelda/roster.ts and one profile per character in characters/
+# fill in plugins/tovar-sidekick/bars/zelda/roster.ts and one profile per character in characters/
 python3 tools/bars.py check zelda                       # roster, profiles, checker, tests
 python3 tools/bars.py overlap zelda zelda               # set verbs vs the bar
 python3 tools/bars.py register clock "What it does"     # list another plugin
@@ -105,7 +110,7 @@ python3 tools/bars.py register clock "What it does"     # list another plugin
 
 A new bar is only data, so it shares the one engine. Pick it with the Bar setting, then run `/reload-plugins`.
 
-## tmux-skins
+## tovar-tmux-skin
 
 Skins for tmux that can follow your active set: a clean config (clear active pane, status bar that lights up on the prefix) and a game-style menu.
 
@@ -120,7 +125,7 @@ Skins for tmux that can follow your active set: a clean config (clear active pan
 | Tools | Scratch terminal, system monitor, disk space, system log and listening ports, each in a popup over your work. Add your own in `~/.config/tmux/tmux-skins-tools.json`. |
 | System | Copy mode, reload config, send `Ctrl+b`, detach. |
 
-Run `/tmux-skins:tmux` to apply a **skin**. A skin sets the colors, border, cursor and layout of the status bar and menu. A skin named like a set is picked when that set is active (the one your spinner verbs come from):
+Run `/tovar-tmux-skin:add` to set it up or make a skin, `/tovar-tmux-skin:pick` to choose a **skin**, and `/tovar-tmux-skin:off` to remove it. A skin sets the colors, border, cursor and layout of the status bar and menu. A skin named like a set is picked when that set is active (the one your spinner verbs come from):
 
 | Skin | Look |
 |---|---|
@@ -135,20 +140,20 @@ Run `/tmux-skins:tmux` to apply a **skin**. A skin sets the colors, border, curs
 Applying a skin saves your existing `~/.tmux.conf` first, in the plugin data folder and as `~/.tmux.conf.before-tmux-skins`, and `off` puts it back. If neither copy can be found, `off` leaves your config alone and says what to do. The menu files live in `~/.config/tmux/tmux-skins`. Your own tools file sits next to it and is never overwritten. For a set without a skin, ask for one ("make a skin for my Star Wars set"). Needs `python3` and `tmux` 3.2 or newer (for the popup).
 
 ```
-python3 plugins/tmux-skins/scripts/tmux_skins.py tmux list                  # skins, the applied one and the set match
-python3 plugins/tmux-skins/scripts/tmux_skins.py tmux apply --dry-run --data <folder>   # follow the active set, show the change
-python3 plugins/tmux-skins/scripts/tmux_skins.py tmux create zelda2 --file draft.json --data <folder>
+python3 plugins/tovar-tmux-skin/scripts/tmux_skin.py tmux list                  # skins, the applied one and the set match
+python3 plugins/tovar-tmux-skin/scripts/tmux_skin.py tmux apply --dry-run --data <folder>   # follow the active set, show the change
+python3 plugins/tovar-tmux-skin/scripts/tmux_skin.py tmux create zelda2 --file draft.json --data <folder>
 ```
 
-## status-bar
+## tovar-status-bar
 
-A status line with context and usage limits, codegraph state and exact token use per agent. Details are in [plugins/status-bar/README.md](plugins/status-bar/README.md).
+A status line with context and usage limits, codegraph state and exact token use per agent. Details are in [plugins/tovar-status-bar/README.md](plugins/tovar-status-bar/README.md).
 
-## architect-mode
+## tovar-sme
 
-A pre-building assistant: it teaches while you decide, plans the run, and reports plan against reality. Start it with `/architect-mode:architect`.
+Subject matter experts (SME) before you build: they teach while you decide, plan the run, and report plan against reality. Start with `/tovar-sme:start`.
 
-Details are in [plugins/architect-mode/README.md](plugins/architect-mode/README.md).
+Details are in [plugins/tovar-sme/README.md](plugins/tovar-sme/README.md).
 
 ## Desktop app
 
