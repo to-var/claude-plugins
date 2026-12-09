@@ -4,7 +4,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import ANSWER_STYLES, Case, ns
+from helpers import STYLES, Case, ns
 from engine import CustomizeError, files, style
 
 GOOD = "---\nname: Plain\ndescription: short and plain\nkeep-coding-instructions: true\n---\n\nWrite in plain words.\n"
@@ -153,7 +153,7 @@ class ShippedStyleTest(Case):
         env = {k: v for k, v in os.environ.items() if k != "CUSTOMIZE_EXAMPLES"}
 
         def run(*args):
-            done = subprocess.run([sys.executable, str(ANSWER_STYLES), "style", *args], env=env,
+            done = subprocess.run([sys.executable, str(STYLES), "style", *args], env=env,
                                   capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             return done.stdout

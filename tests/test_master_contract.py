@@ -1,4 +1,4 @@
-"""The master file is read by the engine of three plugins and by tmux-skins, which update apart.
+"""The master file is read by the engine of three plugins and by tovar-tmux-skin, which update apart.
 
 tests/fixtures/master-v1.json is a master of format 1. Never change it to make a test pass: a reader
 that no longer understands it breaks the files of real users.
@@ -11,8 +11,8 @@ from helpers import REPO, Case
 
 from engine import CustomizeError, formats, master
 
-sys.path.insert(0, str(REPO / "plugins" / "tmux-skins" / "scripts"))
-import tmux_skins  # noqa: E402
+sys.path.insert(0, str(REPO / "plugins" / "tovar-tmux-skin" / "scripts"))
+import tmux_skin  # noqa: E402
 
 FIXTURE = REPO / "tests" / "fixtures" / "master-v1.json"
 
@@ -49,13 +49,13 @@ class MasterContractTest(Case):
         self.assertEqual((self.home / "settings.json").read_bytes(), before)
 
     def test_tmux_skins_follows_the_spinner_set(self):
-        self.assertEqual(tmux_skins.active_set(), "pokemon")
-        self.assertEqual(tmux_skins.pick_skin(None)[0], "pokemon")
+        self.assertEqual(tmux_skin.active_set(), "pokemon")
+        self.assertEqual(tmux_skin.pick_skin(None)[0], "pokemon")
 
     def test_tmux_skins_uses_the_default_skin_for_a_higher_format(self):
         self.newer()
-        self.assertIsNone(tmux_skins.active_set())
-        self.assertEqual(tmux_skins.pick_skin(None)[0], "default")
+        self.assertIsNone(tmux_skin.active_set())
+        self.assertEqual(tmux_skin.pick_skin(None)[0], "default")
 
 
 if __name__ == "__main__":

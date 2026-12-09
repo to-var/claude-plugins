@@ -63,8 +63,8 @@ class CliTest(Case):
     def test_hints_of_a_style_and_a_snippet_name_their_own_command(self):
         style = self.tmp / "style.md"
         style.write_text("---\nname: X\ndescription: x\n---\n\nShort.\n", encoding="utf-8")
-        for area, script, hold, undo in (("style", "answer_styles.py", "apply", "style off"),
-                                         ("memory", "memory_snippets.py", "enable", "memory disable x")):
+        for area, script, hold, undo in (("style", "styles.py", "apply", "style off"),
+                                         ("memory", "global_claudemd.py", "enable", "memory disable x")):
             with self.subTest(area=area):
                 self.assertIn(f"usage: {script}", self.run_cli(area, "--help").stdout)
                 self.assertIn(f"Run: {script} {area} list", self.run_cli(area, "show", "nope").stderr)
@@ -78,7 +78,7 @@ class CliTest(Case):
         (self.examples / "styles").mkdir()
         (self.examples / "styles" / "eli5.md").write_text("x\n", encoding="utf-8")
         r = self.run_cli("style", "delete", "eli5")
-        self.assertIn("answer_styles.py style create <new-name> --from eli5", r.stderr)
+        self.assertIn("styles.py style create <new-name> --from eli5", r.stderr)
 
     def test_hints_name_the_new_command(self):
         r = self.run_cli("--help")
@@ -89,7 +89,7 @@ class CliTest(Case):
         for args in runs:
             r = self.run_cli(*args)
             text = (r.stdout + r.stderr).replace(str(self.tmp), "")
-            self.assertNotIn("tovar", text.lower(), args)
+            self.assertNotIn("tovar.py", text.lower(), args)
 
     def test_no_message_says_theme(self):
         self.run_cli("set", "create", "star-wars", "--file", str(self.draft()))
@@ -121,7 +121,7 @@ class CliTest(Case):
 
     def test_failed_check_exits_one_and_still_prints(self):
         self.run_cli("set", "create", "star-wars", "--file", str(self.draft()))
-        path = self.config / "customize" / "sets" / "star-wars" / "set.json"
+        path = self.config / "tovar-customize" / "sets" / "star-wars" / "set.json"
         path.write_text(json.dumps({**self.read_json(path), "agentNames": []}), encoding="utf-8")
         r = self.run_cli("set", "check")
         self.assertEqual(r.returncode, 1)

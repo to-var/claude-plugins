@@ -27,7 +27,7 @@ for i in range(25):
 
 class MasterTest(Case):
     def file(self):
-        return self.config / "customize" / "settings.json"
+        return self.config / "tovar-customize" / "settings.json"
 
     def put(self, text):
         self.file().parent.mkdir(exist_ok=True)

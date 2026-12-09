@@ -1,4 +1,4 @@
-"""Drift: a file changed outside customize is reported, written again from the master and kept in a backup."""
+"""Drift: a file changed outside tovar-customize is reported, written again from the master and kept in a backup."""
 import json
 import unittest
 
@@ -6,7 +6,7 @@ from helpers import Case, ns, run_part, run_set, sample_theme
 
 from engine import files, memory, style
 
-OUTSIDE = "changed outside customize"
+OUTSIDE = "changed outside tovar-customize"
 STYLE = "---\nname: Plain\ndescription: short and plain\n---\n\nWrite in plain words.\n"
 
 

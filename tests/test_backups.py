@@ -21,7 +21,7 @@ def block(body):
 class BackupCase(Case):
     def setUp(self):
         super().setUp()
-        self.new = self.config / "customize" / "backups"
+        self.new = self.config / "tovar-customize" / "backups"
         self.settings_file = self.config / "settings.json"
         self.notes = self.config / "CLAUDE.md"
 
@@ -306,7 +306,7 @@ class NewerAndBrokenManifestTest(BackupCase):
 
 class NewerMasterRestoreTest(BackupCase):
     def test_a_restore_never_writes_over_a_newer_master(self):
-        target = self.config / "customize" / "settings.json"
+        target = self.config / "tovar-customize" / "settings.json"
         for slices in ((), (Keys(("style",)),)):
             with self.subTest(slices=slices):
                 self.put(target, '{"format": 1, "style": {"name": "a"}}')
@@ -317,12 +317,12 @@ class NewerMasterRestoreTest(BackupCase):
     def test_a_restore_that_leaves_the_master_alone_still_works(self):
         self.put(self.notes, "old")
         stamp = self.change(self.notes, "new")
-        self.put(self.config / "customize" / "settings.json", '{"format": 2}')
+        self.put(self.config / "tovar-customize" / "settings.json", '{"format": 2}')
         files.restore(stamp)
         self.assertEqual(self.text(self.notes), "old")
 
     def test_a_broken_master_can_be_restored(self):
-        target = self.config / "customize" / "settings.json"
+        target = self.config / "tovar-customize" / "settings.json"
         self.put(target, '{"format": 1}')
         stamp = self.change(target, '{"format": 1, "later": 1}')
         self.put(target, "{oops")

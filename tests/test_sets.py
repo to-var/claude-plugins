@@ -6,7 +6,7 @@ from helpers import REPO, Case, ns, run_part, sample_theme
 
 from engine import CustomizeError, files, formats, parts, sets
 
-EXAMPLES = REPO / "plugins" / "customize" / "examples"
+EXAMPLES = REPO / "plugins" / "tovar-customize" / "examples"
 NAMES = ["memes", "movies", "pokemon", "pop-culture", "sitcoms", "smash-bros",
          "videogames"]
 FACTS = [f"Fact {i}" for i in range(15)]
@@ -24,7 +24,7 @@ def set_file(display="Example", **override):
 class SetsCase(Case):
     def setUp(self):
         super().setUp()
-        self.new = self.config / "customize" / "sets"
+        self.new = self.config / "tovar-customize" / "sets"
 
     def put(self, folder, text):
         folder.mkdir(parents=True, exist_ok=True)

@@ -15,7 +15,7 @@ def add_example(case, name, display="Example Theme"):
 
 def saved(case, name=""):
     """The folder of your saved set, or of all of them."""
-    return case.config / "customize" / "sets" / name
+    return case.config / "tovar-customize" / "sets" / name
 
 
 class RulesTest(Case):

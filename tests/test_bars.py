@@ -33,17 +33,17 @@ class ModsTestCase(unittest.TestCase):
         self.root = Path(tmp.name) / "root"
         shutil.copytree(REPO / "tools", self.root / "tools",
                         ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copytree(REPO / "plugins" / "customize" / "scripts",
-                        self.root / "plugins" / "customize" / "scripts",
+        shutil.copytree(REPO / "plugins" / "tovar-customize" / "scripts",
+                        self.root / "plugins" / "tovar-customize" / "scripts",
                         ignore=shutil.ignore_patterns("__pycache__"))
-        plugin = self.root / "plugins" / "sidekick-summary"
+        plugin = self.root / "plugins" / "tovar-sidekick"
         (plugin / "bars").mkdir(parents=True)
         (plugin / "hooks").mkdir()
-        shutil.copy(REPO / "plugins" / "sidekick-summary" / "hooks" / "narration.ts", plugin / "hooks" / "narration.ts")
-        shutil.copy(REPO / "plugins" / "sidekick-summary" / "hooks" / "character.ts", plugin / "hooks" / "character.ts")
+        shutil.copy(REPO / "plugins" / "tovar-sidekick" / "hooks" / "narration.ts", plugin / "hooks" / "narration.ts")
+        shutil.copy(REPO / "plugins" / "tovar-sidekick" / "hooks" / "character.ts", plugin / "hooks" / "character.ts")
         (plugin / "hooks" / "bars.ts").write_text("", encoding="utf-8")
         (plugin / ".claude-plugin").mkdir()
-        manifest = json.loads((REPO / "plugins" / "sidekick-summary" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        manifest = json.loads((REPO / "plugins" / "tovar-sidekick" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         manifest["userConfig"]["bar"]["options"] = ["off"]
         (plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
         (self.root / ".claude-plugin").mkdir()
@@ -73,13 +73,13 @@ class ModsTestCase(unittest.TestCase):
         )
 
     def bar(self, name):
-        return self.root / "plugins" / "sidekick-summary" / "bars" / name
+        return self.root / "plugins" / "tovar-sidekick" / "bars" / name
 
     def bars_ts(self):
-        return (self.root / "plugins" / "sidekick-summary" / "hooks" / "bars.ts").read_text(encoding="utf-8")
+        return (self.root / "plugins" / "tovar-sidekick" / "hooks" / "bars.ts").read_text(encoding="utf-8")
 
     def options(self):
-        path = self.root / "plugins" / "sidekick-summary" / ".claude-plugin" / "plugin.json"
+        path = self.root / "plugins" / "tovar-sidekick" / ".claude-plugin" / "plugin.json"
         return json.loads(path.read_text(encoding="utf-8"))["userConfig"]["bar"]["options"]
 
     def finish(self, name):
@@ -141,8 +141,8 @@ class NewBarTest(ModsTestCase):
         self.assertEqual(self.options(), ["auto", *sorted(names), "off"])
 
     def test_regenerating_leaves_the_plugin_manifest_style_alone(self):
-        manifest = self.root / "plugins" / "sidekick-summary" / ".claude-plugin" / "plugin.json"
-        shutil.copy(REPO / "plugins" / "sidekick-summary" / ".claude-plugin" / "plugin.json", manifest)
+        manifest = self.root / "plugins" / "tovar-sidekick" / ".claude-plugin" / "plugin.json"
+        shutil.copy(REPO / "plugins" / "tovar-sidekick" / ".claude-plugin" / "plugin.json", manifest)
         self.run_mods("new", "zelda")
         self.run_mods("new", "zelda2")
         text = manifest.read_text(encoding="utf-8")
@@ -234,8 +234,8 @@ class CheckBarTest(ModsTestCase):
     def test_check_flags_a_bar_missing_from_the_list_or_the_setting(self):
         self.run_mods("new", "zelda")
         self.finish("zelda")
-        (self.root / "plugins" / "sidekick-summary" / "hooks" / "bars.ts").write_text("", encoding="utf-8")
-        manifest = self.root / "plugins" / "sidekick-summary" / ".claude-plugin" / "plugin.json"
+        (self.root / "plugins" / "tovar-sidekick" / "hooks" / "bars.ts").write_text("", encoding="utf-8")
+        manifest = self.root / "plugins" / "tovar-sidekick" / ".claude-plugin" / "plugin.json"
         data = json.loads(manifest.read_text(encoding="utf-8"))
         data["userConfig"]["bar"]["options"] = ["off"]
         manifest.write_text(json.dumps(data), encoding="utf-8")
@@ -270,7 +270,7 @@ class RosterParsingTest(ModsTestCase):
             "display": "T", "tipsLabel": "Fact", "verbs": verbs,
             "announcements": [f"L{i}" for i in range(20)], "tips": [f"F{i}" for i in range(15)],
             "names": [f"H{i}" for i in range(100)]}), encoding="utf-8")
-        subprocess.run([sys.executable, str(self.root / "plugins" / "customize" / "scripts" / "customize.py"),
+        subprocess.run([sys.executable, str(self.root / "plugins" / "tovar-customize" / "scripts" / "customize.py"),
                         "set", "create", "test",
                         "--file", str(draft)], capture_output=True, text=True, encoding="utf-8", check=True)
         r = self.run_mods("overlap", "zelda", "test")
@@ -280,7 +280,7 @@ class RosterParsingTest(ModsTestCase):
 
 class ShippedProfilesTest(unittest.TestCase):
     def test_thinking_actions_read_well_after_i_am(self):
-        rosters = [*(REPO / "plugins" / "sidekick-summary" / "bars").glob("*/roster.ts"),
+        rosters = [*(REPO / "plugins" / "tovar-sidekick" / "bars").glob("*/roster.ts"),
                    REPO / "tools" / "bar-template" / "roster.ts"]
         third = re.compile(r"\b(their|theirs|they|them|his|her|hers|its|he|she)\b", re.I)
         found = [f"{path.parent.name}: {action}" for path in rosters
@@ -289,7 +289,7 @@ class ShippedProfilesTest(unittest.TestCase):
         self.assertEqual(found, [])
 
     def test_every_shipped_character_has_a_goodbye_line(self):
-        profiles = sorted((REPO / "plugins" / "sidekick-summary" / "bars").glob("*/characters/*.md"))
+        profiles = sorted((REPO / "plugins" / "tovar-sidekick" / "bars").glob("*/characters/*.md"))
         self.assertTrue(profiles)
         missing = [p.name for p in profiles
                    if not re.search(r"^## Goodbye\n\S.*$", p.read_text(encoding="utf-8"), re.M)]
@@ -334,7 +334,7 @@ class OverlapTest(ModsTestCase):
         draft = self.root / "draft.json"
         draft.write_text(json.dumps(theme_draft(verbs)), encoding="utf-8")
         r = subprocess.run(
-            [sys.executable, str(self.root / "plugins" / "customize" / "scripts" / "customize.py"),
+            [sys.executable, str(self.root / "plugins" / "tovar-customize" / "scripts" / "customize.py"),
              "set", "create", "test", "--file", str(draft)],
             capture_output=True, text=True, encoding="utf-8",
         )
@@ -360,7 +360,7 @@ class OverlapTest(ModsTestCase):
 
     def test_overlap_reads_the_spinner_verbs_of_a_saved_set(self):
         self.make_theme(["Pondering"])
-        saved = self.config / "customize" / "sets" / "test" / "set.json"
+        saved = self.config / "tovar-customize" / "sets" / "test" / "set.json"
         self.assertEqual(json.loads(saved.read_text(encoding="utf-8"))["spinner"][0], "Pondering")
         self.assertIn('"Pondering" is also a thinking action of', self.overlap().stdout)
 
@@ -442,7 +442,7 @@ class CheckMoreTest(ModsTestCase):
 
     def test_check_flags_a_profile_still_holding_the_todo_line(self):
         profile = self.bar("zelda") / "characters" / "impa.md"
-        profile.write_text(profile.read_text(encoding="utf-8") + "\nTODO(new-bar)\n", encoding="utf-8")
+        profile.write_text(profile.read_text(encoding="utf-8") + "\nTODO(tovar-sidekick-add)\n", encoding="utf-8")
         r = self.run_mods("check", "zelda")
         self.assertEqual(r.returncode, 1)
         self.assertIn("characters/impa.md still has the TODO line", r.stdout)

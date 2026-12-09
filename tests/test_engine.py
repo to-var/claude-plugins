@@ -12,8 +12,8 @@ class PathsTest(Case):
         self.assertEqual(paths.settings_path(), self.config / "settings.json")
         self.assertEqual(paths.claude_md_path(), self.config / "CLAUDE.md")
         self.assertEqual(paths.styles_dir(), self.config / "output-styles")
-        self.assertEqual(paths.active_dir(), self.config / "customize" / "active")
-        self.assertEqual(paths.memory_path(), self.config / "customize" / "memory.md")
+        self.assertEqual(paths.active_dir(), self.config / "tovar-customize" / "active")
+        self.assertEqual(paths.memory_path(), self.config / "tovar-customize" / "memory.md")
 
 
 class ApplyChangesTest(Case):
@@ -22,7 +22,7 @@ class ApplyChangesTest(Case):
         target.write_text('{"a": 1}\n', encoding="utf-8")
         stamp, lines = files.apply_changes([Change(target, '{"a": 2}\n')])
         self.assertEqual(target.read_text(encoding="utf-8"), '{"a": 2}\n')
-        saved = self.config / "customize" / "backups" / stamp / "1-settings.json"
+        saved = self.config / "tovar-customize" / "backups" / stamp / "1-settings.json"
         self.assertEqual(saved.read_text(encoding="utf-8"), '{"a": 1}\n')
         self.assertIn(f"Wrote {target}", lines)
 
@@ -34,7 +34,7 @@ class ApplyChangesTest(Case):
         self.assertEqual(target.read_text(encoding="utf-8"), "old\n")
         self.assertTrue(any(l.startswith("-old") for l in lines))
         self.assertTrue(any(l.startswith("+new") for l in lines))
-        self.assertFalse((self.config / "customize" / "backups").exists())
+        self.assertFalse((self.config / "tovar-customize" / "backups").exists())
 
     def test_unchanged_file_is_skipped_without_a_backup(self):
         target = self.config / "a.txt"
@@ -42,7 +42,7 @@ class ApplyChangesTest(Case):
         stamp, lines = files.apply_changes([Change(target, "same")])
         self.assertIsNone(stamp)
         self.assertEqual(lines, [])
-        self.assertFalse((self.config / "customize" / "backups").exists())
+        self.assertFalse((self.config / "tovar-customize" / "backups").exists())
 
     def test_delete_change_removes_the_file_and_backs_it_up(self):
         target = self.config / "a.txt"
@@ -81,7 +81,7 @@ class ApplyChangesTest(Case):
         stamp, _ = files.apply_changes([Change(target, "[]", backup=False)])
         self.assertIsNone(stamp)
         self.assertTrue(target.exists())
-        self.assertFalse((self.config / "customize" / "backups").exists())
+        self.assertFalse((self.config / "tovar-customize" / "backups").exists())
 
     def test_restore_rejects_path_tricks_and_unknown_names(self):
         with self.assertRaises(CustomizeError):

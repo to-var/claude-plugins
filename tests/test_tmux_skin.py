@@ -15,12 +15,14 @@ from unittest import mock
 
 from helpers import REPO
 
-PLUGIN = REPO / "plugins" / "tmux-skins"
+PLUGIN = REPO / "plugins" / "tovar-tmux-skin"
 sys.path.insert(0, str(PLUGIN / "scripts"))
-import tmux_skins  # noqa: E402
+import tmux_skin  # noqa: E402
 
-SKILL = (PLUGIN / "skills" / "tmux" / "SKILL.md").read_text(encoding="utf-8")
-EXAMPLE_SETS = [p.name for p in (REPO / "plugins" / "customize" / "examples" / "sets").iterdir()]
+SKILL_NAMES = ("add", "pick", "off")
+SKILLS = {name: (PLUGIN / "skills" / name / "SKILL.md").read_text(encoding="utf-8") for name in SKILL_NAMES}
+SKILL = "\n".join(SKILLS.values())
+EXAMPLE_SETS = [p.name for p in (REPO / "plugins" / "tovar-customize" / "examples" / "sets").iterdir()]
 ORIGINAL = b"# my own config\r\nset -g mouse off\r\n# caf\xe9\r\n"  # CRLF and not UTF-8
 
 
@@ -44,7 +46,7 @@ class SkinsCase(unittest.TestCase):
         self.folder = self.tmux / "tmux-skins"
 
     def run_cli(self, *args):
-        return subprocess.run([sys.executable, str(PLUGIN / "scripts" / "tmux_skins.py"), *args],
+        return subprocess.run([sys.executable, str(PLUGIN / "scripts" / "tmux_skin.py"), *args],
                               capture_output=True, text=True, encoding="utf-8", env=os.environ)
 
     def ok(self, *args):
@@ -69,11 +71,11 @@ class SkinsCase(unittest.TestCase):
         return {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
 
     def set_active(self, name):
-        self.put(self.config / "customize" / "settings.json",
+        self.put(self.config / "tovar-customize" / "settings.json",
                  json.dumps({"format": 1, "spinner": {"set": name, "custom": None}}))
 
     def set_master(self, text):
-        self.put(self.config / "customize" / "settings.json", text)
+        self.put(self.config / "tovar-customize" / "settings.json", text)
 
     def skin(self, **changes):
         data = json.loads((PLUGIN / "tmux" / "skins" / "default.json").read_text(encoding="utf-8"))
@@ -90,7 +92,7 @@ class SkinFilesTest(SkinsCase):
     def test_every_shipped_skin_is_valid(self):
         for path in sorted((PLUGIN / "tmux" / "skins").glob("*.json")):
             skin = json.loads(path.read_text(encoding="utf-8"))
-            self.assertEqual(tmux_skins.problems(skin), [], path.name)
+            self.assertEqual(tmux_skin.problems(skin), [], path.name)
 
     def test_every_example_set_has_a_skin_and_default_exists(self):
         names = {p.stem for p in (PLUGIN / "tmux" / "skins").glob("*.json")}
@@ -99,10 +101,10 @@ class SkinFilesTest(SkinsCase):
             self.assertIn(name, names)
 
     def test_skin_problems_are_reported(self):
-        self.assertIn("menu.layout: one of buttons, list", tmux_skins.problems(self.skin(menu__layout="grid")))
-        self.assertTrue(any("colors.bg" in p for p in tmux_skins.problems(self.skin(colors__bg=999))))
-        self.assertTrue(any("title_format" in p for p in tmux_skins.problems(self.skin(menu__title_format="no braces"))))
-        self.assertTrue(any("rule" in p for p in tmux_skins.problems(self.skin(menu__rule="=="))))
+        self.assertIn("menu.layout: one of buttons, list", tmux_skin.problems(self.skin(menu__layout="grid")))
+        self.assertTrue(any("colors.bg" in p for p in tmux_skin.problems(self.skin(colors__bg=999))))
+        self.assertTrue(any("title_format" in p for p in tmux_skin.problems(self.skin(menu__title_format="no braces"))))
+        self.assertTrue(any("rule" in p for p in tmux_skin.problems(self.skin(menu__rule="=="))))
 
 
 class ApplyTest(SkinsCase):
@@ -341,16 +343,16 @@ class LostOriginalTest(SkinsCase):
 
     def failing_apply(self, broken):
         """Run apply in this process while writing any path that broken() picks fails."""
-        real = tmux_skins.write_bytes
+        real = tmux_skin.write_bytes
 
         def fail(path, data, mode=None):
             if broken(Path(path)):
                 raise PermissionError("locked")
             real(path, data, mode)
 
-        with mock.patch.object(tmux_skins, "write_bytes", fail):
+        with mock.patch.object(tmux_skin, "write_bytes", fail):
             with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
-                code = tmux_skins.main(["tmux", "apply", "pokemon"])
+                code = tmux_skin.main(["tmux", "apply", "pokemon"])
         self.assertEqual(code, 1)
         self.assertIn("locked", err.getvalue())
 
@@ -370,9 +372,9 @@ class LostOriginalTest(SkinsCase):
 
     def test_a_failed_restore_deletes_nothing(self):
         self.apply_over_original()
-        with mock.patch.object(tmux_skins, "write_bytes", side_effect=PermissionError("locked")):
+        with mock.patch.object(tmux_skin, "write_bytes", side_effect=PermissionError("locked")):
             with contextlib.redirect_stderr(io.StringIO()):
-                self.assertEqual(tmux_skins.main(["tmux", "off"]), 1)
+                self.assertEqual(tmux_skin.main(["tmux", "off"]), 1)
         self.assertTrue(self.folder.is_dir())
         self.assertIs(self.record()["original"], True)
         self.assert_restored()
@@ -459,7 +461,7 @@ class ListStatusCreateTest(SkinsCase):
         for what, text in texts:
             text = text.replace(str(self.tmp), "").replace(json.dumps(str(self.tmp))[1:-1], "").lower()
             self.assertNotIn("theme", text, what)
-            self.assertNotIn("tovar", text, what)
+            self.assertNotIn("tovar.py", text, what)
 
 
 def load_menu():
@@ -553,20 +555,27 @@ class MenuTest(SkinsCase):
 
 
 class SkillTest(unittest.TestCase):
-    def test_skill_has_a_name_and_description(self):
-        head = SKILL.split("---")[1]
-        self.assertIn("name: tmux", head)
-        self.assertIn("description:", head)
+    def test_these_are_the_skills_each_with_a_name_and_description(self):
+        folder = PLUGIN / "skills"
+        self.assertEqual(sorted(p.name for p in folder.iterdir() if p.is_dir()), sorted(SKILL_NAMES))
+        for name, text in SKILLS.items():
+            head = text.split("---")[1]
+            self.assertIn(f"name: {name}", head)
+            self.assertIn("description:", head)
+
+    def test_off_is_its_own_skill(self):
+        self.assertRegex(SKILLS["off"], r'tmux_skin\.py"[^\n]*\btmux off\b')
+        self.assertNotRegex(SKILLS["pick"], r'tmux_skin\.py"[^\n]*\btmux off\b')
 
     def test_every_command_in_the_skill_is_a_real_action(self):
-        actions = re.findall(r"tmux_skins\.py\"[^\n]*?\btmux ([a-z]+)", SKILL)
+        actions = re.findall(r"tmux_skin\.py\"[^\n]*?\btmux ([a-z]+)", SKILL)
         self.assertTrue(actions)
         for action in actions:
-            self.assertIn(action, tmux_skins.TMUX_ACTIONS)
+            self.assertIn(action, tmux_skin.TMUX_ACTIONS)
 
     def test_skill_covers_every_action(self):
-        for action in tmux_skins.TMUX_ACTIONS:
-            self.assertRegex(SKILL, rf"tmux_skins\.py\"[^\n]*\btmux {action}\b", action)
+        for action in tmux_skin.TMUX_ACTIONS:
+            self.assertRegex(SKILL, rf"tmux_skin\.py\"[^\n]*\btmux {action}\b", action)
 
     def test_the_skill_explains_the_saved_file_and_the_refusal(self):
         for phrase in ("~/.tmux.conf.before-tmux-skins", "Nothing was changed", "tools_file",
@@ -575,3 +584,40 @@ class SkillTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OldDataFolderTest(unittest.TestCase):
+    """The plugin data folder follows the plugin name, so the old tmux-skins one moves over."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.data = Path(self.tmp.name) / "plugins" / "data"
+        self.new = self.data / "tovar-tmux-skin-tovar"
+        self.old = self.data / "tmux-skins-tovar"
+        self.env = mock.patch.dict(os.environ, {"CLAUDE_PLUGIN_DATA": str(self.new)})
+        self.env.start()
+
+    def tearDown(self):
+        self.env.stop()
+        self.tmp.cleanup()
+
+    def test_the_old_folder_moves_when_the_new_one_is_missing(self):
+        (self.old / "skins").mkdir(parents=True)
+        (self.old / "skins" / "mine.json").write_text("{}", encoding="utf-8")
+        self.assertEqual(tmux_skin.data_dir(), self.new)
+        self.assertTrue((self.new / "skins" / "mine.json").is_file())
+        self.assertFalse(self.old.exists())
+
+    def test_an_empty_new_folder_still_takes_the_old_one(self):
+        self.new.mkdir(parents=True)
+        (self.old / "skins").mkdir(parents=True)
+        tmux_skin.data_dir()
+        self.assertTrue((self.new / "skins").is_dir())
+
+    def test_a_used_new_folder_is_never_replaced(self):
+        (self.new / "skins").mkdir(parents=True)
+        self.old.mkdir(parents=True)
+        (self.old / "x.json").write_text("{}", encoding="utf-8")
+        tmux_skin.data_dir()
+        self.assertFalse((self.new / "x.json").exists())
+        self.assertTrue((self.old / "x.json").exists())

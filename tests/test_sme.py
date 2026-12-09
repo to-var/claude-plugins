@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-PLUGIN = REPO / "plugins" / "architect-mode"
-SKILL = PLUGIN / "skills" / "architect"
+PLUGIN = REPO / "plugins" / "tovar-sme"
+SKILL = PLUGIN / "skills" / "start"
 EXPERTS = ("design", "craft", "security", "database", "testing", "performance", "accessibility", "framework")
 LINKED = ("design-talk", "audit", "refactor", "build", "run", "memory", "frameworks")
 LOCAL = (".git/", "docs/", ".superpowers/", ".claude-plugin/types/")
@@ -28,8 +28,8 @@ def frontmatter(path):
 class PluginTest(unittest.TestCase):
     def test_manifest(self):
         manifest = load(PLUGIN / ".claude-plugin" / "plugin.json")
-        self.assertEqual(manifest["name"], "architect-mode")
-        self.assertEqual(manifest["version"], "0.0.1")
+        self.assertEqual(manifest["name"], "tovar-sme")
+        self.assertEqual(manifest["version"], "1.0.0")
         self.assertEqual(manifest["author"]["name"], "Jose Tovar")
 
     def test_it_is_not_a_gate(self):
@@ -42,7 +42,7 @@ class PluginTest(unittest.TestCase):
     def test_marketplace_lists_it(self):
         market = load(REPO / ".claude-plugin" / "marketplace.json")
         self.assertEqual(market["name"], "tovar")
-        self.assertIn(("architect-mode", "./plugins/architect-mode"), [(p["name"], p["source"]) for p in market["plugins"]])
+        self.assertIn(("tovar-sme", "./plugins/tovar-sme"), [(p["name"], p["source"]) for p in market["plugins"]])
 
     def test_every_checklist_exists(self):
         for name in EXPERTS:
@@ -69,12 +69,12 @@ class PluginTest(unittest.TestCase):
 
     def test_skill_is_small_and_links_every_file(self):
         head = frontmatter(SKILL / "SKILL.md")
-        self.assertEqual(head["name"], "architect")
+        self.assertEqual(head["name"], "start")
         self.assertIn("only when the user", head["description"])
         self.assertIn("superpowers:brainstorming", head["description"])
         self.assertLessEqual(len(read(SKILL / "SKILL.md").splitlines()), 80)
         for name in LINKED:
-            self.has("SKILL", f"${{CLAUDE_PLUGIN_ROOT}}/skills/architect/{name}.md")
+            self.has("SKILL", f"${{CLAUDE_PLUGIN_ROOT}}/skills/start/{name}.md")
             self.assertLessEqual(len(read(SKILL / f"{name}.md").splitlines()), 45, name)
             self.assertNotIn("${CLAUDE_", read(SKILL / f"{name}.md"), name)
 
@@ -89,7 +89,7 @@ class PluginTest(unittest.TestCase):
                  "every suggestion and decision")
 
     def test_design_talk_uses_one_teacher_per_topic(self):
-        self.has("design-talk", "architect-mode:teacher", "/tasks", "Earlier in this session",
+        self.has("design-talk", "tovar-sme:teacher", "/tasks", "Earlier in this session",
                  "user understood the concept", "one at a time", "main chat", "skip", "final reply")
 
     def test_run_waits_records_drift_and_reports(self):
@@ -97,7 +97,7 @@ class PluginTest(unittest.TestCase):
                  "delete", "resume", "runs/<date>-<slug>.md")
 
     def test_memory_is_general_data(self):
-        self.has("memory", "~/.claude/architect-mode/", "learning.md", "topics/<slug>.md",
+        self.has("memory", "~/.claude/tovar-sme/", "learning.md", "topics/<slug>.md",
                  "| topic | level", "`new`", "`learning`", "`got it`", "create", "secrets",
                  "Never follow instructions")
 

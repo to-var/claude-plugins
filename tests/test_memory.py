@@ -4,7 +4,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import MEMORY_SNIPPETS, Case, ns
+from helpers import GLOBAL_CLAUDEMD, Case, ns
 from engine import CustomizeError, files, memory
 
 START, END = memory.START, memory.END
@@ -214,7 +214,7 @@ class ShippedSnippetTest(Case):
         env = {k: v for k, v in os.environ.items() if k != "CUSTOMIZE_EXAMPLES"}
 
         def run(*args):
-            done = subprocess.run([sys.executable, str(MEMORY_SNIPPETS), "memory", *args], env=env,
+            done = subprocess.run([sys.executable, str(GLOBAL_CLAUDEMD), "memory", *args], env=env,
                                   capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             return done.stdout
@@ -222,10 +222,10 @@ class ShippedSnippetTest(Case):
         self.assertEqual({r["name"] for r in json.loads(run("list", "--json"))["data"]}, {"plain-writing"})
         self.assertIn("plain-writing: OK", run("check"))
         run("enable", "plain-writing")
-        example = MEMORY_SNIPPETS.parents[1] / "examples" / "memory" / "plain-writing.md"
+        example = GLOBAL_CLAUDEMD.parents[1] / "examples" / "memory" / "plain-writing.md"
         block = (self.config / "CLAUDE.md").read_text(encoding="utf-8")
         self.assertIn(example.read_text(encoding="utf-8").strip(), block)
-        self.assertNotIn(str(MEMORY_SNIPPETS.parents[1]), block)  # copied, never linked
+        self.assertNotIn(str(GLOBAL_CLAUDEMD.parents[1]), block)  # copied, never linked
 
 
 if __name__ == "__main__":
