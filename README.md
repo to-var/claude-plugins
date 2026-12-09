@@ -89,7 +89,7 @@ A character above the prompt: their name, then a line in their own words, in the
 
 Some bars come as a pack with a set on the same subject, checked so the spinner verbs never repeat a bar character's thinking actions. For the full Super Smash Bros. pack, apply the `smash-bros` set with `/customize:all` and restart: with Bar on `auto`, its bar follows. The `sitcoms` set and bar are a pack too.
 
-`/sidekick-summary:narrate` recaps the whole session. Each character's voice, emoji and color live in their own profile file: edit it to change how they talk, then run `/reload-plugins` to apply it.
+`/sidekick-narrate` recaps the whole session. Each character's voice, emoji and color live in their own profile file: edit it to change how they talk, then run `/reload-plugins` to apply it.
 
 ### Making a bar or a pack
 

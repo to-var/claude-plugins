@@ -24,7 +24,7 @@ skill instead: it builds both and keeps them from repeating each other.
   the prompt, then a line in their own words. One random character serves each
   session: they greet, say what they are doing while Claude works, tell each
   turn in their own voice and color, and leave with a goodbye line. Subagents
-  get other characters. `/sidekick-summary:narrate` recaps the session. Silent
+  get other characters. `/sidekick-narrate` recaps the session. Silent
   characters make their sounds, then think the summary on the next line. Use
   the template: section 2.
 - **Anything else** (a side panel, a status line entry, a tool-call guard, a

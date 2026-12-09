@@ -53,7 +53,7 @@ async function ready($: EngineInterface): Promise<void> {
   await settled
 }
 
-// /sidekick-summary:pick: its pane, and the list the pane shows now.
+// /sidekick-pick: its pane, and the list the pane shows now.
 const PICK_PANE = 'sidekick-pick'
 const PICK_DESCRIPTION = 'Pick the character above the prompt, from a list or by name'
 let picking: { step: 'series' } | { step: 'names'; series: string } = { step: 'series' }
@@ -108,7 +108,7 @@ async function voice(
 ): Promise<string | null> {
   const profile = await profileOf($, who)
   // A failed call (no network, a denied call) counts as no answer, so the
-  // facts line stays and /sidekick-summary:narrate says the voice was lost.
+  // facts line stays and /sidekick-narrate says the voice was lost.
   try {
     const r = await $.model.complete({
       model: 'haiku',
@@ -217,7 +217,7 @@ async function switchTo($: EngineInterface, name: string, greets: boolean): Prom
 export const register: Register = (on, options) => {
   const wanted = typeof options.bar === 'string' ? options.bar : 'auto'
   // Bar off (or a bar this version does not ship): every hook steps aside and
-  // /sidekick-summary:narrate says how to turn one on.
+  // /sidekick-narrate says how to turn one on.
   isAuto = wanted === 'auto'
   settled = null
   const picked = chosen(wanted, BARS)
@@ -235,18 +235,18 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     if (!isOn) {
-      await $.command.register({ name: 'narrate', description: 'The character above the prompt narrates the session' })
-      await $.command.register({ name: 'pick', description: PICK_DESCRIPTION })
+      await $.command.register({ name: 'sidekick-narrate', description: 'The character above the prompt narrates the session' })
+      await $.command.register({ name: 'sidekick-pick', description: PICK_DESCRIPTION })
       return next(e)
     }
     // The session gets its character here; a reload keeps it. A change of the
     // Bar setting picks one from the new bar.
     await move($, now => now)
     await $.command.register({
-      name: 'narrate',
+      name: 'sidekick-narrate',
       description: 'The character above the prompt narrates the whole session so far',
     })
-    await $.command.register({ name: 'pick', description: PICK_DESCRIPTION })
+    await $.command.register({ name: 'sidekick-pick', description: PICK_DESCRIPTION })
     const started = await next(e)
     isWatched = e.isInteractive === true
     if (isNarrating && e.isInteractive) {
@@ -303,7 +303,7 @@ export const register: Register = (on, options) => {
     }
   }).catch(($, e, next) => next(e))
 
-  on('command.run', { command: 'narrate' }, async $ => {
+  on('command.run', { command: 'sidekick-narrate' }, async $ => {
     if (!isOn) {
       return { text: 'No bar is on. Pick one with the Bar setting in /config.' }
     }
@@ -324,7 +324,7 @@ export const register: Register = (on, options) => {
     return { text: `${emoji} ${who.name}: ${thought === undefined ? said : `“${said}”\n${thought}`}` }
   })
 
-  on('command.run', { command: 'pick' }, async ($, e) => {
+  on('command.run', { command: 'sidekick-pick' }, async ($, e) => {
     if (!isOn) {
       return { text: 'No bar is on. Pick one with the Bar setting in /config.' }
     }
@@ -435,7 +435,7 @@ export const register: Register = (on, options) => {
       await greet($).catch(() => undefined)
       return ran
     }
-    if (!isOn || e.command === 'narrate' || typeof ran.text !== 'string' || ran.text.trim() === '') {
+    if (!isOn || e.command === 'sidekick-narrate' || e.command === 'sidekick-pick' || typeof ran.text !== 'string' || ran.text.trim() === '') {
       return ran
     }
     try {

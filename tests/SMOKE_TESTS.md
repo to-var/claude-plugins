@@ -33,7 +33,7 @@ Use a scratch config folder so nothing real changes:
 
 ## sidekick-summary
 1. Install it, open `/config`, set Bar to `legendary-birds`, run `/reload-plugins`. Expect two lines above the prompt with a bird.
-2. Finish a turn. Expect a short narration in that character's voice, then `/sidekick-summary:narrate` for a recap.
+2. Finish a turn. Expect a short narration in that character's voice, then `/sidekick-narrate` for a recap.
 3. Run `/compact`. Expect an idle character, the facts line "ran /compact", then a short summary of the command.
 4. Ask Claude to ask you a question with a recommended option. Expect the character above the dialog, "is reading the question", then a short take on why the recommended option fits. With no recommended option, expect a short line for the moment instead.
 5. Set Narrate off. Expect no narration after the next turn. Set Bar to off. Expect the lines to go away.
