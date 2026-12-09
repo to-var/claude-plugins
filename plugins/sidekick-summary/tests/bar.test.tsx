@@ -70,7 +70,7 @@ test('off draws nothing and never calls the model', { options: { bar: 'off' } },
     expect(await ui.find({ type: 'Text', text: /tool calls|first prompt/ })).toBeUndefined()
     await ui.unmount()
   }
-  const ran = await $.command.run({ command: 'narrate', args: '' } as never)
+  const ran = await $.command.run({ command: 'sidekick-narrate', args: '' } as never)
   expect(ran.text).toContain('No bar is on')
   expect(calls).toBe(0)
 })
@@ -207,7 +207,7 @@ for (const bar of Object.keys(BARS)) {
     }
   })
 
-  test(`${bar}: /sidekick-summary:narrate recaps the whole session in the character voice`, { options: { bar } }, async ($, on) => {
+  test(`${bar}: /sidekick-narrate recaps the whole session in the character voice`, { options: { bar } }, async ($, on) => {
     const asked: string[] = []
     on('session.messages', () => ({
       value: [
@@ -219,20 +219,20 @@ for (const bar of Object.keys(BARS)) {
       asked.push(String(e.prompt))
       return { value: { isAnswered: true, text: 'What a session it was!', usage: USAGE } } as never
     })
-    const ran = await $.command.run({ command: 'narrate', args: '' } as never)
+    const ran = await $.command.run({ command: 'sidekick-narrate', args: '' } as never)
     expect(ran.text).toMatch(new RegExp(`${CALM}: What a session it was!$`))
     expect(asked[0]).toContain('Session so far:')
     expect(asked[0]).toContain('User: fix the login bug')
   })
 
-  test(`${bar}: /sidekick-summary:narrate with an empty session has nothing to say`, { options: { bar } }, async ($, on) => {
+  test(`${bar}: /sidekick-narrate with an empty session has nothing to say`, { options: { bar } }, async ($, on) => {
     let calls = 0
     on('session.messages', () => ({ value: [] }) as never)
     on('model.complete', () => {
       calls += 1
       return { value: { isAnswered: true, text: 'x', usage: USAGE } } as never
     })
-    const ran = await $.command.run({ command: 'narrate', args: '' } as never)
+    const ran = await $.command.run({ command: 'sidekick-narrate', args: '' } as never)
     expect(ran.text).toMatch(new RegExp(`${CALM} has nothing to narrate yet\\.$`))
     expect(calls).toBe(0)
   })
@@ -764,7 +764,7 @@ for (const bar of Object.keys(BARS)) {
     }
   })
 
-  test(`${bar}: a session start registers /sidekick-summary:narrate and pick`, { options: { bar } }, async ($, on) => {
+  test(`${bar}: a session start registers /sidekick-narrate and pick`, { options: { bar } }, async ($, on) => {
     const names: string[] = []
     on('session.start', ($, e) => ({ cwd: e.cwd }))
     on('command.register', ($, e) => {
@@ -772,7 +772,7 @@ for (const bar of Object.keys(BARS)) {
       return { value: { command: e.name } } as never
     })
     await $.session.start(SESSION as never)
-    expect(names).toEqual(['narrate', 'pick'])
+    expect(names).toEqual(['sidekick-narrate', 'sidekick-pick'])
   })
 
   test(`${bar}: a command that prints output gets a summary`, { options: { bar } }, async ($, on) => {
@@ -960,33 +960,33 @@ for (const bar of Object.keys(BARS)) {
     await leftAlone($, 'terminal')
   })
 
-  test(`${bar}: /sidekick-summary:narrate says so when the model gives no answer`, { options: { bar } }, async ($, on) => {
+  test(`${bar}: /sidekick-narrate says so when the model gives no answer`, { options: { bar } }, async ($, on) => {
     on('session.messages', () => ({ value: [{ role: 'user', text: 'fix the login bug', toolUses: [] }] }) as never)
     on('model.complete', () => ({ value: { isAnswered: false, reason: 'aborted', usage: USAGE } }) as never)
-    const ran = await $.command.run({ command: 'narrate', args: '' } as never)
+    const ran = await $.command.run({ command: 'sidekick-narrate', args: '' } as never)
     expect(ran.text).toMatch(new RegExp(`${CALM} lost their voice\\. Try again\\.$`))
     expect(ran.text).not.toMatch(/undefined|null/)
   })
 
-  test(`${bar}: /sidekick-summary:narrate says so when the model call fails outright`, { options: { bar } }, async ($, on) => {
+  test(`${bar}: /sidekick-narrate says so when the model call fails outright`, { options: { bar } }, async ($, on) => {
     on('session.messages', () => ({ value: [{ role: 'user', text: 'fix the login bug', toolUses: [] }] }) as never)
     on('model.complete', () => ({ deny: 'no network in this test' }))
-    const ran = await $.command.run({ command: 'narrate', args: '' } as never)
+    const ran = await $.command.run({ command: 'sidekick-narrate', args: '' } as never)
     expect(ran.text).toMatch(new RegExp(`${CALM} lost their voice\\. Try again\\.$`))
   })
 
-  test(`${bar}: /sidekick-summary:narrate gives a silent character sounds, then thoughts`, { options: { bar } }, async ($, on) => {
+  test(`${bar}: /sidekick-narrate gives a silent character sounds, then thoughts`, { options: { bar } }, async ($, on) => {
     on('fs.read', () => ({ value: '# Someone\n\n- **Emoji:** 🗡️\n- **Color:** #2e9e44\n- **Speaks:** NO. Sounds only.' }) as never)
     on('session.messages', () => ({ value: [{ role: 'user', text: 'fix the login bug', toolUses: [] }] }) as never)
     on('model.complete', () => ({ value: { isAnswered: true, text: 'Hup! Hyaah!\nThe bug is gone.\nAll green.', usage: USAGE } }) as never)
-    const ran = await $.command.run({ command: 'narrate', args: '' } as never)
+    const ran = await $.command.run({ command: 'sidekick-narrate', args: '' } as never)
     expect(ran.text).toMatch(new RegExp(`^🗡️ ${CALM}: “Hup! Hyaah!”\\nThe bug is gone\\. All green\\.$`))
   })
 
-  test(`${bar}: /sidekick-summary:narrate still recaps when Narrate is off`, { options: { bar, narrate: false } }, async ($, on) => {
+  test(`${bar}: /sidekick-narrate still recaps when Narrate is off`, { options: { bar, narrate: false } }, async ($, on) => {
     on('session.messages', () => ({ value: [{ role: 'user', text: 'fix the login bug', toolUses: [] }] }) as never)
     on('model.complete', () => ({ value: { isAnswered: true, text: 'A fine session.', usage: USAGE } }) as never)
-    const ran = await $.command.run({ command: 'narrate', args: '' } as never)
+    const ran = await $.command.run({ command: 'sidekick-narrate', args: '' } as never)
     expect(ran.text).toMatch(new RegExp(`${CALM}: A fine session\\.$`))
   })
 }
@@ -1072,7 +1072,7 @@ test(`while working, the character sums up the request in one sentence`, { optio
   }
 })
 
-// /sidekick-summary:pick, on the sitcoms bar.
+// /sidekick-pick, on the sitcoms bar.
 const PICK = { bar: 'sitcoms', narrate: false }
 const pane = (surface: (typeof SURFACES)[number]) => ({
   plugin: 'sidekick-summary',
@@ -1103,8 +1103,8 @@ const withSeries = (on: Parameters<TestBody>[1]): void => {
 
 test('pick with a typed name switches the character', { options: PICK }, async $ => {
   // Kramer first, so the random first character is never Chandler.
-  await $.command.run({ command: 'pick', args: 'kramer' } as never)
-  const ran = await $.command.run({ command: 'pick', args: 'chandler' } as never)
+  await $.command.run({ command: 'sidekick-pick', args: 'kramer' } as never)
+  const ran = await $.command.run({ command: 'sidekick-pick', args: 'chandler' } as never)
   expect(ran.text).toContain('Chandler is here now.')
   expect(await shows($, 'Chandler')).toBe(true)
 })
@@ -1117,7 +1117,7 @@ test('a series with one character switches on the series pick', { options: PICK 
   on('ui.open', () => ({ value: { isPlaced: true } }) as never)
   on('ui.close', () => ({ value: undefined }) as never)
   await $.session.start(SESSION as never)
-  await $.command.run({ command: 'pick', args: '' } as never)
+  await $.command.run({ command: 'sidekick-pick', args: '' } as never)
   const ui = await $.ui.mount(pane('terminal'))
   await ui.select({ key: 'sidekick-pick-series', value: 'Rick and Morty' })
   await ui.unmount()
@@ -1125,18 +1125,18 @@ test('a series with one character switches on the series pick', { options: PICK 
 })
 
 test('pick takes the file slug, case ignored', { options: PICK }, async $ => {
-  await $.command.run({ command: 'pick', args: 'kramer' } as never)
-  const ran = await $.command.run({ command: 'pick', args: 'George-Costanza' } as never)
+  await $.command.run({ command: 'sidekick-pick', args: 'kramer' } as never)
+  const ran = await $.command.run({ command: 'sidekick-pick', args: 'George-Costanza' } as never)
   expect(ran.text).toContain('George Costanza is here now.')
 })
 
 test('pick with an unknown name changes nothing', { options: PICK }, async $ => {
-  const ran = await $.command.run({ command: 'pick', args: 'nobody' } as never)
+  const ran = await $.command.run({ command: 'sidekick-pick', args: 'nobody' } as never)
   expect(ran.text).toContain('No character named nobody in this bar.')
 })
 
 test('pick with a name from another bar says so', { options: PICK }, async $ => {
-  const ran = await $.command.run({ command: 'pick', args: 'kirby' } as never)
+  const ran = await $.command.run({ command: 'sidekick-pick', args: 'kirby' } as never)
   expect(ran.text).toContain('Kirby is in the smash-bros bar, not this one.')
 })
 
@@ -1146,15 +1146,15 @@ test('pick of the current character changes nothing and calls no model', { optio
     calls += 1
     return { value: { isAnswered: true, text: 'Hi.', usage: USAGE } } as never
   })
-  await $.command.run({ command: 'pick', args: 'chandler' } as never)
+  await $.command.run({ command: 'sidekick-pick', args: 'chandler' } as never)
   const before = calls
-  const ran = await $.command.run({ command: 'pick', args: 'Chandler' } as never)
+  const ran = await $.command.run({ command: 'sidekick-pick', args: 'Chandler' } as never)
   expect(ran.text).toContain('Chandler is already here.')
   expect(calls).toBe(before)
 })
 
 test('pick with the bar off points to the Bar setting', { options: { bar: 'off' } }, async $ => {
-  const ran = await $.command.run({ command: 'pick', args: '' } as never)
+  const ran = await $.command.run({ command: 'sidekick-pick', args: '' } as never)
   expect(ran.text).toBe('No bar is on. Pick one with the Bar setting in /config.')
 })
 
@@ -1166,7 +1166,7 @@ test('pick with no name in a headless run lists the series', { options: PICK }, 
     opened += 1
     return { value: { isPlaced: true } } as never
   })
-  const ran = await $.command.run({ command: 'pick', args: '' } as never)
+  const ran = await $.command.run({ command: 'sidekick-pick', args: '' } as never)
   expect(ran.text).toContain('Friends: ')
   expect(ran.text).toContain('Seinfeld: ')
   expect(opened).toBe(0)
@@ -1184,7 +1184,7 @@ test('pick with no name opens the series list, then the characters', { options: 
   })
   on('ui.close', () => ({ value: undefined }) as never)
   await $.session.start(SESSION as never)
-  await $.command.run({ command: 'pick', args: '' } as never)
+  await $.command.run({ command: 'sidekick-pick', args: '' } as never)
   expect(opens[0]).toMatchObject({ id: 'sidekick-pick', focus: true, closeOnEscape: true })
   for (const surface of SURFACES) {
     const ui = await $.ui.mount(pane(surface))
@@ -1208,7 +1208,7 @@ test('pick opens the pane after a reload, with no new session start', { options:
     opened += 1
     return { value: { isPlaced: true } } as never
   })
-  const ran = await $.command.run({ command: 'pick', args: '' } as never)
+  const ran = await $.command.run({ command: 'sidekick-pick', args: '' } as never)
   expect(opened).toBe(1)
   expect(ran.text).toBeUndefined()
 })
