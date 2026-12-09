@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tovar-styles",
+  "version": "1.0.0",
+  "description": "Make, change, apply and turn off Claude Code output styles (how Claude words its answers), with a backup before every change.",
+  "author": { "name": "Jose Tovar" },
+  "repository": "https://github.com/to-var/claude-plugins",
+  "keywords": ["output-style", "personalization"],
+  "dependencies": ["tovar-customize"]
+}

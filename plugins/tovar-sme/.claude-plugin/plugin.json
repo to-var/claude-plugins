@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tovar-sme",
+  "version": "1.0.0",
+  "description": "Subject matter experts (SME) before you build: they teach while you decide, plan the run, and report plan against reality.",
+  "author": {
+    "name": "Jose Tovar"
+  },
+  "repository": "https://github.com/to-var/claude-plugins",
+  "license": "MIT",
+  "keywords": [
+    "architecture",
+    "code-review",
+    "refactor",
+    "workflow"
+  ]
+}

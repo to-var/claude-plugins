@@ -17,14 +17,14 @@ Changes to tests, README, `CLAUDE.md` or `AGENTS.md` only do not bump anything.
 
 ### The shared engine
 
-`customize`, `answer-styles` and `memory-snippets` ship one engine. Edit it in `tools/engine` only, never in a plugin, then run `python3 tools/sync_engine.py` to copy it. An engine change touches all three, so bump all three.
+`tovar-customize` and `tovar-styles` ship one engine. Edit it in `tools/engine` only, never in a plugin, then run `python3 tools/sync_engine.py` to copy it. An engine change touches both, so bump both.
 
 ### Dependencies
 
-`answer-styles` and `memory-snippets` depend on `customize` with no version range. If a version range is ever added, each release also needs a `<plugin>--v<version>` tag (two hyphens, for example `customize--v0.0.1`), which Claude Code uses to resolve the range.
+`tovar-styles` depends on `tovar-customize` with no version range. If a version range is ever added, each release also needs a `<plugin>--v<version>` tag (two hyphens, for example `tovar-customize--v1.0.0`), which Claude Code uses to resolve the range.
 
 ### Tags
 
-After the PR is merged into `main`, offer to tag the merge commit `<plugin>-v<version>` (for example `tmux-skins-v0.0.1`) and push the tag to `origin`. Pushing is outward-facing, so ask first. Then remind the user to run `claude plugin marketplace update tovar` and `claude plugin update <plugin>@tovar`.
+After the PR is merged into `main`, offer to tag the merge commit `<plugin>-v<version>` (for example `tovar-tmux-skin-v1.0.0`) and push the tag to `origin`. Pushing is outward-facing, so ask first. Then remind the user to run `claude plugin marketplace update tovar` and `claude plugin update <plugin>@tovar`.
 
 The marketplace itself (`.claude-plugin/marketplace.json`) has no version. `tests/test_release.py` fails when a plugin's version has no matching `CHANGELOG.md` entry.

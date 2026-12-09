@@ -27,13 +27,13 @@ for _ in range(int(sys.argv[2])):
 
 class HomeTest(Case):
     def test_home_follows_the_config_folder(self):
-        self.assertEqual(paths.home(), self.config / "customize")
+        self.assertEqual(paths.home(), self.config / "tovar-customize")
 
     def test_home_defaults_to_dot_claude(self):
         user = str(self.tmp / "user")
         with mock.patch.dict(os.environ, {"HOME": user, "USERPROFILE": user}):
             os.environ.pop("CLAUDE_CONFIG_DIR")
-            self.assertEqual(paths.home(), Path(user) / ".claude" / "customize")
+            self.assertEqual(paths.home(), Path(user) / ".claude" / "tovar-customize")
 
 
 class LockTest(Case):

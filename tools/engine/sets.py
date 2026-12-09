@@ -21,7 +21,7 @@ MAX_LEN = {"verbs": 30, "announcements": 90, "tips": 90, "names": 20}
 # The five tips that explain the plugin.
 PLUGIN_TIP = re.compile(
     r"^(Subagents get .* names\. Check the task list\."
-    r"|Run /customize:undo to put your settings back the way they were\."
+    r"|Run /tovar-customize:undo to put your settings back the way they were\."
     r"|customize keeps your sets in one folder, not scattered in settings\.json\."
     r"|Applying a set backs up your settings first\."
     r"|You can mix sets: spinner, tips, startup and agent names each take one\.)$"
@@ -30,7 +30,7 @@ PLUGIN_TIP = re.compile(
 
 def plugin_tips(display):
     return [
-        "Run /customize:undo to put your settings back the way they were.",
+        "Run /tovar-customize:undo to put your settings back the way they were.",
         "customize keeps your sets in one folder, not scattered in settings.json.",
         "Applying a set backs up your settings first.",
         "You can mix sets: spinner, tips, startup and agent names each take one.",

@@ -100,7 +100,7 @@ class ApplyTest(Case):
         (self.config / "settings.json").write_text('{"model": "opus"}\n', encoding="utf-8")
         result = self.off()
         self.assertIn("Nothing changed", result.message)
-        self.assertFalse((self.config / "customize" / "backups").exists())
+        self.assertFalse((self.config / "tovar-customize" / "backups").exists())
 
     def test_off_leaves_values_that_customize_did_not_write(self):
         other = {"spinnerVerbs": {"mode": "replace", "verbs": ["x"]},
@@ -151,7 +151,7 @@ class ApplyTest(Case):
     def test_the_five_plugin_tips(self):
         tips = sets.plugin_tips("Star Wars")
         self.assertEqual(tips, [
-            "Run /customize:undo to put your settings back the way they were.",
+            "Run /tovar-customize:undo to put your settings back the way they were.",
             "customize keeps your sets in one folder, not scattered in settings.json.",
             "Applying a set backs up your settings first.",
             "You can mix sets: spinner, tips, startup and agent names each take one.",

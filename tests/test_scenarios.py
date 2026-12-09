@@ -42,7 +42,7 @@ class SetSettingsFileTest(Case):
             self.assertIn("spinner: none", r.stdout)
             self.assertIn("style: none", r.stdout)
             self.assertEqual(self.path.read_text(encoding="utf-8"), empty)
-        self.assertFalse((self.config / "customize" / "backups").exists())
+        self.assertFalse((self.config / "tovar-customize" / "backups").exists())
 
     def test_apply_and_off_keep_unrelated_keys_exactly(self):
         mine = {"model": "opus", "permissions": {"allow": ["Bash(ls)"]}, "env": {"A": "é"}}
@@ -80,7 +80,7 @@ class SetLifecycleTest(Case):
 
     def test_update_with_a_new_display_regenerates_the_plugin_tips(self):
         run_set("update", "one", file=str(self.draft(sample_theme("Renamed"), name="r.json")))
-        tips = sets.read_item(self.config / "customize" / "sets" / "one")["tips"]
+        tips = sets.read_item(self.config / "tovar-customize" / "sets" / "one")["tips"]
         self.assertEqual(tips[:5], sets.plugin_tips("Renamed"))
         self.assertEqual(len(tips), 20)
         self.assertFalse(any("One names" in t for t in tips))

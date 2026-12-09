@@ -1,4 +1,4 @@
-<!-- TODO(new-bar): replace this example profile. -->
+<!-- TODO(tovar-sidekick-add): replace this example profile. -->
 # Busy Example
 
 - **Emoji:** 🛠️

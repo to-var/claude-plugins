@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "tools" / "engine"
 TARGETS = tuple(ROOT / "plugins" / plugin / "scripts" / "engine"
-                for plugin in ("customize", "answer-styles", "memory-snippets"))
+                for plugin in ("tovar-customize", "tovar-styles"))
 
 
 def python_files(folder):

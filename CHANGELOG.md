@@ -2,6 +2,48 @@
 
 Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entries are newest first, grouped by plugin. Versions follow [semantic versioning](https://semver.org). Releases are tagged `<plugin>-v<version>`, for example `tmux-skins-v0.0.1`.
 
+## tovar-customize 1.0.0 (2026-12-08)
+
+### Changed
+
+- Renamed from `customize`. Commands are now `/tovar-customize:all`, `:spinner`, `:tips`, `:startup`, `:agents` (was `:agent-names`) and `:undo`. Uninstall `customize@tovar` and install `tovar-customize@tovar`.
+- The `memory-snippets` plugin is now part of this one, as `/tovar-customize:global-claudemd`.
+- Your data moves from `<config>/customize` to `<config>/tovar-customize` the first time a command runs, with a backup copy. A `tipsFile` setting that pointed into the old folder is updated.
+
+## tovar-styles 1.0.0 (2026-12-08)
+
+### Changed
+
+- Renamed from `answer-styles`. `/answer-styles:manage` is split into `/tovar-styles:add` (make a style), `/tovar-styles:change` (change, apply, delete, list) and `/tovar-styles:off`.
+- Depends on `tovar-customize`.
+
+## tovar-sidekick 1.0.0 (2026-12-08)
+
+### Changed
+
+- Renamed from `sidekick-summary`. The commands are now `/tovar-sidekick:pick` and `/tovar-sidekick:narrate`.
+- Reads the active set from `<config>/tovar-customize`, or the old `<config>/customize` folder.
+
+## tovar-tmux-skin 1.0.0 (2026-12-08)
+
+### Changed
+
+- Renamed from `tmux-skins`. `/tmux-skins:tmux` is split into `/tovar-tmux-skin:add` (set up, make a skin, add tools), `/tovar-tmux-skin:pick` (list and apply) and `/tovar-tmux-skin:off`.
+- Your own skins and saved tmux config move from the old plugin data folder on first run.
+
+## tovar-status-bar 1.0.0 (2026-12-08)
+
+### Changed
+
+- Renamed from `status-bar`. Uninstall `status-bar@tovar` and install `tovar-status-bar@tovar`.
+
+## tovar-sme 1.0.0 (2026-12-08)
+
+### Changed
+
+- Renamed from `architect-mode`, and "architect" is now "subject matter experts" (SME). Start it with `/tovar-sme:start`.
+- Your notes move from `<config>/architect-mode` to `<config>/tovar-sme` the first time it runs.
+
 ## customize 0.4.0 (2026-11-29)
 
 ### Changed

@@ -1,4 +1,4 @@
-"""Where customize reads and writes."""
+"""Where tovar-customize reads and writes."""
 import os
 from pathlib import Path
 
@@ -10,8 +10,8 @@ def config_dir():
 
 
 def home():
-    """The folder the customize plugins share."""
-    return config_dir() / "customize"
+    """The folder the tovar-customize plugins share."""
+    return config_dir() / "tovar-customize"
 
 
 def active_dir():

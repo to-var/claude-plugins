@@ -1,0 +1,40 @@
+---
+name: undo
+description: Use when the user wants to see what customize has active, list customize backups, or undo a customize change by restoring a backup.
+---
+
+# customize status and undo
+
+Every write of tovar-customize and tovar-styles makes a backup first, all on one timeline. This skill shows what is active and restores a backup.
+
+Rules:
+
+- Never edit `settings.json`, `CLAUDE.md`, output style files or the tovar-customize folder (`~/.claude/tovar-customize`) by hand, and never copy backup files yourself. Only call the commands below.
+- Before restoring, run the command with `--dry-run`, show the change in plain words, and wait for a yes.
+
+## Status
+
+```
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" status
+```
+
+Shows each part (spinner, tips, startup, agent names) with its set or custom content, the active style, the enabled memory snippets and the folders customize uses. "changed outside tovar-customize" after a line means a file no longer holds what was written there. Writing that choice again replaces the edit, and the backup keeps it.
+
+To change what is on instead of going back, use the skill of that thing: `/tovar-customize:all` (a whole set), `/tovar-customize:spinner`, `/tovar-customize:tips`, `/tovar-customize:startup`, `/tovar-customize:agents` (one part), `/tovar-styles:change` (output styles) or `/tovar-customize:global-claudemd` (`CLAUDE.md` snippets). Output styles are a separate plugin. If its command is missing, mention `claude plugin install tovar-styles@tovar`.
+
+## List backups
+
+```
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" restore
+```
+
+Backups are listed newest first, each with the files it holds. Help the user pick by asking what they want to undo (the last set change, the last `CLAUDE.md` change) and match it to a backup by time and file. Applying a whole set made one backup, so one restore takes all four parts back.
+
+## Restore
+
+```
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" restore <backup-name> --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/customize.py" restore <backup-name>
+```
+
+A restore puts back only what that change wrote (for example its keys in `settings.json`, or the block in `CLAUDE.md`), so later edits elsewhere stay. Files the warning lists are replaced as a whole. A restore also backs up the current files first, so it can be undone too. After a restore, run `status` and tell the user to restart Claude Code.

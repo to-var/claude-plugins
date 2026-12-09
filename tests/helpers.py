@@ -10,12 +10,12 @@ from pathlib import Path
 from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
-SCRIPTS = REPO / "plugins" / "customize" / "scripts"  # the shipped copy, run as a command
+SCRIPTS = REPO / "plugins" / "tovar-customize" / "scripts"  # the shipped copy, run as a command
 # The shipped command of each plugin. ENTRY holds the areas that customize.py does not run.
 CUSTOMIZE = SCRIPTS / "customize.py"
-ANSWER_STYLES = REPO / "plugins" / "answer-styles" / "scripts" / "answer_styles.py"
-MEMORY_SNIPPETS = REPO / "plugins" / "memory-snippets" / "scripts" / "memory_snippets.py"
-ENTRY = {"style": ANSWER_STYLES, "memory": MEMORY_SNIPPETS}
+STYLES = REPO / "plugins" / "tovar-styles" / "scripts" / "styles.py"
+GLOBAL_CLAUDEMD = REPO / "plugins" / "tovar-customize" / "scripts" / "global_claudemd.py"
+ENTRY = {"style": STYLES, "memory": GLOBAL_CLAUDEMD}
 
 
 def entry_script(args):
@@ -74,7 +74,7 @@ class Case(unittest.TestCase):
         self.config = self.tmp / "config"
         self.examples = self.tmp / "examples"
         self.user = self.tmp / "user"
-        self.home = self.config / "customize"
+        self.home = self.config / "tovar-customize"
         self.tips_file = self.home / "active" / "tips.json"
         self.names_file = self.home / "active" / "agent-names.json"
         for folder in (self.config, self.examples, self.user):
