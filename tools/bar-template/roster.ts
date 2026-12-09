@@ -7,7 +7,7 @@ import type { Roster } from '../../hooks/character'
 // One character from any group serves the whole session; subagents get others.
 // calm, working and burning only group them by temper.
 // Each name needs a profile in characters/<name-as-slug>.md.
-// TODO(new-bar): replace these example characters with the real roster.
+// TODO(tovar-sidekick-add): replace these example characters with the real roster.
 export const ROSTER: Roster = {
   calm: [{ name: 'Idle Example', thinks: ['sipping tea', 'watching the clouds'] }],
   working: [{ name: 'Busy Example', thinks: ['rolling up my sleeves', 'sharpening pencils'] }],

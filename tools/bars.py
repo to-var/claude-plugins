@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Builder for the character bars and plugins in this marketplace.
 
-One plugin, sidekick-summary, holds the engine and every bar. A bar is only data:
-plugins/sidekick-summary/bars/<bar>/roster.ts plus characters/*.md.
+One plugin, tovar-sidekick, holds the engine and every bar. A bar is only data:
+plugins/tovar-sidekick/bars/<bar>/roster.ts plus characters/*.md.
 
   new <bar>                          make a bar from tools/bar-template, then list it in
                                      hooks/bars.ts and in the Bar setting
@@ -25,13 +25,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "tools" / "bar-template"
 PLUGINS = ROOT / "plugins"
-PLUGIN = PLUGINS / "sidekick-summary"
+PLUGIN = PLUGINS / "tovar-sidekick"
 BARS = PLUGIN / "bars"
 MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
-CUSTOMIZE = PLUGINS / "customize" / "scripts" / "customize.py"
+CUSTOMIZE = PLUGINS / "tovar-customize" / "scripts" / "customize.py"
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SKIP = {".DS_Store", "__pycache__"}
-TODO = "TODO(new-bar)"
+TODO = "TODO(tovar-sidekick-add)"
 MOODS = ("calm", "working", "burning")
 HEX = re.compile(r"^- \*\*Color:\*\* #[0-9a-fA-F]{6}\b", re.M)
 EMOJI = re.compile(r"^- \*\*Emoji:\*\* \S+", re.M)
@@ -81,7 +81,7 @@ def write_bar_setting():
     options = json.dumps(["auto", *bar_names(), "off"], ensure_ascii=False)
     new, n = re.subn(r'("bar":\s*\{.*?"options":\s*)\[[^\]]*\]', lambda m: m.group(1) + options, text, count=1, flags=re.S)
     if n != 1:
-        sys.exit("Could not find the Bar options in plugins/sidekick-summary/.claude-plugin/plugin.json.")
+        sys.exit("Could not find the Bar options in plugins/tovar-sidekick/.claude-plugin/plugin.json.")
     manifest.write_text(new, encoding="utf-8")
 
 
@@ -105,12 +105,12 @@ def cmd_new(args):
         sys.exit(f"'{bar}' is not a valid bar name. Use lowercase letters, digits and hyphens.")
     dest = BARS / bar
     if dest.exists():
-        sys.exit(f"plugins/sidekick-summary/bars/{bar} already exists.")
+        sys.exit(f"plugins/tovar-sidekick/bars/{bar} already exists.")
     shutil.copytree(TEMPLATE, dest, ignore=shutil.ignore_patterns(*SKIP))
     write_bar_list()
     write_bar_setting()
 
-    print(f"Created plugins/sidekick-summary/bars/{bar} and listed it in hooks/bars.ts and the Bar setting.")
+    print(f"Created plugins/tovar-sidekick/bars/{bar} and listed it in hooks/bars.ts and the Bar setting.")
     print("Fill in roster.ts and one profile per character in characters/,")
     print(f"remove the examples, then run: python3 tools/bars.py check {bar}")
 
@@ -185,7 +185,7 @@ def cmd_overlap(args):
     bar, chosen = args
     roster = BARS / bar / "roster.ts"
     if not roster.is_file():
-        sys.exit(f"plugins/sidekick-summary/bars/{bar} has no roster.ts, so it is not a bar.")
+        sys.exit(f"plugins/tovar-sidekick/bars/{bar} has no roster.ts, so it is not a bar.")
     entries = roster_entries(roster.read_text(encoding="utf-8"))
     generic = generic_thinking()
     actions = {}
@@ -303,7 +303,7 @@ def cmd_check(args):
             print(f"{name}: OK")
     found = run_checks()
     if found:
-        print("sidekick-summary:")
+        print("tovar-sidekick:")
         for p in found:
             print(f"  - {p}")
         failed = True

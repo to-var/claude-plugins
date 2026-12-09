@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 
-from . import CustomizeError, drift, files, items, memory, parts, paths, sets, style
+from . import CustomizeError, drift, files, items, memory, move, parts, paths, sets, style
 from .result import Result
 
 RESTORE_WARNING = ("Restore replaces the whole file(s) below, so edits made to them after the backup "
@@ -95,6 +95,9 @@ def main(argv=None, areas=AREAS):
         sys.stderr.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):
         pass
+    moved = move.move_old_data(paths.config_dir())
+    if moved:
+        print(moved, file=sys.stderr)
     try:
         result = dispatch(args)
     except (CustomizeError, OSError) as e:

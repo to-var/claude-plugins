@@ -11,7 +11,7 @@ from .result import Result
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
 # The command of each area that another plugin ships. customize.py runs the rest.
-SCRIPTS = {"style": "answer_styles.py", "memory": "memory_snippets.py"}
+SCRIPTS = {"style": "styles.py", "memory": "global_claudemd.py"}
 
 
 def script(area):

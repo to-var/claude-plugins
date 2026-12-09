@@ -8,7 +8,7 @@ import json
 
 from . import files
 
-NOTE = "changed outside customize"
+NOTE = "changed outside tovar-customize"
 
 
 def mark(value):
