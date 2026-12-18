@@ -24,6 +24,16 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 - Renamed from `sidekick-summary`. The commands are now `/tovar-sidekick:pick` and `/tovar-sidekick:narrate`.
 - Reads the active set from `<config>/tovar-customize`, or the old `<config>/customize` folder.
 
+## tovar-tmux-skin 1.1.0 (2026-12-18)
+
+### Added
+
+- A compact menu layout for narrow screens, such as a phone over SSH: choices fit the width, tiles show two to a row and key hints fit on one line.
+
+### Fixed
+
+- The menu no longer fails with "open.sh returned 1" on screens smaller than 84x28. The popup shrinks to fit. Apply your skin again with `/tovar-tmux-skin:pick` to get the fix.
+
 ## tovar-tmux-skin 1.0.0 (2026-12-08)
 
 ### Changed
