@@ -4,6 +4,7 @@
 Usage: menu.py <pane_id> <window_id> <session_id>
 """
 import curses
+import re
 import json
 import locale
 import math
@@ -145,8 +146,26 @@ def center_text(scr, y, s, attr):
     put(scr, y, max(0, (w - len(s)) // 2), s, attr)
 
 
+def compact(w):
+    """True on a narrow screen, such as a phone over SSH."""
+    return w < 60
+
+
+def fit_hint(hint, w):
+    """Shorten a key hint so it fits: drop the doubled spaces, then the Move part."""
+    if len(hint) <= w - 2:
+        return hint
+    hint = re.sub(r" {2,}", "  ", hint)
+    if len(hint) > w - 2:
+        hint = re.sub(r"^\S+ Move\s+", "", hint)
+    if len(hint) > w - 2:
+        hint = re.sub(r" {2,}", " ", hint)
+    return hint
+
+
 def frame(scr, title, hint):
     h, w = scr.getmaxyx()
+    hint = fit_hint(hint, w)
     scr.erase()
     title = label_of(title)
     if MENU["spaced"]:
@@ -243,11 +262,11 @@ def draw_map(scr, panes, oy, ox, ah, aw, sel_id, big):
 
 def choices(scr, h, w, names, cur):
     """Draw the vertical choice list in the skin's layout."""
-    if MENU["layout"] == "list" or len(names) * 3 > h - 6:
-        bw = max(30, max(len(n) for n in names) + 10)
+    if MENU["layout"] == "list" or len(names) * 3 > h - 6 or w < 34:
+        bw = min(max(30, max(len(n) for n in names) + 10), w - 2)
         gap = 2 if len(names) * 2 + 1 <= h - 6 else 1
         bh = len(names) * gap + 1
-        x = (w - bw) // 2
+        x = max(0, (w - bw) // 2)
         y = max(3, (h - bh) // 2)
         rect(scr, y, x, bh, bw, A[TEXT])
         for i, name in enumerate(names):
@@ -259,7 +278,7 @@ def choices(scr, h, w, names, cur):
             else:
                 put(scr, row, x + 4, label_of(name), A[TEXT])
         return
-    bw = 30
+    bw = min(30, w - 8)
     x = (w - bw) // 2
     step = 4 if len(names) * 4 <= h - 6 else 3
     top = max(3, (h - len(names) * step) // 2)
@@ -360,23 +379,29 @@ TILE_W, TILE_H = 26, 11
 
 def tile_grid(scr, h, w, tiles, cur):
     """Draw tiles (label, panes, here) in a grid with the selected one highlighted."""
-    cols = max(1, (w - 2) // (TILE_W + 1))
-    rows_vis = max(1, (h - 5) // TILE_H)
+    tw, th = TILE_W, TILE_H
+    if compact(w):
+        tw = max(12, min(TILE_W, (w - 3) // 2))
+    if h - 5 < 2 * TILE_H:
+        th = max(6, min(TILE_H, (h - 5) // 2))
+    tw = min(tw, w - 3)
+    cols = max(1, (w - 2) // (tw + 1))
+    rows_vis = max(1, (h - 5) // th)
     grid = [(i % cols, i // cols) for i in range(len(tiles))]
     first = max(0, grid[cur][1] - rows_vis + 1)
     for i, t in enumerate(tiles):
         c, r = grid[i]
         if r < first or r >= first + rows_vis:
             continue
-        x = 2 + c * (TILE_W + 1)
-        y = 3 + (r - first) * TILE_H
-        label = " %s%s " % (t["label"][: TILE_W - 8], " ●" if t.get("here") else "")
+        x = 2 + c * (tw + 1)
+        y = 3 + (r - first) * th
+        label = " %s%s " % (t["label"][: tw - 8], " ●" if t.get("here") else "")
         if i == cur:
-            rect(scr, y, x, TILE_H - 1, TILE_W, A[GOLD] | curses.A_BOLD, dbl=True, fill=A[SEL],
+            rect(scr, y, x, th - 1, tw, A[GOLD] | curses.A_BOLD, dbl=True, fill=A[SEL],
                  label=label, lattr=A[SEL] | curses.A_BOLD)
         else:
-            rect(scr, y, x, TILE_H - 1, TILE_W, A[TEXT], label=label, lattr=A[HEAD])
-        draw_map(scr, t["panes"], y + 2, x + 2, TILE_H - 5, TILE_W - 4, None, big=False)
+            rect(scr, y, x, th - 1, tw, A[TEXT], label=label, lattr=A[HEAD])
+        draw_map(scr, t["panes"], y + 2, x + 2, th - 5, tw - 4, None, big=False)
     return grid
 
 
