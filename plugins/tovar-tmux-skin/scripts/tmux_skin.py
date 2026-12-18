@@ -250,6 +250,7 @@ def render(name):
     return {
         folder / "open.sh": (fill(read(src / "open.sh.tmpl"), values), 0o755),
         folder / "menu.py": (read(src / "menu.py"), 0o755),
+        folder / "stats.sh": (read(src / "stats.sh"), 0o755),
         folder / "skin.json": (json.dumps(skin, ensure_ascii=False, indent=2) + "\n", None),
         tmux_conf(): (fill(read(src / "tmux.conf.tmpl"), values), None),
     }
