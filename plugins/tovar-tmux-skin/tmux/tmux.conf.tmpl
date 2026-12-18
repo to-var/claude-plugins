@@ -33,12 +33,12 @@ set -g display-panes-colour colour{{dim}}
 
 # ---------- Status bar ----------
 set -g status-position bottom
-set -g status-interval 5
+set -g status-interval 10
 set -g status-style 'bg=colour{{status_bg}},fg=colour{{text}}'
 set -g status-left-length 40
 set -g status-right-length 80
 set -g status-left '#{?client_prefix,#[bg=colour{{accent2}} fg=colour{{ink}} bold] PREFIX ,#[bg=colour{{accent}} fg=colour{{ink}} bold] #S }#[default] '
-set -g status-right '#{?client_prefix,#[fg=colour{{accent2}} bold]c new  | split  - split  hjkl move  z zoom  d detach  Ctrl+b again: menu  ,#[fg=colour{{dim}}]Ctrl+b Ctrl+b: menu }#[fg=colour{{text}}]%H:%M '
+set -g status-right '#{?client_prefix,#[fg=colour{{accent2}} bold]c new  | split  - split  hjkl move  z zoom  d detach  Ctrl+b again: menu  ,}#[fg=colour{{text}}]#({{dir}}/stats.sh) '
 setw -g window-status-format ' #I:#W '
 setw -g window-status-current-format '#[bg=colour{{accent}},fg=colour{{ink}},bold] #I:#W#{?window_zoomed_flag, Z,} '
 setw -g window-status-style 'fg=colour{{dim}}'

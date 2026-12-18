@@ -24,6 +24,16 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 - Renamed from `sidekick-summary`. The commands are now `/tovar-sidekick:pick` and `/tovar-sidekick:narrate`.
 - Reads the active set from `<config>/tovar-customize`, or the old `<config>/customize` folder.
 
+## tovar-tmux-skin 1.2.0 (2026-12-18)
+
+### Added
+
+- The status bar shows CPU, RAM and disk use (`CPU: 5% | RAM: 19% | HDD: 67%`), refreshed every 10 seconds.
+
+### Changed
+
+- The status bar no longer shows the "Ctrl+b Ctrl+b: menu" hint or the clock, so it fits on phone screens. The key help still shows while the prefix is held.
+
 ## tovar-tmux-skin 1.1.0 (2026-12-18)
 
 ### Added
