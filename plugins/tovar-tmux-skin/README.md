@@ -15,7 +15,7 @@ Then restart Claude Code.
 
 ## How it works
 
-A **skin** sets the colors and the look of the status bar and menu. A skin named like your active set (see `customize`) is suggested first. Applying a skin writes `~/.tmux.conf`. In tmux, `Ctrl+b` is the normal prefix, and a second `Ctrl+b` opens the menu: windows, panes, sessions, layouts, tools and system.
+A **skin** sets the colors and the look of the status bar and menu. A skin named like your active set (see `customize`) is suggested first. Applying a skin writes `~/.tmux.conf`. In tmux, `Ctrl+b` is the normal prefix, and a second `Ctrl+b` opens the menu: windows, panes, sessions, layouts, tools and system. On a small screen, such as a phone over SSH, the menu fills the screen and uses a compact layout. The right of the status bar shows CPU, RAM and disk use (`CPU: 5% | RAM: 19% | HDD: 67%`), refreshed every 10 seconds.
 
 Your own `~/.tmux.conf` is saved first. Turning the skin off puts it back. If no saved copy can be found, your config is left alone and you are told what to do.
 
