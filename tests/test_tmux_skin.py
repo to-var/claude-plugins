@@ -114,6 +114,8 @@ class ApplyTest(SkinsCase):
         self.assertTrue(conf.startswith("# tmux-skins tmux config"))
         self.assertNotIn("{{", conf)
         self.assertIn(str(self.folder), conf)
+        self.assertIn("set -g status 2", conf)
+        self.assertIn("MouseDown1Status", conf)
         for name in ("open.sh", "menu.py", "stats.sh", "skin.json"):
             self.assertTrue((self.folder / name).is_file(), name)
         self.assertTrue(os.access(self.folder / "open.sh", os.X_OK))

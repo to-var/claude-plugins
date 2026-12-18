@@ -24,6 +24,16 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 - Renamed from `sidekick-summary`. The commands are now `/tovar-sidekick:pick` and `/tovar-sidekick:narrate`.
 - Reads the active set from `<config>/tovar-customize`, or the old `<config>/customize` folder.
 
+## tovar-tmux-skin 1.3.0 (2026-12-18)
+
+### Added
+
+- A nav bar at the very top of tmux. Click or tap Windows, Panes, Sessions, Layouts, Tools or System to open the menu at that section. Narrow screens get short labels.
+
+### Changed
+
+- The status bar now sits at the top, under the nav bar.
+
 ## tovar-tmux-skin 1.2.0 (2026-12-18)
 
 ### Added
