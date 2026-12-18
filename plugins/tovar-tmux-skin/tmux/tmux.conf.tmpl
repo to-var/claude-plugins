@@ -40,11 +40,11 @@ set -g status-right-length 80
 set -g status-left '#{?client_prefix,#[bg=colour{{accent2}} fg=colour{{ink}} bold] PREFIX ,#[bg=colour{{accent}} fg=colour{{ink}} bold] #S }#[default] '
 set -g status-right '#{?client_prefix,#[fg=colour{{accent2}} bold]c new  | split  - split  hjkl move  z zoom  d detach  Ctrl+b again: menu  ,}#[fg=colour{{text}}]#({{dir}}/stats.sh) '
 # Two lines at the top: a nav bar whose buttons open the menu at a section,
-# then the usual bar. Short labels under 70 columns, for phones over SSH.
+# then the usual bar. Under 70 columns (a phone over SSH) only the Menu button shows.
 set -g status 2
 set -gu status-format
 set -gF 'status-format[1]' '#{status-format[0]}'
-set -g 'status-format[0]' '#[align=left fg=colour{{text}}]#[range=user|main bg=colour{{accent}} fg=colour{{ink}} bold] ☰ #{?#{e|<:#{client_width},70},,Menu }#[norange default fg=colour{{text}}] #[range=user|win] #{?#{e|<:#{client_width},70},Win,Windows} #[norange]#[range=user|pane] #{?#{e|<:#{client_width},70},Pane,Panes} #[norange]#[range=user|sessions] #{?#{e|<:#{client_width},70},Sess,Sessions} #[norange]#[range=user|layouts] #{?#{e|<:#{client_width},70},Lay,Layouts} #[norange]#[range=user|tools] #{?#{e|<:#{client_width},70},Tool,Tools} #[norange]#[range=user|system] #{?#{e|<:#{client_width},70},Sys,System} #[norange]#[align=right fg=colour{{dim}}]#{?#{e|<:#{client_width},70},,#H }'
+set -g 'status-format[0]' '#[align=left fg=colour{{text}}]#[range=user|main bg=colour{{accent}} fg=colour{{ink}} bold] ☰ Menu #[norange default fg=colour{{text}}] #{?#{e|<:#{client_width},70},,#[range=user|win] Windows #[norange]#[range=user|pane] Panes #[norange]#[range=user|sessions] Sessions #[norange]#[range=user|layouts] Layouts #[norange]#[range=user|tools] Tools #[norange]#[range=user|system] System #[norange]#[align=right fg=colour{{dim}}]#H }'
 setw -g window-status-format ' #I:#W '
 setw -g window-status-current-format '#[bg=colour{{accent}},fg=colour{{ink}},bold] #I:#W#{?window_zoomed_flag, Z,} '
 setw -g window-status-style 'fg=colour{{dim}}'
