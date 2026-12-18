@@ -1,6 +1,11 @@
 #!/bin/sh
 # Opens the menu popup (skin: {{skin}}). Written by tmux-skins, do not edit by hand.
 # Args: pane_id window_id session_id client_name (the menu gets all four)
-exec tmux display-popup -c "$4" -E -w 84 -h 28 -b {{popup_border}} \
+# The popup is 84x28, or the whole screen when the client is smaller (a phone).
+W=$(tmux display-message -p -c "$4" '#{client_width}' 2>/dev/null || echo 84)
+H=$(tmux display-message -p -c "$4" '#{client_height}' 2>/dev/null || echo 28)
+[ "${W:-84}" -gt 84 ] 2>/dev/null && W=84
+[ "${H:-28}" -gt 28 ] 2>/dev/null && H=28
+exec tmux display-popup -c "$4" -E -w "${W:-84}" -h "${H:-28}" -b {{popup_border}} \
   -s 'bg=colour{{bg}},fg=colour{{text}}' -S 'fg=colour{{accent}},bg=colour{{bg}}' \
   python3 "{{dir}}/menu.py" "$1" "$2" "$3" "$4"
