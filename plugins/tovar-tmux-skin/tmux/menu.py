@@ -16,6 +16,8 @@ import sys
 
 PANE, WIN, SESS = sys.argv[1:4]
 CLIENT = sys.argv[4] if len(sys.argv) > 4 else ""
+# The section to open first, from a nav bar button. Anything else opens the main menu.
+START = sys.argv[5] if len(sys.argv) > 5 else ""
 TOOLS_FILE = os.path.expanduser("~/.config/tmux/tmux-skins-tools.json")
 
 BORDERS = {
@@ -643,7 +645,7 @@ def main(scr):
     scr.keypad(True)
     screens = {"main": main_screen, "win": win_screen, "pane": pane_screen, "sessions": sessions_screen,
                "layouts": layouts_screen, "tools": tools_screen, "system": system_screen}
-    state = "main"
+    state = START if START in screens else "main"
     while state:
         state = screens[state](scr)
 
