@@ -32,14 +32,14 @@ set -g display-panes-active-colour colour{{accent}}
 set -g display-panes-colour colour{{dim}}
 
 # ---------- Status bar ----------
-set -g status-position top
+set -g status-position bottom
 set -g status-interval 10
 set -g status-style 'bg=colour{{status_bg}},fg=colour{{text}}'
 set -g status-left-length 40
 set -g status-right-length 80
 set -g status-left '#{?client_prefix,#[bg=colour{{accent2}} fg=colour{{ink}} bold] PREFIX ,#[bg=colour{{accent}} fg=colour{{ink}} bold] #S }#[default] '
 set -g status-right '#{?client_prefix,#[fg=colour{{accent2}} bold]c new  | split  - split  hjkl move  z zoom  d detach  Ctrl+b again: menu  ,}#[fg=colour{{text}}]#({{dir}}/stats.sh) '
-# Two lines at the top: a nav bar whose buttons open the menu at a section,
+# Two lines at the bottom: a nav bar whose buttons open the menu at a section,
 # then the usual bar. Under 70 columns (a phone over SSH) only the Menu button shows.
 set -g status 2
 set -gu status-format
