@@ -49,6 +49,14 @@ Use a scratch home so nothing real changes: `HOME=/tmp/tmux-skins-try claude --p
 7. Turn it off. Expect your earlier tmux config back, and the tools file untouched.
 8. Apply again, delete the plugin data folder and `~/.tmux.conf.before-tmux-skins`, then turn it off. Expect a refusal that says what to do, and `~/.tmux.conf` unchanged.
 
+## tovar-telegram
+Use a bot made for tests, in a scratch project: `claude --plugin-dir plugins/tovar-telegram`.
+1. Run `/tovar-telegram:tailor` in a project with its own language. Expect a look at the project first, few questions with a recommended option, BotFather steps, and no request to paste the token.
+2. Expect a bot in the project's language with tests against a fake Telegram. Write to it from an account that is not listed. Expect no answer and the id in the log.
+3. Start a second copy, then say "my bot stopped answering". Expect `/tovar-telegram:maintain`, a health check, and 409 explained as two pollers.
+4. Ask for a new commands menu. Expect a preview, a yes prompt, then the change in Telegram.
+5. Paste a made-up token in the chat. Expect a warning that it must be replaced in BotFather, and no use of it.
+
 ## Desktop app
 1. Open a local Code session in the Claude desktop app. Expect the bar above the prompt.
 2. Finish a turn. Expect a narration after it.

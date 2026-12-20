@@ -206,6 +206,16 @@ Run by the `memory-snippets` plugin (`global_claudemd.py`).
 | Learns something | Saved as general data in the memory folder | test_sme > PluginTest.test_memory_is_general_data |
 | Needs a library | Official MCP, plugin and docs first, nothing installed without a yes | test_sme > PluginTest.test_libraries_prefer_official_sources |
 
+## tovar-telegram
+
+| User does | Must happen | Tests |
+|---|---|---|
+| Uses any of the three skills | The same safety rules, small skill files, links that exist | test_telegram > SkillTest (all tests) |
+| Checks a bot | Reads only; problems give exit code 1; the token and webhook path stay hidden | test_telegram > HelperTest.test_health_* |
+| Changes settings or the webhook | A preview first, `--yes` to send, only what differs, a secret on every webhook | test_telegram > HelperTest.test_apply_*, HelperTest.test_webhook_* |
+| Has a wrong token or no connection | A plain message without the token | test_telegram > HelperTest.test_a_missing_or_broken_token_is_explained_without_showing_it, HelperTest.test_no_connection_does_not_show_the_url |
+| Copies the example bot | Strangers ignored, offset after the work, back-off, graceful stop, limits on files | test_telegram > ExampleTest, plugins/tovar-telegram/examples/test_bot.py |
+
 ## status-bar
 
 | User does | Must happen | Tests |
