@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tovar-telegram",
+  "version": "1.0.0",
+  "description": "Telegram bots for any project and language: tailor a new bot, maintain a running one and manage its settings, users, webhook and deployment, with the token kept out of chat and logs.",
+  "author": { "name": "Jose Tovar" },
+  "repository": "https://github.com/to-var/claude-plugins",
+  "license": "MIT",
+  "keywords": ["telegram", "bot", "webhook", "long-polling"]
+}
