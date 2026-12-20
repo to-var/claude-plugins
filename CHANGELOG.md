@@ -2,6 +2,14 @@
 
 Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entries are newest first, grouped by plugin. Versions follow [semantic versioning](https://semver.org). Releases are tagged `<plugin>-v<version>`, for example `tmux-skins-v0.0.1`.
 
+## tovar-telegram 1.0.0 (2026-12-20)
+
+### Added
+
+- New plugin for Telegram bots in any project and language. `/tovar-telegram:tailor` makes a bot, `/tovar-telegram:maintain` checks and fixes one, `/tovar-telegram:manage` handles its settings, users, webhook and deployment.
+- A helper script for health checks and settings. It hides the token and previews every change until `--yes`.
+- A small example bot with tests against a fake Telegram.
+
 ## tovar-customize 1.0.0 (2026-12-08)
 
 ### Changed
