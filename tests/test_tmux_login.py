@@ -136,7 +136,7 @@ class OnOffTest(LoginCase):
 
 @unittest.skipUnless(LINUX_TMUX, "needs Linux, tmux and flock")
 class RealTmuxTest(LoginCase):
-    """The server under test uses TMUX_TMPDIR. A second one plays the SSH terminal."""
+    """The server under test uses TMUX_TMPDIR. A second one plays the terminal."""
 
     def setUp(self):
         super().setUp()
@@ -149,10 +149,10 @@ class RealTmuxTest(LoginCase):
     def screen(self, *args, check=True):
         return self.tmux("-L", "screen", "-f", "/dev/null", *args, check=check)
 
-    def login(self, shell="bash", extra=""):
+    def login(self, shell="bash", extra="", args="-i"):
         self.screen("new-session", "-d", "-s", "keep")
         self.screen("new-session", "-d", "-s", "ssh", "-x", "100", "-y", "24",
-                    f"env -u TMUX -u TMUX_PANE -u TERM_PROGRAM SSH_TTY=/dev/x {extra} {shell} -i")
+                    f"env -u TMUX -u TMUX_PANE -u TERM_PROGRAM -u SSH_TTY {extra} {shell} {args}")
 
     def until(self, test, what):
         end = time.monotonic() + 10
@@ -203,12 +203,31 @@ class RealTmuxTest(LoginCase):
         self.until(lambda: self.attached() == ["work"], "not attached")
         self.assertEqual(len(self.tmux("list-windows", "-t", "work").splitlines()), 2)
 
-    def test_no_tmux_skips_the_menu(self):
+    def test_an_ssh_login_gets_the_menu_too(self):
         self.cli("on")
         self.tmux("new-session", "-d", "-s", "work")
-        self.login(extra="NO_TMUX=1")
-        self.screen("send-keys", "-t", "ssh", "echo plain$((40+2))", "Enter")
-        self.shows("plain42")
+        self.login(extra="SSH_TTY=/dev/x")
+        self.shows("Resume")
+
+    def test_these_terminals_get_no_menu(self):
+        self.cli("on")
+        self.tmux("new-session", "-d", "-s", "work")
+        for extra in ("NO_TMUX=1", "TERM_PROGRAM=vscode", "TERMINAL_EMULATOR=JetBrains-JediTerm", "TMUX_LOGIN_ASKED=1"):
+            with self.subTest(extra):
+                self.login(extra=extra)
+                self.screen("send-keys", "-t", "ssh", "echo plain$((40+2))", "Enter")
+                self.shows("plain42")
+                self.screen("kill-server")
+
+    def test_a_shell_that_runs_one_command_gets_no_menu(self):
+        self.tmux("new-session", "-d", "-s", "work")
+        for shell in filter(shutil.which, ("bash", "zsh")):
+            with self.subTest(shell):
+                self.cli("on", "--shell", shell)
+                self.login(shell, args="-ic 'echo one$((40+2)); sleep 20'")
+                self.shows("one42")
+                self.screen("kill-server")
+                self.cli("off")
 
     def test_sessions_come_back_after_a_reboot_only(self):
         self.cli("on")
