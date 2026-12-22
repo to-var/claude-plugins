@@ -1,0 +1,10 @@
+{
+  "name": "tovar-git",
+  "version": "1.0.0",
+  "description": "Git auto mode: a session switch that lets Claude branch, commit, push, open the PR and merge without questions, by the rules of your repo.",
+  "author": { "name": "Jose Tovar" },
+  "repository": "https://github.com/to-var/claude-plugins",
+  "license": "MIT",
+  "keywords": ["git", "github", "pull-request", "workflow"],
+  "types": "./types/index.d.ts"
+}
