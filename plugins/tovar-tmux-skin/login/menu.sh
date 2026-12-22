@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Menu shown on SSH login: resume a tmux session, or open something new.
+# Menu shown in every new terminal: resume a tmux session, or open something new.
 # Written by tovar-tmux-skin, do not edit by hand. Your shell startup file calls it.
 # Exit 0: tmux was used, so the login shell can close. Any other code: stay in a plain shell.
 here=$(cd "$(dirname "$0")" && pwd)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A tmux menu on every SSH login, and sessions that survive a reboot. Use the /tovar-tmux-skin:login skill.
+"""A tmux menu in every new terminal (SSH, console or window), and sessions that survive a reboot. Use the /tovar-tmux-skin:login skill.
 
 It is separate from the skins: 'tmux apply' and 'tmux off' never touch it. 'on' adds one marked block to
 the top of your shell startup file, 'off' takes out exactly that block.
@@ -21,10 +21,12 @@ END = b"# <<< tovar-tmux-skin login <<<"
 TIMER = "tmux-state.timer"
 SHELLS = {"zsh": ".zshrc", "bash": ".bashrc"}
 BLOCK = BEGIN + b"""
-# SSH login: ask which tmux session to resume or open. Detaching ends the SSH connection.
-# Skip it with: ssh -t HOST NO_TMUX=1 zsh -l   (or bash -l)
+# New terminal (SSH, console or window): ask which tmux session to resume or open.
+# Detaching closes the terminal. Not for editor terminals, or a shell that runs one command.
+# Skip it over SSH with: ssh -t HOST NO_TMUX=1 zsh -l   (or bash -l)
 case $- in *i*)
-  if [ -n "$SSH_TTY" ] && [ -t 0 ] && [ -z "$TMUX$NO_TMUX$TMUX_LOGIN_ASKED" ] && [ "$TERM_PROGRAM" != vscode ] &&
+  if [ -t 0 ] && [ -t 1 ] && [ -z "$TMUX$NO_TMUX$TMUX_LOGIN_ASKED$ZSH_EXECUTION_STRING$BASH_EXECUTION_STRING" ] &&
+     [ "$TERM_PROGRAM" != vscode ] && [ "$TERMINAL_EMULATOR" != JetBrains-JediTerm ] &&
      [ -x "$HOME/.config/tmux/tmux-login/menu.sh" ]; then
     export TMUX_LOGIN_ASKED=1
     "$HOME/.config/tmux/tmux-login/menu.sh" && exit
@@ -125,7 +127,7 @@ def do_on(args):
     lines = [f"{'Would put' if args.dry_run else 'Put'} the login menu at the top of {path}.",
              f"{'Would write' if args.dry_run else 'Wrote'} the menu files to {install_dir()}."]
     if saves:
-        lines.append("Sessions are saved every 5 minutes, and come back at the first SSH login after a reboot.")
+        lines.append("Sessions are saved every 5 minutes, and come back in the first terminal you open after a reboot.")
         if not lingers():
             lines.append("Your services stop when you log out, so saving stops then too. To keep it going: sudo loginctl enable-linger $USER")
     else:
@@ -150,7 +152,7 @@ def do_on(args):
             lines.append(f"The save timer did not start. Check it with: systemctl --user status {TIMER}")
     write_startup(path, new)  # Last, as it uses the others.
     print("\n".join(lines))
-    print("Keep this connection open, and try the menu from a second SSH connection.")
+    print("Keep this terminal open, and try the menu from a second one.")
     return 0
 
 
@@ -202,7 +204,7 @@ ACTIONS = {"on": do_on, "off": do_off, "status": do_status}
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="tmux_login.py", description="A tmux menu on every SSH login.")
+    p = argparse.ArgumentParser(prog="tmux_login.py", description="A tmux menu in every new terminal.")
     p.add_argument("action", choices=ACTIONS)
     p.add_argument("--shell", choices=SHELLS, help="default: your login shell")
     p.add_argument("--dry-run", action="store_true", help="show the change, write nothing")
