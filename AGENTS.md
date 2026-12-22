@@ -25,6 +25,6 @@ Changes to tests, README, `CLAUDE.md` or `AGENTS.md` only do not bump anything.
 
 ### Tags
 
-After the PR is merged into `main`, offer to tag the merge commit `<plugin>-v<version>` (for example `tovar-tmux-skin-v1.0.0`) and push the tag to `origin`. Pushing is outward-facing, so ask first. Then remind the user to run `claude plugin marketplace update tovar` and `claude plugin update <plugin>@tovar`.
+After the PR is merged into `main`, offer to tag the merge commit `<plugin>-v<version>` (for example `tovar-tmux-skin-v1.0.0`) and push the tag to `origin`. Pushing is outward-facing, so ask first, unless git auto mode is on (`/tovar-git:auto`): then tag and push without asking. Then remind the user to run `claude plugin marketplace update tovar` and `claude plugin update <plugin>@tovar`.
 
 The marketplace itself (`.claude-plugin/marketplace.json`) has no version. `tests/test_release.py` fails when a plugin's version has no matching `CHANGELOG.md` entry.
