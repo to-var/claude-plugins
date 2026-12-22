@@ -2,6 +2,14 @@
 
 Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entries are newest first, grouped by plugin. Versions follow [semantic versioning](https://semver.org). Releases are tagged `<plugin>-v<version>`, for example `tmux-skins-v0.0.1`.
 
+## tovar-git 1.0.0 (2026-12-22)
+
+### Added
+
+- `/tovar-git:auto`: git auto mode for one session. Claude branches, commits, pushes, opens the PR and merges each finished task without questions, by the rules of your repo, your `CLAUDE.md` or the repo history. It merges only when checks or tests pass.
+- After the merge it also makes the tag or GitHub release, when a repo rule or the repo history calls for one. Deploys and package publishing still ask.
+- A warning under the prompt while it is on: `🚨 🤖 [Git auto mode: ON] 🚀`.
+
 ## tovar-customize 1.0.0 (2026-12-08)
 
 ### Changed

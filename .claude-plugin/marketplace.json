@@ -3,7 +3,7 @@
   "owner": {
     "name": "Jose Tovar"
   },
-  "description": "Claude Code spinner wording, output styles, CLAUDE.md snippets, character bars, tmux skins, a status bar and SME mode.",
+  "description": "Claude Code spinner wording, output styles, CLAUDE.md snippets, character bars, tmux skins, a status bar, SME mode and git auto mode.",
   "plugins": [
     {
       "name": "tovar-customize",
@@ -34,6 +34,11 @@
       "name": "tovar-sme",
       "source": "./plugins/tovar-sme",
       "description": "Subject matter experts (SME) before you build: they teach while you decide, plan the run, and report plan against reality."
+    },
+    {
+      "name": "tovar-git",
+      "source": "./plugins/tovar-git",
+      "description": "Git auto mode: a session switch that lets Claude branch, commit, push, open the PR and merge without questions, by the rules of your repo."
     }
   ]
 }

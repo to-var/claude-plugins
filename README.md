@@ -1,6 +1,6 @@
 # claude-plugins
 
-Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins, a status bar and subject matter experts (SME). Six plugins in one marketplace, all named `tovar-*`.
+Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins, a status bar, subject matter experts (SME) and git auto mode. Seven plugins in one marketplace, all named `tovar-*`.
 
 | Plugin | What it does |
 |---|---|
@@ -10,6 +10,7 @@ Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars
 | [tovar-tmux-skin](plugins/tovar-tmux-skin/README.md) | A tmux config and menu with skins. |
 | [tovar-status-bar](plugins/tovar-status-bar/README.md) | A status line with usage limits, codegraph state and token use. |
 | [tovar-sme](plugins/tovar-sme/README.md) | Subject matter experts (SME) teach while you decide, plan the run, and report how it went. |
+| [tovar-git](plugins/tovar-git/README.md) | Git auto mode: branch, commit, PR and merge without questions, by the rules of your repo. |
 
 ## Install
 
@@ -23,6 +24,7 @@ claude plugin install tovar-sidekick@tovar
 claude plugin install tovar-tmux-skin@tovar
 claude plugin install tovar-status-bar@tovar
 claude plugin install tovar-sme@tovar
+claude plugin install tovar-git@tovar
 ```
 
 Then restart Claude Code. Versions and what changed are in [CHANGELOG.md](CHANGELOG.md).
@@ -154,6 +156,12 @@ A status line with context and usage limits, codegraph state and exact token use
 Subject matter experts (SME) before you build: they teach while you decide, plan the run, and report plan against reality. Start with `/tovar-sme:start`.
 
 Details are in [plugins/tovar-sme/README.md](plugins/tovar-sme/README.md).
+
+## tovar-git
+
+Git auto mode, a switch for one session. While it is on, Claude ships each finished task with no questions, and a warning stays under the prompt. Turn it on with `/tovar-git:auto on`.
+
+Details are in [plugins/tovar-git/README.md](plugins/tovar-git/README.md).
 
 ## Desktop app
 
