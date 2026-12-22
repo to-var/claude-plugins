@@ -23,7 +23,8 @@
 ## Before committing or pushing, ask first
 
 Never commit or push straight away. Ask these three questions first and wait
-for the answers:
+for the answers. Exception: skip these questions while git auto mode is on
+(`/tovar-git:auto`), and choose by the same rules.
 
 1. **Branch:** commit to the current branch, or create a new one? Suggest
    names that follow the repo history, and allow a typed name.
