@@ -24,6 +24,13 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 - Renamed from `sidekick-summary`. The commands are now `/tovar-sidekick:pick` and `/tovar-sidekick:narrate`.
 - Reads the active set from `<config>/tovar-customize`, or the old `<config>/customize` folder.
 
+## tovar-tmux-skin 1.4.0 (2026-12-22)
+
+### Added
+
+- `/tovar-tmux-skin:login`: a menu in every new terminal (SSH login, console or terminal window) to resume a tmux session, or open a window, a pane or a new session. It is off until you turn it on, works in zsh and bash, and does not depend on a skin.
+- With the login menu on, Linux with systemd also saves your sessions every 5 minutes and brings them back in the first terminal you open after a reboot (windows, splits and folders, not most running programs). It uses a bundled copy of tmux-resurrect.
+
 ## tovar-tmux-skin 1.3.2 (2026-12-18)
 
 ### Changed
