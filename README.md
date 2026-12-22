@@ -125,7 +125,7 @@ Skins for tmux that can follow your active set: a clean config (clear active pan
 | Tools | Scratch terminal, system monitor, disk space, system log and listening ports, each in a popup over your work. Add your own in `~/.config/tmux/tmux-skins-tools.json`. |
 | System | Copy mode, reload config, send `Ctrl+b`, detach. |
 
-Run `/tovar-tmux-skin:add` to set it up or make a skin, `/tovar-tmux-skin:pick` to choose a **skin**, and `/tovar-tmux-skin:off` to remove it. A skin sets the colors, border, cursor and layout of the status bar and menu. A skin named like a set is picked when that set is active (the one your spinner verbs come from):
+Run `/tovar-tmux-skin:add` to set it up or make a skin, `/tovar-tmux-skin:pick` to choose a **skin**, and `/tovar-tmux-skin:off` to remove it. `/tovar-tmux-skin:login` adds a tmux menu to every SSH login and brings sessions back after a reboot. A skin sets the colors, border, cursor and layout of the status bar and menu. A skin named like a set is picked when that set is active (the one your spinner verbs come from):
 
 | Skin | Look |
 |---|---|

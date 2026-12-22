@@ -26,6 +26,13 @@ Your own `~/.tmux.conf` is saved first. Turning the skin off puts it back. If no
 | `/tovar-tmux-skin:add` | Set up tmux, make a skin, add your own tools. |
 | `/tovar-tmux-skin:pick` | List the skins and apply one. |
 | `/tovar-tmux-skin:off` | Remove the config and put your earlier one back. |
+| `/tovar-tmux-skin:login` | Turn the SSH login menu on or off. |
+
+## SSH login menu
+
+Off until you turn it on, and separate from the skins. Every SSH login (zsh or bash) then asks what to do: resume a session, open a window, a pane or a new session, or get a plain shell. Detaching also closes the SSH connection. `ssh -t HOST NO_TMUX=1 zsh -l` skips the menu, and `scp`, `rsync` and `ssh HOST command` never see it. With `fzf` installed the menu has arrow keys, without it it is a numbered list.
+
+On Linux with systemd user services and `flock`, sessions are saved every 5 minutes and come back at the first SSH login after a reboot: windows, splits and folders, not most running programs. Saving uses a bundled copy of [tmux-resurrect](https://github.com/tmux-plugins/tmux-resurrect) (MIT).
 
 ## Where your data lives
 
@@ -38,6 +45,10 @@ Your own `~/.tmux.conf` is saved first. Turning the skin off puts it back. If no
 | `~/.tmux.conf.before-tmux-skins` | A second copy of your own config. |
 | `~/.config/tmux/tmux-skins` | The menu files. |
 | `~/.config/tmux/tmux-skins-tools.json` | Your own tools for the menu. It is never deleted. |
+| `~/.zshrc` or `~/.bashrc` | One marked block at the top, only with the login menu on. |
+| `~/.config/tmux/tmux-login` | The login menu files. |
+| `~/.config/systemd/user/tmux-state.*` | The timer that saves sessions. |
+| `~/.local/share/tmux/resurrect` | Saved sessions. Turning the login menu off keeps them. |
 | `<config>/tovar-customize` | Only read, to find your active set. |
 
-Turn the skin off before you uninstall. Uninstalling deletes the plugin data folder unless you use `--keep-data`. `<config>/tovar-customize` survives uninstalling.
+Turn the skin and the login menu off before you uninstall. Uninstalling deletes the plugin data folder unless you use `--keep-data`. `<config>/tovar-customize` survives uninstalling.

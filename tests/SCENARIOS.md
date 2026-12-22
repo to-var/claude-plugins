@@ -171,6 +171,8 @@ Run by the `memory-snippets` plugin (`global_claudemd.py`).
 | `tmux off` with copies or the record lost or broken | Restored from what is left, else refused with nothing changed | test_tmux_skins > LostOriginalTest (all tests) |
 | Opens the menu | Layout sketches fit the window; the popup gets the client | test_tmux_skins > MenuTest (all tests; three need curses) |
 | Runs `/tovar-tmux-skin:add` | Every command is a real action; the refusal is explained; current names only | test_tmux_skins > SkillTest (all tests) |
+| Runs `/tovar-tmux-skin:login` | One block in the startup file, taken out byte for byte; dry runs write nothing; skins leave it alone | test_tmux_login > OnOffTest (all tests), SkillTest (all tests) |
+| Logs in over SSH with the login menu on | Resumes, opens a window, detaching ends the login; sessions come back after a reboot only | test_tmux_login > RealTmuxTest (all tests; needs Linux and tmux). Hand check in SMOKE_TESTS.md |
 | Uses a real tmux | The config loads and the menu works | test_tmux_skins > ApplyTest.test_every_skin_renders_a_config_tmux_accepts (needs tmux). Hand check in SMOKE_TESTS.md |
 
 ## shared master file
