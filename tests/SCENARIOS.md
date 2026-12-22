@@ -12,6 +12,7 @@ python3 -m unittest discover -s tests
 claude plugin test plugins/tovar-customize
 claude plugin test plugins/tovar-sidekick
 claude plugin test plugins/tovar-status-bar
+claude plugin test plugins/tovar-git
 claude plugin validate .
 python3 tools/bars.py check
 ```
@@ -236,3 +237,18 @@ Run by the `memory-snippets` plugin (`global_claudemd.py`).
 | Every version has its CHANGELOG entry and every plugin folder a README | test_release > ReleaseTest |
 | One engine source, copies in step | test_engine_sync |
 | Manifests and marketplace valid | `claude plugin validate .` |
+
+## tovar-git
+
+All in `plugins/tovar-git/tests/auto.test.ts`.
+
+| User does | Must happen | Tests |
+|---|---|---|
+| Starts a session | Off: no warning, prompts untouched | it is off in a new session |
+| `/tovar-git:auto on` | Warning pinned, rules given to Claude, a reminder with each prompt | on pins the warning |
+| `/tovar-git:auto off` | Warning and reminder gone, Claude told | off clears the warning |
+| `/tovar-git:auto` with no word, `status` or a typo | Switches; says the state; changes nothing | no word switches it |
+| `/reload-plugins`, a compaction | Stays on | a reload keeps it on; a compaction keeps it on |
+| `/clear`, `/resume` | Turns off | clear turns it off; resume turns it off |
+| Rules file missing | Does not turn on | without its rules file |
+| Claude ships a task | Follows `rules.md` | Not testable here: it is what the model does |
