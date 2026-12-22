@@ -6,7 +6,7 @@ const auto = atom({ plugin: 'tovar-git', key: 'auto' } as const, false)
 
 const WARNING = '🚨 🤖 [Git auto mode: ON] 🚀'
 const OFF_NOTE =
-  'The user turned git auto mode OFF. Its rules no longer apply. Follow the normal rules again, such as asking before a commit, push or merge.'
+  'The user turned git auto mode OFF. Its rules no longer apply. Follow the normal rules again, such as asking before a commit, push, merge or tag.'
 
 const rulesPath = ($: EngineInterface) => `${$.plugin.root}/rules.md`
 
@@ -47,7 +47,7 @@ export const register: Register = on => {
     const rules = await $.fs.read(rulesPath($))
     await turn($, true)
     return {
-      text: `${WARNING}\nClaude now ships each finished task: branch, commit, push, PR and merge, with no questions. It stops if a check fails. Turn it off with /tovar-git:auto off.`,
+      text: `${WARNING}\nClaude now ships each finished task: branch, commit, push, PR, merge, and the tag or release if the repo uses them, with no questions. It stops if a check fails. Turn it off with /tovar-git:auto off.`,
       context: [rules],
     }
   })

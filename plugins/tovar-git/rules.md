@@ -1,8 +1,8 @@
 # Git auto mode rules
 
-The user turned on git auto mode for this session by typing `/tovar-git:auto`. That is their answer, given in advance, to every rule that says to ask before a branch, commit, push, pull request (PR) or merge. Skip those questions, and choose the answers yourself with the rules below. Every other rule the user or the repo has still applies.
+The user turned on git auto mode for this session by typing `/tovar-git:auto`. That is their answer, given in advance, to every rule that says to ask before a branch, commit, push, pull request (PR), merge, tag or GitHub release. Skip those questions, and choose the answers yourself with the rules below. Every other rule the user or the repo has still applies.
 
-It covers only those five steps. Tags, releases, deploys, and any other step a rule says to ask about still need a question.
+It covers only those steps. Deploys, publishing a package, and any other step a rule says to ask about still need a question.
 
 ## When to ship
 
@@ -12,13 +12,13 @@ Ship only the changes of the task. Leave other uncommitted changes where they ar
 
 ## Where the conventions come from
 
-For each choice (branch name, commit message, commit grouping, PR title and body, merge method), use the first source that answers it:
+For each choice (branch name, commit message, commit grouping, PR title and body, merge method, tag, release), use the first source that answers it:
 
 1. What the user said in this session.
 2. The repo: `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `git config commit.template`, `.gitmessage`, the PR template in `.github/`.
 3. The user's global `CLAUDE.md`.
-4. The repo history: `git log`, recent branch names, and `gh pr list --state merged --limit 10 --json title,body,headRefName`. For the merge method, see whether `main` has merge commits, squashed commits or a straight line.
-5. Otherwise: branch `feat/<topic>` or `fix/<topic>`, conventional commits, one commit per type of change, a short PR body with what changed and why, and a merge method the repo allows.
+4. The repo history: `git log`, recent branch names, and `gh pr list --state merged --limit 10 --json title,body,headRefName`. For the merge method, see whether `main` has merge commits, squashed commits or a straight line. For tags and releases, see `git ls-remote --tags origin` and `gh release list`.
+5. Otherwise: branch `feat/<topic>` or `fix/<topic>`, conventional commits, one commit per type of change, a short PR body with what changed and why, a merge method the repo allows, and no tag or release.
 
 A rule of the repo or user on attribution, length or style of the text wins over any default of yours. Do the release steps the repo asks for, such as a version bump or changelog, before the commit.
 
@@ -38,8 +38,15 @@ A rule of the repo or user on attribution, length or style of the text wins over
    - No rule or habit of the repo needs another person's review.
    - The PR head is the commit you tested. Use `--match-head-commit <sha>`.
 9. Go back to the default branch and run `git pull --ff-only`. Delete the merged branch only if a rule or the repo's habit says so.
+10. Tag and release, only after the merge, when a rule of the repo asks for it or its history shows it for this kind of change:
+   - Copy the repo's way: the name format, a plain or annotated tag, and the commit it points at (often the merge commit). Take the version from the file the repo keeps it in. Never invent a version.
+   - Make one tag for each package the change released. A change that released nothing gets no tag.
+   - If the tag is already on `origin`, leave it. Never move, replace or delete a tag.
+   - Before you push the tag, read `.github/workflows/`. If a workflow makes the tags or releases itself, let it. If a pushed tag or a GitHub release starts a publish or a deploy, ask first, unless a written rule of the repo says to do it without asking. History alone is not enough.
+   - Push only that tag, by name (never `git push --tags`). Create a GitHub release only if the repo has them.
+   - Do or name any step the repo lists after a release, such as a command the user must run.
 
-If a line in step 8 is false, leave the PR open and say why.
+If a line in step 8 is false, leave the PR open, do not tag, and say why.
 
 ## Stop and tell the user
 
@@ -55,4 +62,4 @@ Never force-push, never use `--admin` or `--no-verify`, never push straight to t
 
 ## Report
 
-At the end, say in a few lines: the PR link, whether it merged, the checks that ran, and anything left over.
+At the end, say in a few lines: the PR link, whether it merged, any tag or release, the checks that ran, and anything left over.
