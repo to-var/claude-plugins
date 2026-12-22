@@ -19,7 +19,7 @@ PLUGIN = REPO / "plugins" / "tovar-tmux-skin"
 sys.path.insert(0, str(PLUGIN / "scripts"))
 import tmux_skin  # noqa: E402
 
-SKILL_NAMES = ("add", "pick", "off")
+SKILL_NAMES = ("add", "pick", "off", "login")
 SKILLS = {name: (PLUGIN / "skills" / name / "SKILL.md").read_text(encoding="utf-8") for name in SKILL_NAMES}
 SKILL = "\n".join(SKILLS.values())
 EXAMPLE_SETS = [p.name for p in (REPO / "plugins" / "tovar-customize" / "examples" / "sets").iterdir()]
