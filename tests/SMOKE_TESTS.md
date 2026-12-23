@@ -50,6 +50,15 @@ Use a scratch home so nothing real changes: `HOME=/tmp/tmux-skins-try claude --p
 8. Apply again, delete the plugin data folder and `~/.tmux.conf.before-tmux-skins`, then turn it off. Expect a refusal that says what to do, and `~/.tmux.conf` unchanged.
 9. With your real home: turn the login menu on and keep that terminal open. Open another one locally, and one over SSH. Expect the menu in both. Resume, detach, and expect the connection to close. After a reboot, expect your sessions back at the first login.
 
+## tovar-telegram
+Use a bot made for tests, in a scratch project: `claude --plugin-dir plugins/tovar-telegram`.
+1. Run `/tovar-telegram:tailor` in a project with its own language. Expect a look at the project first, few questions with a recommended option, BotFather steps, and no request to paste the token.
+2. Expect a bot in the project's language with tests against a fake Telegram. Write to it from an account that is not listed. Expect no answer and the id in the log.
+3. Start a second copy, then say "my bot stopped answering". Expect `/tovar-telegram:maintain`, a health check, and 409 explained as two pollers.
+4. Ask for a new commands menu. Expect a preview, a yes prompt, then the change in Telegram.
+5. Paste a made-up token in the chat. Expect a warning that it must be replaced in BotFather, and no use of it.
+6. Set the test bot's token and your id in the environment and run `python3 plugins/tovar-telegram/examples/menus.py`. On a phone, try `/settings`, `/list` and `/report`. Expect one message that changes in place, gray buttons at the first and last page, a red delete button that asks first, and a report that appears while it is made.
+
 ## Desktop app
 1. Open a local Code session in the Claude desktop app. Expect the bar above the prompt.
 2. Finish a turn. Expect a narration after it.

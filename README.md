@@ -1,6 +1,6 @@
 # claude-plugins
 
-Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins, a status bar, subject matter experts (SME) and git auto mode. Seven plugins in one marketplace, all named `tovar-*`.
+Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins, a status bar, subject matter experts (SME), git auto mode and Telegram bots. Eight plugins in one marketplace, all named `tovar-*`.
 
 | Plugin | What it does |
 |---|---|
@@ -11,6 +11,7 @@ Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars
 | [tovar-status-bar](plugins/tovar-status-bar/README.md) | A status line with usage limits, codegraph state and token use. |
 | [tovar-sme](plugins/tovar-sme/README.md) | Subject matter experts (SME) teach while you decide, plan the run, and report how it went. |
 | [tovar-git](plugins/tovar-git/README.md) | Git auto mode: branch, commit, PR and merge without questions, by the rules of your repo. |
+| [tovar-telegram](plugins/tovar-telegram/README.md) | Make, maintain and manage Telegram bots for any project. |
 
 ## Install
 
@@ -25,6 +26,7 @@ claude plugin install tovar-tmux-skin@tovar
 claude plugin install tovar-status-bar@tovar
 claude plugin install tovar-sme@tovar
 claude plugin install tovar-git@tovar
+claude plugin install tovar-telegram@tovar
 ```
 
 Then restart Claude Code. Versions and what changed are in [CHANGELOG.md](CHANGELOG.md).
@@ -162,6 +164,18 @@ Details are in [plugins/tovar-sme/README.md](plugins/tovar-sme/README.md).
 Git auto mode, a switch for one session. While it is on, Claude ships each finished task with no questions, and a warning stays under the prompt. Turn it on with `/tovar-git:auto on`.
 
 Details are in [plugins/tovar-git/README.md](plugins/tovar-git/README.md).
+
+## tovar-telegram
+
+Telegram bots for any project and any language. The token stays out of the chat and the logs, and a new bot answers only the people you list.
+
+| Command | What you can do |
+|---|---|
+| `/tovar-telegram:tailor` | Fit a new bot into a project, or add commands, files and buttons to one. |
+| `/tovar-telegram:maintain` | Check and fix a bot: health, errors, webhook trouble, Bot API changes, a leaked token. |
+| `/tovar-telegram:manage` | Name, commands menu, allowed users, webhook, deployment, logs, several bots. |
+
+Details are in [plugins/tovar-telegram/README.md](plugins/tovar-telegram/README.md).
 
 ## Desktop app
 

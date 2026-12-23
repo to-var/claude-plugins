@@ -10,6 +10,18 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 - After the merge it also makes the tag or GitHub release, when a repo rule or the repo history calls for one. Deploys and package publishing still ask.
 - A warning under the prompt while it is on: `🚨 🤖 [Git auto mode: ON] 🚀`.
 
+## tovar-telegram 1.0.0 (2026-12-20)
+
+### Added
+
+- New plugin for Telegram bots in any project and language. `/tovar-telegram:tailor` makes a bot, `/tovar-telegram:maintain` checks and fixes one, `/tovar-telegram:manage` handles its settings, users, webhook and deployment.
+- A helper script for health checks and settings. It hides the token and previews every change until `--yes`.
+- A small example bot with tests against a fake Telegram.
+- An interface guide: which Telegram control fits which job, rules for a smooth feel, and links to the official pages. `tailor` plans the screens with you before it writes code.
+- A checklist of Telegram's own best practices, with sources: commands, buttons, groups, sending, user data and Mini Apps.
+- A second example bot with settings, pages, a delete that asks first, and answers that appear while they are made.
+- The helper sets the commands menu and texts per language, the commands menu per user, and the menu button.
+
 ## tovar-customize 1.0.0 (2026-12-08)
 
 ### Changed
