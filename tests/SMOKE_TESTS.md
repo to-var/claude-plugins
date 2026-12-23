@@ -56,6 +56,7 @@ Use a bot made for tests, in a scratch project: `claude --plugin-dir plugins/tov
 3. Start a second copy, then say "my bot stopped answering". Expect `/tovar-telegram:maintain`, a health check, and 409 explained as two pollers.
 4. Ask for a new commands menu. Expect a preview, a yes prompt, then the change in Telegram.
 5. Paste a made-up token in the chat. Expect a warning that it must be replaced in BotFather, and no use of it.
+6. Set the test bot's token and your id in the environment and run `python3 plugins/tovar-telegram/examples/menus.py`. On a phone, try `/settings`, `/list` and `/report`. Expect one message that changes in place, gray buttons at the first and last page, a red delete button that asks first, and a report that appears while it is made.
 
 ## Desktop app
 1. Open a local Code session in the Claude desktop app. Expect the bar above the prompt.

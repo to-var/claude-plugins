@@ -213,8 +213,12 @@ Run by the `memory-snippets` plugin (`global_claudemd.py`).
 | Uses any of the three skills | The same safety rules, small skill files, links that exist | test_telegram > SkillTest (all tests) |
 | Checks a bot | Reads only; problems give exit code 1; the token and webhook path stay hidden | test_telegram > HelperTest.test_health_* |
 | Changes settings or the webhook | A preview first, `--yes` to send, only what differs, a secret on every webhook | test_telegram > HelperTest.test_apply_*, HelperTest.test_webhook_* |
+| Sets menus per language or user, or the menu button | A preview first, sent only to that language or user, an empty menu removes it | test_telegram > HelperTest.test_languages_*, HelperTest.test_the_menu_button_* |
 | Has a wrong token or no connection | A plain message without the token | test_telegram > HelperTest.test_a_missing_or_broken_token_is_explained_without_showing_it, HelperTest.test_no_connection_does_not_show_the_url |
 | Copies the example bot | Strangers ignored, offset after the work, back-off, graceful stop, limits on files | test_telegram > ExampleTest, plugins/tovar-telegram/examples/test_bot.py |
+| Taps through menus | One message is edited, every press answered, old data changes nothing, a delete asks first, a streamed answer is sent in full | test_telegram > ExampleTest, plugins/tovar-telegram/examples/test_menus.py |
+| Asks for a control | The guide has the job, the control and an official link | test_telegram > SkillTest.test_every_control_in_the_interface_guide_links_its_official_section |
+| Asks if a bot follows best practices | Each point has an official source | test_telegram > SkillTest.test_every_best_practice_has_an_official_source |
 
 ## status-bar
 

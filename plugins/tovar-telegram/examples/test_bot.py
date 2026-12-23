@@ -31,8 +31,11 @@ class FakeTelegram:
                   "getFile": {"file_path": payload.get("file_id")}}.get(last, True)
         return 200, json.dumps({"ok": True, "result": result}).encode()
 
+    def of(self, method):
+        return [payload for name, payload in self.calls if name == method]
+
     def sent(self):
-        return [payload["text"] for method, payload in self.calls if method == "sendMessage"]
+        return [payload["text"] for payload in self.of("sendMessage")]
 
 
 def message(number, user=OWNER, chat="private", **content):
@@ -71,7 +74,27 @@ class BotTest(unittest.TestCase):
 
     def test_buttons_check_the_presser_and_unknown_data(self):
         self.bot(press(1, STRANGER, "ask:yes"), press(2, OWNER, "ask:yes"), press(3, OWNER, "other")).poll_once()
-        self.assertEqual(self.fake.sent(), ["Going on.", "This button no longer works."])
+        self.assertEqual(self.fake.of("editMessageText"), [
+            {"chat_id": OWNER, "message_id": 1, "text": "Going on.", "reply_markup": {"inline_keyboard": []}}])
+        self.assertEqual([p["text"] for p in self.fake.of("answerCallbackQuery")], ["", "This button no longer works."])
+
+    def test_a_failed_press_still_ends_the_progress_bar_and_says_so(self):
+        bot = self.bot(press(1, OWNER, "ask:yes"))
+        bot.reply_to_button = lambda *_: 1 / 0
+        bot.poll_once()
+        self.assertIn("went wrong", self.fake.of("answerCallbackQuery")[0]["text"])
+        self.assertEqual(bot.offset, 2)
+
+    def test_a_second_press_that_changes_nothing_is_fine(self):
+        self.bot(press(1, OWNER, "ask:yes"), answers={"editMessageText": [fail(400)]}).poll_once()
+        self.assertEqual(self.fake.of("answerCallbackQuery")[0]["text"], "")
+        self.assertEqual(self.fake.sent(), [])
+
+    def test_a_press_on_an_unreachable_message_gets_a_new_one(self):
+        old = press(1, OWNER, "ask:yes")
+        old["callback_query"]["message"]["date"] = 0
+        self.bot(old).poll_once()
+        self.assertEqual((self.fake.sent(), self.fake.of("editMessageText")), (["Going on."], []))
 
     def test_one_bad_message_does_not_stop_the_rest(self):
         bot = self.bot(message(1, text="boom"), message(2, text="/help"))

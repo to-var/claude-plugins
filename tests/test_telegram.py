@@ -70,6 +70,25 @@ class SkillTest(unittest.TestCase):
         for row in [line for line in limits.splitlines() if line.startswith("| ")][1:]:
             self.assertIn("https://core.telegram.org/", row)
 
+    def test_every_control_in_the_interface_guide_links_its_official_section(self):
+        text = read(PLUGIN / "references" / "interface.md")
+        self.assertRegex(text, r"Checked on \d{4}-\d{2}-\d{2}")
+        rows = [line for line in text.split("## Pick the control")[1].split("## ")[0].splitlines() if line.startswith("| ")][1:]
+        self.assertGreater(len(rows), 10)
+        for row in rows:
+            self.assertIn("https://core.telegram.org/bots/", row)
+
+    def test_every_best_practice_has_an_official_source(self):
+        text = read(PLUGIN / "references" / "best-practices.md")
+        self.assertRegex(text, r"Checked on \d{4}-\d{2}-\d{2}")
+        for section in text.split("\n## ")[1:]:
+            points = [line for line in section.splitlines() if line.startswith("- [ ]")]
+            if section.startswith("User data"):  # one source for the whole section
+                self.assertIn("https://telegram.org/tos/bot-developers", section)
+                continue
+            for point in points:
+                self.assertRegex(point, r"https://(core\.)?telegram\.org/", point)
+
     def test_nothing_looks_like_a_real_token(self):
         for path in [p for p in PLUGIN.rglob("*") if p.is_file() and "__pycache__" not in p.parts]:
             self.assertNotRegex(read(path), r"\d{6,}:[A-Za-z0-9_-]{30,}", path.name)
@@ -103,6 +122,7 @@ class HelperTest(unittest.TestCase):
             "getWebhookInfo": {"url": "", "pending_update_count": 0},
             "getMyName": {"name": "Old"}, "getMyDescription": {"description": ""},
             "getMyShortDescription": {"short_description": ""},
+            "getChatMenuButton": {"type": "commands"},
             "getMyCommands": [{"command": "help", "description": "Help"}],
         }
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -198,10 +218,49 @@ class HelperTest(unittest.TestCase):
             "commands": [{"command": "status", "description": "State"}, {"command": "help", "description": "Help"}]})])
 
     def test_apply_refuses_bad_settings(self):
-        for bad in ({}, [], {"colour": "x"}, {"name": "x" * 65}, {"commands": {}}, {"commands": {"/Help": "x"}}, {"commands": {"a": ""}}):
+        for bad in ({}, [], {"colour": "x"}, {"name": "x" * 65}, {"commands": {}}, {"commands": {"/Help": "x"}}, {"commands": {"a": ""}},
+                    {"menu_button": "open"}, {"menu_button": {"text": "Open", "url": "http://example.com"}},
+                    {"languages": {"english": {"name": "x"}}}, {"languages": {"es": {"menu_button": "commands"}}},
+                    {"languages": []}, {"users": {"@ana": {"commands": {}}}}, {"users": {"5": {"name": "x"}}}):
             self.assertEqual(self.run_tg("apply", self.settings(bad), "--yes")[0], 2, bad)
         self.assertEqual(self.run_tg("apply", str(self.folder / "none.json"), "--yes")[0], 2)
         self.assertEqual(self.changes(), [])
+
+    def test_languages_and_users_get_their_own_settings(self):
+        path = self.settings({"languages": {"es": {"description": "Hola", "commands": {"help": "Ayuda"}}},
+                              "users": {"5": {"commands": {"admin": "Manage"}}, "6": {"commands": {}}}})
+        code, out = self.run_tg("apply", path)
+        self.assertEqual((code, self.changes()), (0, []), out)
+        self.assertIn("commands [language es]", out)
+        self.assertEqual(self.run_tg("apply", path, "--yes")[0], 0)
+        user = {"scope": {"type": "chat", "chat_id": 5}}
+        self.assertIn(("getMyCommands", user), self.server.calls)
+        self.assertEqual(self.changes(), [
+            ("setMyDescription", {"description": "Hola", "language_code": "es"}),
+            ("setMyCommands", {"commands": [{"command": "help", "description": "Ayuda"}], "language_code": "es"}),
+            ("setMyCommands", {"commands": [{"command": "admin", "description": "Manage"}], **user}),
+            ("deleteMyCommands", {"scope": {"type": "chat", "chat_id": 6}})])
+
+    def test_languages_are_sent_again_when_the_default_text_changes(self):
+        path = self.settings({"name": "New", "languages": {"es": {"name": "Old"}}})
+        self.run_tg("apply", path, "--yes")
+        self.assertEqual(self.changes(), [("setMyName", {"name": "New"}), ("setMyName", {"name": "Old", "language_code": "es"})])
+
+    def test_languages_and_users_can_be_shown(self):
+        code, out = self.run_tg("show", "--languages", "es", "--users", "5")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(json.loads(out)["users"], {"5": {"commands": {"help": "Help"}}})
+        self.assertIn("Nothing to change", self.run_tg("apply", self.settings(json.loads(out)))[1])
+        self.assertEqual(self.run_tg("show", "--users", "@ana")[0], 2)
+
+    def test_the_menu_button_opens_commands_or_a_mini_app(self):
+        app = {"text": "Open", "url": "https://example.com/app"}
+        path = self.settings({"menu_button": app})
+        self.assertEqual(self.run_tg("apply", path, "--yes")[0], 0)
+        button = {"type": "web_app", "text": "Open", "web_app": {"url": app["url"]}}
+        self.assertEqual(self.changes(), [("setChatMenuButton", {"menu_button": button})])
+        self.server.results["getChatMenuButton"] = button
+        self.assertIn("Nothing to change", self.run_tg("apply", path)[1])
 
     def test_webhook_set_previews_then_always_sends_the_secret(self):
         args = ("webhook-set", "https://bot.example.com/telegram")
@@ -229,10 +288,11 @@ class HelperTest(unittest.TestCase):
 
 
 class ExampleTest(unittest.TestCase):
-    def test_the_example_bot_passes_its_own_tests(self):
-        done = subprocess.run([sys.executable, "-B", "test_bot.py"], cwd=PLUGIN / "examples", capture_output=True,
-                              encoding="utf-8", timeout=60)
-        self.assertEqual(done.returncode, 0, done.stderr)
+    def test_the_example_bots_pass_their_own_tests(self):
+        for name in ("test_bot.py", "test_menus.py"):
+            done = subprocess.run([sys.executable, "-B", name], cwd=PLUGIN / "examples", capture_output=True,
+                                  encoding="utf-8", timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr)
 
 
 if __name__ == "__main__":
