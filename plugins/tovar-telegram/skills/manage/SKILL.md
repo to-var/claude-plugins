@@ -35,7 +35,24 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tg.py" apply bot-settings.json --env-file
 }
 ```
 
-`commands` replaces the whole menu. List only commands the bot really handles. The helper covers the default language and scope. The photo and the group settings are set by the user in @BotFather. `/setjoingroups` off and privacy mode on suit a private bot.
+`commands` replaces the whole menu. List only commands the bot really handles. Read "Commands menu and language" in `${CLAUDE_PLUGIN_ROOT}/references/interface.md` for what makes a good menu.
+
+Three more keys, all optional:
+
+```json
+{
+  "menu_button": { "text": "Open", "url": "https://example.com/app" },
+  "languages": { "es": { "description": "Envía un PDF y lo imprimo.", "commands": { "help": "Qué puedo hacer" } } },
+  "users": { "123456": { "commands": { "status": "What is printing", "users": "Who may print" } } }
+}
+```
+
+- `menu_button` is `"commands"`, `"default"`, or a Mini App as above.
+- `languages` takes the texts and `commands` per two-letter code. `users` takes `commands` per numeric id, and that person must have started the bot. Empty `commands` (`{}`) there removes that menu, so the default one shows again.
+- A menu per user only hides commands. The handler must still check who may run them.
+- `show --languages es --users 123456` prints those too. Telegram has no list of them, so keep the file.
+
+The photo and the group settings are set by the user in @BotFather. `/setjoingroups` off and privacy mode on suit a private bot.
 
 ## Allowed users
 

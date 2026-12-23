@@ -3,7 +3,7 @@
 Standard library only. Every change is a preview until --yes is added.
 
   tg.py health  [--expect polling|webhook] [--max-pending N]
-  tg.py show                                  current settings as JSON
+  tg.py show [--languages es,pt] [--users ID] current settings as JSON
   tg.py apply <settings.json> [--yes]         send only the settings that differ
   tg.py webhook-set <https url> [--yes]       needs a secret in TELEGRAM_WEBHOOK_SECRET
   tg.py webhook-delete [--yes]
@@ -28,6 +28,7 @@ RECENT = 3600  # seconds: an older webhook error is a note, not a problem
 TOKEN = re.compile(r"[0-9]+:[A-Za-z0-9_-]+")
 SECRET = re.compile(r"[A-Za-z0-9_-]{1,256}")
 COMMAND = re.compile(r"[a-z0-9_]{1,32}")
+GROUPS = {"languages": re.compile(r"[a-z]{2}"), "users": re.compile(r"[1-9][0-9]{0,15}")}
 # setting -> (get method, set method, longest text)
 TEXTS = {
     "name": ("getMyName", "setMyName", 64),
@@ -154,15 +155,62 @@ def health(api, args, env):
     return 1 if problems else 0
 
 
-def current(api):
-    now = {key: api.call(get)[key] for key, (get, _, _) in TEXTS.items()}
-    now["commands"] = {c["command"]: c["description"] for c in api.call("getMyCommands")}
-    return now
+def target(group, name):
+    """The extra parameters that aim a setting at one language or one user."""
+    return {"language_code": name} if group == "languages" else {"scope": {"type": "chat", "chat_id": int(name)}}
+
+
+def flatten(settings):
+    """(label, key, value, extra parameters) for every setting, the default ones first."""
+    parts = [("", settings, {})]
+    for group in GROUPS:
+        parts += [(f" [{group[:-1]} {name}]", part, target(group, name)) for name, part in settings.get(group, {}).items()]
+    return [(key + label, key, value, extra) for label, part, extra in parts for key, value in part.items() if key not in GROUPS]
+
+
+def current(api, key, extra):
+    if key in TEXTS:
+        return api.call(TEXTS[key][0], extra)[key]
+    if key == "commands":
+        return {c["command"]: c["description"] for c in api.call("getMyCommands", extra)}
+    button = api.call("getChatMenuButton")
+    if button["type"] == "web_app":
+        return {"text": button["text"], "url": button["web_app"]["url"]}
+    return button["type"]
 
 
 def show(api, args, env):
-    print(json.dumps(current(api), indent=2, ensure_ascii=False))
+    now = {key: current(api, key, {}) for key in (*TEXTS, "commands", "menu_button")}
+    for group, pattern in GROUPS.items():
+        names = [n.strip() for n in getattr(args, group).split(",") if n.strip()]
+        if not all(pattern.fullmatch(name) for name in names):
+            raise Problem(f"--{group} needs {'two-letter codes' if group == 'languages' else 'numeric ids'}, comma separated")
+        keys = (*TEXTS, "commands") if group == "languages" else ("commands",)
+        if names:
+            now[group] = {name: {key: current(api, key, target(group, name)) for key in keys} for name in names}
+    print(json.dumps(now, indent=2, ensure_ascii=False))
     return 0
+
+
+def check_commands(commands, label, least):
+    if not isinstance(commands, dict) or not least <= len(commands) <= 100:
+        return [f"{label} must be an object with {least} to 100 entries, command to description"]
+    errors = []
+    for name, text in commands.items():
+        if not COMMAND.fullmatch(name):
+            errors.append(f"command '{name}' may hold 1 to 32 lowercase letters, digits and underscores, no slash")
+        if not isinstance(text, str) or not 1 <= len(text) <= 256:
+            errors.append(f"the description of '{name}' must be 1 to 256 characters")
+    return errors
+
+
+def check_menu_button(button):
+    if button in ("default", "commands"):
+        return []
+    if (isinstance(button, dict) and set(button) == {"text", "url"} and all(isinstance(v, str) and v for v in button.values())
+            and button["url"].startswith("https://")):
+        return []
+    return ['menu_button must be "commands", "default" or {"text": ..., "url": "https://..."}']
 
 
 def read_settings(path):
@@ -172,19 +220,22 @@ def read_settings(path):
         raise Problem(f"{path} is missing or is not valid JSON") from None
     if not isinstance(wanted, dict) or not wanted:
         raise Problem("the settings must be a JSON object with at least one setting")
-    errors = [f"unknown setting '{key}'" for key in wanted if key not in TEXTS and key != "commands"]
-    for key, (_, _, longest) in TEXTS.items():
-        if key in wanted and (not isinstance(wanted[key], str) or len(wanted[key]) > longest):
-            errors.append(f"{key} must be text of at most {longest} characters")
-    commands = wanted.get("commands", {"ok": "ok"})
-    if not isinstance(commands, dict) or not 1 <= len(commands) <= 100:
-        errors.append("commands must be an object with 1 to 100 entries, command to description")
-    else:
-        for name, text in commands.items():
-            if not COMMAND.fullmatch(name):
-                errors.append(f"command '{name}' may hold 1 to 32 lowercase letters, digits and underscores, no slash")
-            if not isinstance(text, str) or not 1 <= len(text) <= 256:
-                errors.append(f"the description of '{name}' must be 1 to 256 characters")
+    errors = []
+    for group, pattern in GROUPS.items():
+        parts = wanted.get(group, {})
+        if not isinstance(parts, dict) or not all(pattern.fullmatch(n) and isinstance(p, dict) for n, p in parts.items()):
+            raise Problem(f"{group} must be an object, "
+                          f"{'two-letter code' if group == 'languages' else 'numeric user id'} to settings")
+    for label, key, value, extra in flatten(wanted):
+        if key in TEXTS and "scope" not in extra:
+            if not isinstance(value, str) or len(value) > TEXTS[key][2]:
+                errors.append(f"{label} must be text of at most {TEXTS[key][2]} characters")
+        elif key == "commands":
+            errors += check_commands(value, label, 0 if extra else 1)
+        elif key == "menu_button" and not extra:
+            errors += check_menu_button(value)
+        else:
+            errors.append(f"unknown setting '{label}'")
     if errors:
         raise Problem("; ".join(errors))
     return wanted
@@ -195,22 +246,39 @@ def finish(args, done):
     return 0
 
 
+def send(api, key, value, extra):
+    if key in TEXTS:
+        api.call(TEXTS[key][1], {key: value, **extra})
+    elif key == "menu_button":
+        button = {"type": value} if isinstance(value, str) else {
+            "type": "web_app", "text": value["text"], "web_app": {"url": value["url"]}}
+        api.call("setChatMenuButton", {"menu_button": button})
+    elif value:
+        api.call("setMyCommands", {"commands": [{"command": c, "description": d} for c, d in value.items()], **extra})
+    else:
+        api.call("deleteMyCommands", extra)  # this language or user gets the default menu again
+
+
 def apply(api, args, env):
-    wanted, now = read_settings(args.file), current(api)
-    # Commands compare as lists too: their order is the order of the menu.
-    changes = [k for k in wanted if wanted[k] != now[k] or (k == "commands" and list(wanted[k]) != list(now[k]))]
+    changes, default_changes = [], set()
+    for label, key, value, extra in flatten(read_settings(args.file)):
+        now = current(api, key, extra)
+        # Commands compare as lists too: their order is the order of the menu.
+        differs = value != now or (key == "commands" and list(value) != list(now))
+        if differs and not extra:
+            default_changes.add(key)
+        # A language without its own text may report the default one, so send it when the default changes.
+        if differs or (key in TEXTS and key in default_changes):
+            changes.append((label, key, value, extra, now))
     if not changes:
         print("Nothing to change.")
         return 0
-    for key in changes:
-        print(f"{key}:\n  now: {json.dumps(now[key], ensure_ascii=False)}\n  new: {json.dumps(wanted[key], ensure_ascii=False)}")
+    for label, _, value, _, now in changes:
+        print(f"{label}:\n  now: {json.dumps(now, ensure_ascii=False)}\n  new: {json.dumps(value, ensure_ascii=False)}")
     if args.yes:
-        for key in changes:
-            if key == "commands":
-                api.call("setMyCommands", {"commands": [{"command": c, "description": d} for c, d in wanted[key].items()]})
-            else:
-                api.call(TEXTS[key][1], {key: wanted[key]})
-            print(f"Changed {key}.")
+        for label, key, value, extra, _ in changes:
+            send(api, key, value, extra)
+            print(f"Changed {label}.")
     return finish(args, "Done.")
 
 
@@ -274,7 +342,10 @@ def parse(argv):
     one.add_argument("--expect", choices=("polling", "webhook"))
     one.add_argument("--max-pending", type=int, default=10)
     one.set_defaults(run=health)
-    commands.add_parser("show", parents=[shared]).set_defaults(run=show)
+    one = commands.add_parser("show", parents=[shared])
+    one.add_argument("--languages", default="", help="two-letter codes, comma separated: show their settings too")
+    one.add_argument("--users", default="", help="numeric user ids, comma separated: show their command menus too")
+    one.set_defaults(run=show)
     one = commands.add_parser("apply", parents=[shared, change])
     one.add_argument("file")
     one.set_defaults(run=apply)

@@ -49,6 +49,7 @@ Bot chats are not end-to-end encrypted, and Telegram stores them. Tell the user 
 
 - [ ] Replies say what happened ("3 files stored") and leave out sensitive values.
 - [ ] Logs hold ids and results, not message text.
+- [ ] What the bot stores about people is encrypted at rest, with the key kept somewhere else. Telegram's developer terms ask for this: see `best-practices.md`.
 - [ ] Offer to delete an upload from the chat after it is stored. It works for 48 hours, and only after the bot has its own safe copy. It clears the chat, it is no promise about backups or a phone's download folder.
 
 ## Needs a yes, each time

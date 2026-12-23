@@ -2,6 +2,7 @@
 
 Standard library only. Set TELEGRAM_BOT_TOKEN and TELEGRAM_ALLOWED_USERS (numeric ids, comma separated).
 Put the project's own work in reply_to_text, reply_to_file and reply_to_button.
+menus.py builds on it: settings, pages, confirmations and streamed answers.
 """
 import io
 import json
@@ -90,6 +91,18 @@ class Bot:
         for start in range(0, len(text), MAX_TEXT):
             self.call("sendMessage", chat_id=chat, text=text[start:start + MAX_TEXT], **extra)
 
+    def show(self, chat, text, rows=(), message_id=None):
+        """One screen: text with inline buttons. With a message_id it replaces that screen in place."""
+        screen = {"chat_id": chat, "text": self.redact(text)[:MAX_TEXT], "reply_markup": {"inline_keyboard": list(rows)}}
+        if not message_id:
+            return self.call("sendMessage", **screen)
+        try:
+            return self.call("editMessageText", message_id=message_id, **screen)
+        except TelegramError as error:
+            if error.code != 400:
+                raise
+            self.log(f"screen not changed: {error}")  # usual cause: a second press, so it shows this already
+
     def download(self, file_id):
         path = self.call("getFile", file_id=file_id)["file_path"]
         status, data = self.http(f"{API}/file/bot{self.token}/{path}", None, 120)
@@ -168,8 +181,13 @@ class Bot:
             self.log(f"ignored user id {sender.get('id')}")  # no answer, no download
             return
         if button:
-            self.call("answerCallbackQuery", callback_query_id=button["id"])  # ends the button's progress bar
-            self.reply_to_button(chat["id"], button.get("data", ""))
+            # date 0 marks a message the bot can no longer reach, so the answer needs a new one
+            message_id = None if message.get("date") == 0 else message.get("message_id")
+            notice = "Something went wrong. The details are in the log."
+            try:
+                notice = self.reply_to_button(chat["id"], message_id, button.get("data", "")) or ""
+            finally:  # always, because this ends the button's progress bar
+                self.call("answerCallbackQuery", callback_query_id=button["id"], text=notice)
         elif "document" in message:
             self.reply_to_file(chat["id"], message["document"])
         else:
@@ -189,12 +207,15 @@ class Bot:
         command = text.split()[0].split("@")[0].lower() if text.strip() else ""
         if command == "/ask":
             buttons = [[{"text": "Yes", "callback_data": "ask:yes"}, {"text": "No", "callback_data": "ask:no"}]]
-            return self.say(chat, "Go on?", reply_markup={"inline_keyboard": buttons})
+            return self.show(chat, "Go on?", buttons)
         return self.say(chat, HELP)
 
-    def reply_to_button(self, chat, data):
+    def reply_to_button(self, chat, message_id, data):
+        """Returns a short notice (up to 200 characters) that shows over the chat, or nothing."""
         answers = {"ask:yes": "Going on.", "ask:no": "Stopped."}
-        self.say(chat, answers.get(data, "This button no longer works."))
+        if data not in answers:
+            return "This button no longer works."
+        self.show(chat, answers[data], message_id=message_id)  # no rows: the buttons go away
 
     def reply_to_file(self, chat, document):
         if document.get("file_size", 0) > MAX_DOWNLOAD:
@@ -205,9 +226,9 @@ class Bot:
         return self.say(chat, f"Got it, {len(data)} bytes.")
 
 
-def main():
+def main(kind=Bot):
     allowed = {int(part) for part in os.environ.get("TELEGRAM_ALLOWED_USERS", "").split(",") if part.strip()}
-    bot = Bot(os.environ.get("TELEGRAM_BOT_TOKEN", ""), allowed, log=lambda text: print(text, flush=True))
+    bot = kind(os.environ.get("TELEGRAM_BOT_TOKEN", ""), allowed, log=lambda text: print(text, flush=True))
     signal.signal(signal.SIGTERM, bot.on_signal)
     signal.signal(signal.SIGINT, bot.on_signal)
     bot.run()

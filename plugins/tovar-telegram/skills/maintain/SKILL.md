@@ -45,6 +45,6 @@ When it leaked, or on request. The old token stops working, so the bot is down u
 
 ## Review or update a bot
 
-For "check my bot" with no symptom: run `health`, then go through the checklist in `${CLAUDE_PLUGIN_ROOT}/references/safety.md` and report what is missing, worst first. Change code only after the user picks.
+For "check my bot" with no symptom: run `health`, then go through the checklists in `${CLAUDE_PLUGIN_ROOT}/references/safety.md` and `${CLAUDE_PLUGIN_ROOT}/references/best-practices.md`, and the rules for a smooth feel in `${CLAUDE_PLUGIN_ROOT}/references/interface.md`. Report what is missing, worst first. Change code only after the user picks.
 
 For Bot API changes: read the version and date in `${CLAUDE_PLUGIN_ROOT}/references/api-facts.md`, open https://core.telegram.org/bots/api-changelog for what came after, and search the project for the renamed or removed names. Report only what touches this bot. If it uses a library, the library's version decides what is available.

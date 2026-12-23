@@ -1,6 +1,6 @@
 # Building the bot
 
-`examples/bot.py` is a working core with long polling, and `examples/test_bot.py` tests it against a fake Telegram. Port the behavior, not the lines.
+`examples/bot.py` is a working core with long polling, and `examples/test_bot.py` tests it against a fake Telegram. Port the behavior, not the lines. `examples/menus.py` adds settings, pages, confirmations and streaming on top. For how it should look and feel, read `interface.md`.
 
 ## Shape
 
@@ -55,13 +55,13 @@ Out: `multipart/form-data` for a new file, or the `file_id` of one that was sent
 
 Use inline buttons for a choice between a few known answers, and before any step that changes something.
 
-- Call `answerCallbackQuery` every time, or the button keeps loading.
+- Call `answerCallbackQuery` every time, also when the handler fails, or the button keeps loading.
 - `callback_data` has 64 bytes: put an id in it, and look the rest up.
-- Check the presser, the value, and that the choice is still open. Then edit the message to remove the buttons, so that a second press does nothing.
+- Check the presser, the value, and that the choice is still open. Then edit the message: show the next screen, or remove the buttons when the choice is done. A second press must do nothing.
 - `message` can be missing in a button press. Treat that as not allowed.
 
 ## Tests
 
-With the fake: an allowed user gets an answer, a stranger gets nothing (no call other than `getUpdates`), a group gets nothing, a bad message does not stop the next one, the offset moves after the work, the same update twice does the work once, a file that is too big is not downloaded, a wrong type is refused, 429 waits, 401 and 409 stop, and the token is in no log line. For a webhook also: a wrong or missing secret gets 401 and runs nothing.
+With the fake: an allowed user gets an answer, a stranger gets nothing (no call other than `getUpdates`), a group gets nothing, a bad message does not stop the next one, the offset moves after the work, the same update twice does the work once, a file that is too big is not downloaded, a wrong type is refused, 429 waits, 401 and 409 stop, and the token is in no log line. For buttons: each press edits the same message, old or made-up data changes nothing, a delete asks first, and a failed press still gets an answer. For a webhook also: a wrong or missing secret gets 401 and runs nothing.
 
 A live check uses a second bot made for tests.

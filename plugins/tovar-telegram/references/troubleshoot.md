@@ -10,7 +10,7 @@ Telegram does not publish a list of codes. These are the usual meanings: read th
 |---|---|---|
 | 401 Unauthorized | Wrong or replaced token, quotes or spaces in the variable, the process still has the old value | Check which variable the process really gets. Restart after a change. |
 | 404 Not Found | Broken token or a wrong method name in the URL (`/bot<token>/method`) | Same as 401, then the method name. |
-| 400 Bad Request | Wrong chat id, text empty or too long, broken formatting, an edit without a change | The description says which. Escape or drop `parse_mode`. |
+| 400 Bad Request | Wrong chat id, text empty or too long, broken formatting, an edit without a change (a second press, harmless) | The description says which. Escape or drop `parse_mode`. |
 | 403 Forbidden | The user blocked the bot or never started it, or it was removed from the group | Stop sending to that chat. A user must press Start first. |
 | 409 Conflict | Two pollers on one token, or polling while a webhook is set | See below. |
 | 429 Too Many Requests | Sending too fast | Wait `retry_after` seconds, then slow down with one queue for all sends. Never retry at once. |

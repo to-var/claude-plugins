@@ -54,6 +54,7 @@ Pages: [api](https://core.telegram.org/bots/api), [faq](https://core.telegram.or
 
 Seen in practice, not documented there. Check before you rely on it:
 
+- how older Telegram apps show the newest controls, such as disabled buttons, colors and drafts
 - which error codes mean what (the table in `troubleshoot.md`)
 - limits on how often the name or description can be changed
 - the `/revoke` command in @BotFather. The official page names `/token` for a leaked token

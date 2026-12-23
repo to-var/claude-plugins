@@ -1,6 +1,6 @@
 ---
 name: tailor
-description: Use when the user wants a new Telegram bot for a project, wants to connect a project to Telegram, or wants to add commands, replies, file uploads or inline buttons to a bot, in any language. To check or fix a bot use /tovar-telegram:maintain, to change its profile, users, webhook or deployment use /tovar-telegram:manage.
+description: Use when the user wants a new Telegram bot for a project, wants to connect a project to Telegram, or wants to add commands, replies, file uploads, buttons or menus to a bot, or wants a bot to feel smoother, in any language. To check or fix a bot use /tovar-telegram:maintain, to change its profile, users, webhook or deployment use /tovar-telegram:manage.
 ---
 
 # Tailor a Telegram bot
@@ -28,6 +28,7 @@ Use AskUserQuestion, your suggestion first, marked "(Recommended)".
 | Question | Suggest |
 |---|---|
 | What should it do? | The smallest first version: 1 to 3 commands, or one kind of file. |
+| How should it feel? | Taps over typing: buttons that edit one message. Show the screen map from step 4. |
 | Who may use it? | Only the user. A public bot needs limits per user, see safety. |
 | Where does it run? | Where the project already runs. |
 | Polling or webhook? | Long polling for a home server, a laptop or one always-on process: no open port, no domain. A webhook for a serverless host, or a site that already has HTTPS. |
@@ -45,7 +46,9 @@ Before step 2, make sure the env file is ignored (`git check-ignore <file>`) and
 
 ## 4. Build
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/build.md`. The worked example is `${CLAUDE_PLUGIN_ROOT}/examples/bot.py` with `test_bot.py` next to it. Port its behavior to the project's language, do not bring Python into a project that has none. Check any limit you rely on in `${CLAUDE_PLUGIN_ROOT}/references/api-facts.md`.
+Read `${CLAUDE_PLUGIN_ROOT}/references/interface.md`. Pick the control for each job, open its official page, and show the user the map of screens and buttons before you write them. `${CLAUDE_PLUGIN_ROOT}/examples/menus.py` has settings, pages, a delete that asks first, and streaming, with tests in `${CLAUDE_PLUGIN_ROOT}/examples/test_menus.py`.
+
+Then read `${CLAUDE_PLUGIN_ROOT}/references/build.md`. The worked example is `${CLAUDE_PLUGIN_ROOT}/examples/bot.py` with `test_bot.py` next to it. Port its behavior to the project's language, do not bring Python into a project that has none. Check any limit you rely on in `${CLAUDE_PLUGIN_ROOT}/references/api-facts.md`.
 
 Every bot has, whatever the language:
 
@@ -57,10 +60,13 @@ Every bot has, whatever the language:
 - [ ] one failing message caught and logged, the loop goes on
 - [ ] back-off on errors, `retry_after` respected, a clear stop on 401 and 409
 - [ ] a graceful stop
+- [ ] every button press answered, and screens that edit in place with a way back
 
 ## 5. Prove it
 
-Write the tests in the project's own framework, against a fake Telegram: allowed user, stranger, group, bad message, repeated message, 429, token missing from the log. Then, with the user's yes, start it and have the user send it a message. The log shows an ignored id: that is how the user finds their own id for the allow list.
+Write the tests in the project's own framework, against a fake Telegram: allowed user, stranger, group, bad message, repeated message, old button, 429, token missing from the log. Then, with the user's yes, start it and have the user send it a message. The log shows an ignored id: that is how the user finds their own id for the allow list.
+
+Go through `${CLAUDE_PLUGIN_ROOT}/references/best-practices.md` and fix or report each point that fails. For a public bot, show the user the part on user data.
 
 Then offer the profile and commands menu (`/tovar-telegram:manage`) and the place it will run.
 
