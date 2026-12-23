@@ -48,6 +48,7 @@ Use a scratch home so nothing real changes: `HOME=/tmp/tmux-skins-try claude --p
 6. Open Tools and pick the scratch terminal and disk space. Expect a popup over your work with the skin's border. Add `~/.config/tmux/tmux-skins-tools.json` with one command and expect it in the list.
 7. Turn it off. Expect your earlier tmux config back, and the tools file untouched.
 8. Apply again, delete the plugin data folder and `~/.tmux.conf.before-tmux-skins`, then turn it off. Expect a refusal that says what to do, and `~/.tmux.conf` unchanged.
+9. With your real home: turn the login menu on and keep that terminal open. Open another one locally, and one over SSH. Expect the menu in both. Resume, detach, and expect the connection to close. After a reboot, expect your sessions back at the first login.
 
 ## tovar-telegram
 Use a bot made for tests, in a scratch project: `claude --plugin-dir plugins/tovar-telegram`.

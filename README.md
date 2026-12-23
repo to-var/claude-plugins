@@ -1,6 +1,6 @@
 # claude-plugins
 
-Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins, a status bar, subject matter experts (SME) and Telegram bots. Seven plugins in one marketplace, all named `tovar-*`.
+Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins, a status bar, subject matter experts (SME), git auto mode and Telegram bots. Eight plugins in one marketplace, all named `tovar-*`.
 
 | Plugin | What it does |
 |---|---|
@@ -10,6 +10,7 @@ Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars
 | [tovar-tmux-skin](plugins/tovar-tmux-skin/README.md) | A tmux config and menu with skins. |
 | [tovar-status-bar](plugins/tovar-status-bar/README.md) | A status line with usage limits, codegraph state and token use. |
 | [tovar-sme](plugins/tovar-sme/README.md) | Subject matter experts (SME) teach while you decide, plan the run, and report how it went. |
+| [tovar-git](plugins/tovar-git/README.md) | Git auto mode: branch, commit, PR and merge without questions, by the rules of your repo. |
 | [tovar-telegram](plugins/tovar-telegram/README.md) | Make, maintain and manage Telegram bots for any project. |
 
 ## Install
@@ -24,6 +25,7 @@ claude plugin install tovar-sidekick@tovar
 claude plugin install tovar-tmux-skin@tovar
 claude plugin install tovar-status-bar@tovar
 claude plugin install tovar-sme@tovar
+claude plugin install tovar-git@tovar
 claude plugin install tovar-telegram@tovar
 ```
 
@@ -127,7 +129,7 @@ Skins for tmux that can follow your active set: a clean config (clear active pan
 | Tools | Scratch terminal, system monitor, disk space, system log and listening ports, each in a popup over your work. Add your own in `~/.config/tmux/tmux-skins-tools.json`. |
 | System | Copy mode, reload config, send `Ctrl+b`, detach. |
 
-Run `/tovar-tmux-skin:add` to set it up or make a skin, `/tovar-tmux-skin:pick` to choose a **skin**, and `/tovar-tmux-skin:off` to remove it. A skin sets the colors, border, cursor and layout of the status bar and menu. A skin named like a set is picked when that set is active (the one your spinner verbs come from):
+Run `/tovar-tmux-skin:add` to set it up or make a skin, `/tovar-tmux-skin:pick` to choose a **skin**, and `/tovar-tmux-skin:off` to remove it. `/tovar-tmux-skin:login` adds a tmux menu to every new terminal, local or over SSH, and brings sessions back after a reboot. A skin sets the colors, border, cursor and layout of the status bar and menu. A skin named like a set is picked when that set is active (the one your spinner verbs come from):
 
 | Skin | Look |
 |---|---|
@@ -156,6 +158,12 @@ A status line with context and usage limits, codegraph state and exact token use
 Subject matter experts (SME) before you build: they teach while you decide, plan the run, and report plan against reality. Start with `/tovar-sme:start`.
 
 Details are in [plugins/tovar-sme/README.md](plugins/tovar-sme/README.md).
+
+## tovar-git
+
+Git auto mode, a switch for one session. While it is on, Claude ships each finished task with no questions, and a warning stays under the prompt. Turn it on with `/tovar-git:auto on`.
+
+Details are in [plugins/tovar-git/README.md](plugins/tovar-git/README.md).
 
 ## tovar-telegram
 

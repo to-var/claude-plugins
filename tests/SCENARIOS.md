@@ -12,6 +12,7 @@ python3 -m unittest discover -s tests
 claude plugin test plugins/tovar-customize
 claude plugin test plugins/tovar-sidekick
 claude plugin test plugins/tovar-status-bar
+claude plugin test plugins/tovar-git
 claude plugin validate .
 python3 tools/bars.py check
 ```
@@ -171,6 +172,8 @@ Run by the `memory-snippets` plugin (`global_claudemd.py`).
 | `tmux off` with copies or the record lost or broken | Restored from what is left, else refused with nothing changed | test_tmux_skins > LostOriginalTest (all tests) |
 | Opens the menu | Layout sketches fit the window; the popup gets the client | test_tmux_skins > MenuTest (all tests; three need curses) |
 | Runs `/tovar-tmux-skin:add` | Every command is a real action; the refusal is explained; current names only | test_tmux_skins > SkillTest (all tests) |
+| Runs `/tovar-tmux-skin:login` | One block in the startup file, taken out byte for byte; dry runs write nothing; skins leave it alone | test_tmux_login > OnOffTest (all tests), SkillTest (all tests) |
+| Opens a terminal, over SSH or not, with the login menu on | Resumes, opens a window, detaching closes it; editors and one-command shells get no menu; sessions come back after a reboot only | test_tmux_login > RealTmuxTest (all tests; needs Linux and tmux). Hand check in SMOKE_TESTS.md |
 | Uses a real tmux | The config loads and the menu works | test_tmux_skins > ApplyTest.test_every_skin_renders_a_config_tmux_accepts (needs tmux). Hand check in SMOKE_TESTS.md |
 
 ## shared master file
@@ -248,3 +251,18 @@ Run by the `memory-snippets` plugin (`global_claudemd.py`).
 | Every version has its CHANGELOG entry and every plugin folder a README | test_release > ReleaseTest |
 | One engine source, copies in step | test_engine_sync |
 | Manifests and marketplace valid | `claude plugin validate .` |
+
+## tovar-git
+
+All in `plugins/tovar-git/tests/auto.test.ts`.
+
+| User does | Must happen | Tests |
+|---|---|---|
+| Starts a session | Off: no warning, prompts untouched | it is off in a new session |
+| `/tovar-git:auto on` | Warning pinned, rules given to Claude, a reminder with each prompt | on pins the warning |
+| `/tovar-git:auto off` | Warning and reminder gone, Claude told | off clears the warning |
+| `/tovar-git:auto` with no word, `status` or a typo | Switches; says the state; changes nothing | no word switches it |
+| `/reload-plugins`, a compaction | Stays on | a reload keeps it on; a compaction keeps it on |
+| `/clear`, `/resume` | Turns off | clear turns it off; resume turns it off |
+| Rules file missing | Does not turn on | without its rules file |
+| Claude ships a task | Follows `rules.md` | Not testable here: it is what the model does |

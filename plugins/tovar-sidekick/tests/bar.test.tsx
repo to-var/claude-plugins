@@ -33,6 +33,25 @@ const until = async (ok: () => boolean): Promise<void> => {
   }
 }
 
+// Looks again until the text is drawn: the model's answer reaches the drawing
+// a moment after the model was asked.
+const findSoon = async <T,>(find: () => Promise<T | undefined>): Promise<T | undefined> => {
+  let found = await find()
+  for (let i = 0; i < 200 && found === undefined; i += 1) {
+    await new Promise(done => setTimeout(done, 5))
+    found = await find()
+  }
+  return found
+}
+
+// Holds a tool call open until `answer` runs. Answer it before the test ends:
+// a call left open fails after the test, with nothing to catch it.
+const openCall = (on: Parameters<TestBody>[1]): { answer: () => void } => {
+  const held = { answer: (): void => undefined }
+  on('tool.call', () => new Promise(done => { held.answer = () => done({ result: 'Postgres' } as never) }))
+  return held
+}
+
 // The bar's two lines: the name, then what the character says in first person.
 const TITLE = /^\S+ [^↳]+:$/
 const THINKING = /^- \(?I'm /
@@ -886,8 +905,7 @@ for (const bar of Object.keys(BARS)) {
     const asked: string[] = []
     const clock = mock.clock(on)
     engineDialog(on)
-    let answer = (): void => undefined
-    on('tool.call', () => new Promise(done => { answer = () => done({ result: 'Postgres' } as never) }))
+    const held = openCall(on)
     on('model.complete', ($, e) => {
       asked.push(String(e.prompt))
       return { value: { isAnswered: true, text: 'Postgres, a sturdy pick!', usage: USAGE } } as never
@@ -901,10 +919,10 @@ for (const bar of Object.keys(BARS)) {
     for (const surface of SURFACES) {
       const ui = await $.ui.mount(dialog(surface))
       expect(await ui.find({ type: 'Text', text: new RegExp(`${WORKING}:$|${CALM}:$`) })).toBeDefined()
-      expect(await ui.find({ type: 'Text', text: /Postgres, a sturdy pick!/ })).toBeDefined()
+      expect(await findSoon(() => ui.find({ type: 'Text', text: /Postgres, a sturdy pick!/ }))).toBeDefined()
       await ui.unmount()
     }
-    answer()
+    held.answer()
     await call
     await leftAlone($, 'terminal')
   })
@@ -913,51 +931,57 @@ for (const bar of Object.keys(BARS)) {
     const asked: string[] = []
     const clock = mock.clock(on)
     engineDialog(on)
-    on('tool.call', () => new Promise(() => undefined))
+    const held = openCall(on)
     on('model.complete', ($, e) => {
       asked.push(String(e.prompt))
       return { value: { isAnswered: true, text: 'Choose wisely.', usage: USAGE } } as never
     })
     const open = QUESTIONS.map(q => ({ ...q, options: q.options.map(o => ({ ...o, label: o.label.replace(' (Recommended)', '') })) }))
-    void $.tool.call({ tool: 'AskUserQuestion', questions: open, tool_use_id: 'q2' } as never)
+    const call = $.tool.call({ tool: 'AskUserQuestion', questions: open, tool_use_id: 'q2' } as never)
     await until(() => asked.length > 0)
     await clock.settle()
     expect(asked[0]).toContain('No option is recommended')
     const ui = await $.ui.mount(dialog('terminal', open))
-    expect(await ui.find({ type: 'Text', text: /Choose wisely\./ })).toBeDefined()
+    expect(await findSoon(() => ui.find({ type: 'Text', text: /Choose wisely\./ }))).toBeDefined()
     await ui.unmount()
+    held.answer()
+    await call
   })
 
   test(`${bar}: the character reads the question until their take arrives`, { options: { bar } }, async ($, on) => {
     mock.clock(on)
     engineDialog(on)
-    on('tool.call', () => new Promise(() => undefined))
+    const held = openCall(on)
     let calls = 0
     on('model.complete', () => {
       calls += 1
       return new Promise(() => undefined)
     })
-    void $.tool.call({ tool: 'AskUserQuestion', questions: QUESTIONS, tool_use_id: 'q3' } as never)
+    const call = $.tool.call({ tool: 'AskUserQuestion', questions: QUESTIONS, tool_use_id: 'q3' } as never)
     await until(() => calls > 0)
     const ui = await $.ui.mount(dialog('terminal'))
     expect(await ui.find({ type: 'Text', text: / I'm reading your question/ })).toBeDefined()
     await ui.unmount()
+    held.answer()
+    await call
   })
 
   test(`${bar}: with Narrate off the question dialog is left alone`, { options: { bar, narrate: false } }, async ($, on) => {
     let calls = 0
     const clock = mock.clock(on)
     engineDialog(on)
-    on('tool.call', () => new Promise(() => undefined))
+    const held = openCall(on)
     on('model.complete', () => {
       calls += 1
       return { value: { isAnswered: true, text: 'x', usage: USAGE } } as never
     })
-    void $.tool.call({ tool: 'AskUserQuestion', questions: QUESTIONS, tool_use_id: 'q4' } as never)
+    const call = $.tool.call({ tool: 'AskUserQuestion', questions: QUESTIONS, tool_use_id: 'q4' } as never)
     await new Promise(done => setTimeout(done, 50))
     await clock.settle()
     expect(calls).toBe(0)
     await leftAlone($, 'terminal')
+    held.answer()
+    await call
   })
 
   test(`${bar}: /tovar-sidekick:narrate says so when the model gives no answer`, { options: { bar } }, async ($, on) => {

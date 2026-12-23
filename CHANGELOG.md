@@ -2,6 +2,14 @@
 
 Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entries are newest first, grouped by plugin. Versions follow [semantic versioning](https://semver.org). Releases are tagged `<plugin>-v<version>`, for example `tmux-skins-v0.0.1`.
 
+## tovar-git 1.0.0 (2026-12-22)
+
+### Added
+
+- `/tovar-git:auto`: git auto mode for one session. Claude branches, commits, pushes, opens the PR and merges each finished task without questions, by the rules of your repo, your `CLAUDE.md` or the repo history. It merges only when checks or tests pass.
+- After the merge it also makes the tag or GitHub release, when a repo rule or the repo history calls for one. Deploys and package publishing still ask.
+- A warning under the prompt while it is on: `🚨 🤖 [Git auto mode: ON] 🚀`.
+
 ## tovar-telegram 1.0.0 (2026-12-20)
 
 ### Added
@@ -35,6 +43,13 @@ Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entrie
 
 - Renamed from `sidekick-summary`. The commands are now `/tovar-sidekick:pick` and `/tovar-sidekick:narrate`.
 - Reads the active set from `<config>/tovar-customize`, or the old `<config>/customize` folder.
+
+## tovar-tmux-skin 1.4.0 (2026-12-22)
+
+### Added
+
+- `/tovar-tmux-skin:login`: a menu in every new terminal (SSH login, console or terminal window) to resume a tmux session, or open a window, a pane or a new session. It is off until you turn it on, works in zsh and bash, and does not depend on a skin.
+- With the login menu on, Linux with systemd also saves your sessions every 5 minutes and brings them back in the first terminal you open after a reboot (windows, splits and folders, not most running programs). It uses a bundled copy of tmux-resurrect.
 
 ## tovar-tmux-skin 1.3.2 (2026-12-18)
 
