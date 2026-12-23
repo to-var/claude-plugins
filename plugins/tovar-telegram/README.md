@@ -15,9 +15,9 @@ Then restart Claude Code. The helper script needs `python3`. The bots do not.
 
 | Command | What it does |
 |---|---|
-| `/tovar-telegram:tailor` | Fit a new bot into the project: purpose, users, polling or webhook, commands, files, buttons, tests. Also adds features to a bot. |
+| `/tovar-telegram:tailor` | Fit a new bot into the project: purpose, users, screens and buttons, polling or webhook, commands, files, tests. Also adds features to a bot. |
 | `/tovar-telegram:maintain` | Check and fix a bot: health, errors 401, 403, 409 and 429, webhook trouble, Bot API changes, a leaked token. |
-| `/tovar-telegram:manage` | Name, description, commands menu, allowed users, webhook, deployment, logs, several bots. |
+| `/tovar-telegram:manage` | Name, description, commands menu (also per language and per user), menu button, allowed users, webhook, deployment, logs, several bots. |
 
 You can also just ask, for example "my bot stopped answering".
 
@@ -46,8 +46,8 @@ It uses the standard library only, hides the token in everything it prints, and 
 
 | Place | What is there |
 |---|---|
-| `references/` | Safety checklist, building, troubleshooting, deploying, and Bot API facts with links and the date they were checked. |
-| `examples/` | A small bot core with long polling, and its tests against a fake Telegram. |
+| `references/` | Safety checklist, building, interface guide (which control for which job, with links to the official pages), Telegram's own best practices, troubleshooting, deploying, and Bot API facts with links and the date they were checked. |
+| `examples/` | A small bot core with long polling, menus on top of it (settings, pages, confirmations, streaming), and tests against a fake Telegram. |
 
 The plugin saves no data of its own.
 
