@@ -1,0 +1,10 @@
+{
+  "name": "tovar-dashcam",
+  "version": "1.0.0",
+  "description": "Dashcam clips to one video per drive, with a live progress pane, repair of broken clips, and night, scenic and license plate enhancement.",
+  "author": { "name": "Jose Tovar" },
+  "repository": "https://github.com/to-var/claude-plugins",
+  "license": "MIT",
+  "keywords": ["dashcam", "garmin", "video", "ffmpeg", "license-plate"],
+  "types": "./types/index.d.ts"
+}

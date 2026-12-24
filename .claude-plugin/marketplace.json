@@ -3,7 +3,7 @@
   "owner": {
     "name": "Jose Tovar"
   },
-  "description": "Claude Code spinner wording, output styles, CLAUDE.md snippets, character bars, tmux skins, a status bar, SME mode, git auto mode and Telegram bots.",
+  "description": "Claude Code spinner wording, output styles, CLAUDE.md snippets, character bars, tmux skins, a status bar, SME mode, git auto mode, Telegram bots and dashcam videos.",
   "plugins": [
     {
       "name": "tovar-customize",
@@ -44,6 +44,11 @@
       "name": "tovar-telegram",
       "source": "./plugins/tovar-telegram",
       "description": "Telegram bots for any project and language: tailor a new one, maintain it (health, errors, token) and manage its settings, users, webhook and deployment."
+    },
+    {
+      "name": "tovar-dashcam",
+      "source": "./plugins/tovar-dashcam",
+      "description": "Dashcam clips to one video per drive, with a live progress pane, repair of broken clips, and scenic, night and license plate enhancement."
     }
   ]
 }
