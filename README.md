@@ -1,6 +1,6 @@
 # claude-plugins
 
-Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins, a status bar, subject matter experts (SME), git auto mode and Telegram bots. Eight plugins in one marketplace, all named `tovar-*`.
+Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars, tmux skins, a status bar, subject matter experts (SME), git auto mode, Telegram bots and dashcam videos. Nine plugins in one marketplace, all named `tovar-*`.
 
 | Plugin | What it does |
 |---|---|
@@ -12,6 +12,7 @@ Claude Code spinner wording, output styles, `CLAUDE.md` snippets, character bars
 | [tovar-sme](plugins/tovar-sme/README.md) | Subject matter experts (SME) teach while you decide, plan the run, and report how it went. |
 | [tovar-git](plugins/tovar-git/README.md) | Git auto mode: branch, commit, PR and merge without questions, by the rules of your repo. |
 | [tovar-telegram](plugins/tovar-telegram/README.md) | Make, maintain and manage Telegram bots for any project. |
+| [tovar-dashcam](plugins/tovar-dashcam/README.md) | Dashcam clips to one video per drive, with live progress, colors and license plates. |
 
 ## Install
 
@@ -27,6 +28,7 @@ claude plugin install tovar-status-bar@tovar
 claude plugin install tovar-sme@tovar
 claude plugin install tovar-git@tovar
 claude plugin install tovar-telegram@tovar
+claude plugin install tovar-dashcam@tovar
 ```
 
 Then restart Claude Code. Versions and what changed are in [CHANGELOG.md](CHANGELOG.md).
@@ -177,11 +179,22 @@ Telegram bots for any project and any language. The token stays out of the chat 
 
 Details are in [plugins/tovar-telegram/README.md](plugins/tovar-telegram/README.md).
 
+## tovar-dashcam
+
+Dashcam clips to one video per drive, with a live progress pane. Needs `ffmpeg`.
+
+| Command | What you can do |
+|---|---|
+| `/tovar-dashcam:sessions` | Join the clips of a card into drives, repair broken clips, clean the card when you ask. |
+| `/tovar-dashcam:enhance` | Rich colors, brighter nights, or find and read license plates, on any video. |
+
+Details are in [plugins/tovar-dashcam/README.md](plugins/tovar-dashcam/README.md).
+
 ## Desktop app
 
 | Part | In the Claude desktop app |
 |---|---|
-| Bars and sub-agent names | Load in local Code sessions when the plugins are installed at the user level from the terminal (steps above). The app's own Add marketplace button cannot add a local-folder marketplace. |
+| Bars, sub-agent names and the dashcam pane | Load in local Code sessions when the plugins are installed at the user level from the terminal (steps above). The app's own Add marketplace button cannot add a local-folder marketplace. |
 | Cloud sessions | Do not run local plugins. |
 | Spinner verbs, startup lines, tips | Not yet confirmed whether the app shows them. |
 | Output styles and `CLAUDE.md` snippets | Shared files, so both the terminal and the app read them. |

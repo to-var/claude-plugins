@@ -2,6 +2,14 @@
 
 Each plugin has its own version, set in its `.claude-plugin/plugin.json`. Entries are newest first, grouped by plugin. Versions follow [semantic versioning](https://semver.org). Releases are tagged `<plugin>-v<version>`, for example `tmux-skins-v0.0.1`.
 
+## tovar-dashcam 1.0.0 (2026-12-24)
+
+### Added
+
+- `/tovar-dashcam:sessions`: joins the short clips of a dashcam card into one video per drive, straight from the card. It checks each length, repairs clips that broke when the camera lost power, and cleans the card only when you ask.
+- `/tovar-dashcam:enhance`: `scenic` colors chosen by Claude from a few frames, `night` light, and `plates`, which merges many frames of a license plate and reads it. It always writes a new file.
+- A live pane with progress bars, the current clip, warnings, pictures and finished files, in the terminal and the desktop app. `/dashcam` opens it again.
+
 ## tovar-git 1.0.0 (2026-12-22)
 
 ### Added
